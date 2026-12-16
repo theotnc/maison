@@ -1,0 +1,62 @@
+[
+ {
+  "id": "poteau_et_linteau_tour",
+  "categorie": "structure",
+  "piece": "piece_ronde",
+  "nom_piece": "Pièce ronde",
+  "triangles": 5316,
+  "aire": 8.92,
+  "boite": [
+   [
+    -4.6,
+    1.2,
+    -3.17
+   ],
+   [
+    -2.38,
+    4.7,
+    0.28
+   ]
+  ]
+ },
+ {
+  "id": "chauffe_eau_balcon",
+  "categorie": "mobilier",
+  "piece": "balcon_ouest",
+  "nom_piece": "Balcon ouest",
+  "triangles": 3075,
+  "aire": 3.03,
+  "boite": [
+   [
+    -4.32,
+    2.9,
+    0.33
+   ],
+   [
+    -3.72,
+    4.57,
+    1.49
+   ]
+  ]
+ },
+ {
+  "id": "dome_balcon",
+  "categorie": "structure",
+  "piece": "balcon_est",
+  "nom_piece": "Balcon est",
+  "triangles": 1824,
+  "aire": 2.04,
+  "boite": [
+   [
+    0.09,
+    2.9,
+    1.6
+   ],
+   [
+    1.29,
+    4.06,
+    2.21
+   ]
+  ]
+ }
+]

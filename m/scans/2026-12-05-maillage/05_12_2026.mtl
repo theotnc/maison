@@ -1,0 +1,65 @@
+newmtl Material_1
+Kd 1.00 1.00 1.00
+map_Kd textures/1a9c3ba9c9b2e31e2e391f3fc8deb0d1.jpg
+Pm 1.00
+Pr 1.00
+newmtl Material_2
+Kd 1.00 1.00 1.00
+map_Kd textures/9ba5dfac3e103c313ac8678dd136b06e.jpg
+Pm 1.00
+Pr 1.00
+newmtl Material_3
+Kd 1.00 1.00 1.00
+map_Kd textures/57af8460aa7067637bd97a405378710c.jpg
+Pm 1.00
+Pr 1.00
+newmtl Material_4
+Kd 1.00 1.00 1.00
+map_Kd textures/646d0f9ff76b50c3fce1b9f36d6cc14e.jpg
+Pm 1.00
+Pr 1.00
+newmtl Material_5
+Kd 1.00 1.00 1.00
+map_Kd textures/03678fe838b77998a284f7c017d52538.jpg
+Pm 1.00
+Pr 1.00
+newmtl Material_6
+Kd 1.00 1.00 1.00
+map_Kd textures/bbe264849bd037fdd9ed1fd300657937.jpg
+Pm 1.00
+Pr 1.00
+newmtl Material_7
+Kd 1.00 1.00 1.00
+map_Kd textures/a8ca62cc1087cea4a1fb61bc0d93ad34.jpg
+Pm 1.00
+Pr 1.00
+newmtl Material_8
+Kd 1.00 1.00 1.00
+map_Kd textures/593fb83ebb1e55a7a3d2a63744f32c19.jpg
+Pm 1.00
+Pr 1.00
+newmtl Material_9
+Kd 1.00 1.00 1.00
+map_Kd textures/f97ba02e93cba15fad5e748084e4658d.jpg
+Pm 1.00
+Pr 1.00
+newmtl Material_10
+Kd 1.00 1.00 1.00
+map_Kd textures/9587657e4cb83ffdf1fb8d79c87d7eb0.jpg
+Pm 1.00
+Pr 1.00
+newmtl Material_11
+Kd 1.00 1.00 1.00
+map_Kd textures/2df9c84478103e999f2d88a2d5af138d.jpg
+Pm 1.00
+Pr 1.00
+newmtl Material_12
+Kd 1.00 1.00 1.00
+map_Kd textures/c78fbd503df94d7abc87c3abc1821845.jpg
+Pm 1.00
+Pr 1.00
+newmtl Material_13
+Kd 1.00 1.00 1.00
+map_Kd textures/5a4174e0a2aa91e43e0ba725ad5d5d36.jpg
+Pm 1.00
+Pr 1.00

@@ -747,8 +747,8 @@
         0
       ],
       "cap": 0,
-      "leve": -1.195,
-      "note": "deux poutres de la tour (modeleur 3), à la place de charpente_piece_ronde"
+      "leve": -1.835,
+      "note": "deux poutres de la tour (modeleur 3), à la place de charpente_piece_ronde ; abaissées de 64 cm le 2026-12-16 (demande de l'utilisateur)"
     },
     {
       "id": "garde_corps_balcon",
