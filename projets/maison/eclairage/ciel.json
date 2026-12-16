@@ -1,0 +1,116 @@
+{
+  "_": "Ciels HDRI fournis par l'utilisateur (asset/*.exr, 1024 × 512), préparés par outils/blender/ciels_fournis.py : rotation autour de la verticale cuite dans l'image (rotation_y_deg = 0, rien à appliquer), valeurs mises à l'échelle pour que la médiane du ciel vaille celle des anciens ciels, disque de l'astre écrêté. Repère de la vue (x = X du plan, y vers le haut, z = −Y du plan), convention équirectangulaire de three.js. soleil.direction : vecteur unitaire allant vers l'astre, à donner tel quel à la lumière directionnelle. « secours » : ancien ciel .hdr fabriqué dans Blender, chargé par eclairage.js si le .exr ne se charge pas.",
+  "orientation": "Même azimut que les anciens ciels : l'astre est à 35° de +Y vers +X du plan ; sa lumière entre par porte_fenetre_entree, porte_fenetre_chambre_1 et porte_fenetre_chambre_2.",
+  "ciels": {
+    "jour": {
+      "fichier": "eclairage/ciel_jour_lever.exr",
+      "secours": "eclairage/ciel_jour.hdr",
+      "source": "asset/bloem_field_sunrise_1k.exr",
+      "apercu": "eclairage/ciel_jour_lever_apercu.jpg",
+      "taille": [
+        1024,
+        512
+      ],
+      "soleil": {
+        "direction": [
+          0.568,
+          0.1392,
+          -0.8112
+        ],
+        "elevation_deg": 8.0,
+        "couleur_mesuree": [
+          1.0,
+          0.4,
+          0.004
+        ],
+        "secours": "eclairage/ciel_jour.hdr",
+        "direction_mesuree_dans_l_image": [
+          0.5745,
+          0.0187,
+          -0.8183
+        ],
+        "elevation_mesuree_deg": 1.1,
+        "couleur_lineaire": [
+          1.0,
+          0.74,
+          0.46
+        ],
+        "intensite_indicative": 3.0,
+        "note": "soleil levant, bas et doré"
+      },
+      "rotation_y_deg": 0.0,
+      "mesures": {
+        "pic_de_l_astre_dans_la_source": 29515.2,
+        "rotation_cuite_deg": 268.9,
+        "echelle_appliquee": 1.315,
+        "ecretage": 40.0,
+        "ciel_mediane": 0.79,
+        "ciel_moyenne": [
+          0.898,
+          1.169,
+          1.687
+        ],
+        "sol_moyenne": [
+          0.099,
+          0.095,
+          0.056
+        ]
+      }
+    },
+    "soir": {
+      "fichier": "eclairage/ciel_nuit.exr",
+      "secours": "eclairage/ciel_soir.hdr",
+      "source": "asset/dikhololo_night_1k.exr",
+      "apercu": "eclairage/ciel_nuit_apercu.jpg",
+      "taille": [
+        1024,
+        512
+      ],
+      "soleil": {
+        "direction": [
+          0.4394,
+          0.6428,
+          -0.6275
+        ],
+        "elevation_deg": 40.0,
+        "couleur_mesuree": [
+          1.0,
+          0.556,
+          0.32
+        ],
+        "secours": "eclairage/ciel_soir.hdr",
+        "direction_mesuree_dans_l_image": [
+          0.5725,
+          0.0153,
+          -0.8198
+        ],
+        "elevation_mesuree_deg": 0.9,
+        "couleur_lineaire": [
+          0.62,
+          0.74,
+          1.0
+        ],
+        "intensite_indicative": 3.0,
+        "note": "clair de lune supposé, très faible"
+      },
+      "rotation_y_deg": 0.0,
+      "mesures": {
+        "pic_de_l_astre_dans_la_source": 72.6,
+        "rotation_cuite_deg": 1.4,
+        "echelle_appliquee": 11.322,
+        "ecretage": 12.0,
+        "ciel_mediane": 0.76,
+        "ciel_moyenne": [
+          1.244,
+          1.224,
+          1.157
+        ],
+        "sol_moyenne": [
+          0.146,
+          0.08,
+          0.048
+        ]
+      }
+    }
+  }
+}

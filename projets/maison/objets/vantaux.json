@@ -1,0 +1,74 @@
+[
+ {
+  "id": "porte_chambre_1",
+  "piece": "chambre_1",
+  "gond": [
+   2.2747,
+   0.0531
+  ],
+  "direction": [
+   0.9511,
+   -0.309
+  ],
+  "ferme": [
+   0.0305,
+   -0.9995
+  ],
+  "cote_piece": [
+   0.9995,
+   0.0305
+  ],
+  "largeur": 0.73,
+  "hauteur": 2.03,
+  "pied": -0.07,
+  "ouverture": 70.3
+ },
+ {
+  "id": "porte_degagement_chambre_2",
+  "piece": "chambre_2",
+  "gond": [
+   2.3745,
+   0.549
+  ],
+  "direction": [
+   0.9945,
+   -0.1045
+  ],
+  "ferme": [
+   -0.0,
+   1.0
+  ],
+  "cote_piece": [
+   1.0,
+   0.0
+  ],
+  "largeur": 0.68,
+  "hauteur": 2.02,
+  "pied": -0.07,
+  "ouverture": 96.0
+ },
+ {
+  "id": "porte_salle_de_bain",
+  "piece": "salle_de_bain",
+  "gond": [
+   1.965,
+   1.3048
+  ],
+  "direction": [
+   -0.4067,
+   0.9135
+  ],
+  "ferme": [
+   -0.9999,
+   -0.0166
+  ],
+  "cote_piece": [
+   -0.0166,
+   0.9999
+  ],
+  "largeur": 0.62,
+  "hauteur": 2.03,
+  "pied": -0.07,
+  "ouverture": 66.9
+ }
+]

@@ -1,0 +1,1565 @@
+{
+  "_": "Réglages de la vue réaliste. pieces_vides : pièces dont on retire tous les objets du scan (il ne reste que les murs, le sol, le plafond, les fenêtres et les portes, plus les objets nommés dans objets_gardes : {pièce: [identifiants de objets.json]}) ; leurs murs et leurs sols sont ré-éclairés et refaits à partir des zones propres. surfaces_unies : surfaces d'une seule teinte (sol en lino, mur peint) : refaites entièrement dans la teinte lue sur le scan, avec son grain ; autour des portes et fenêtres, l'image du scan est conservée (encadrements). portes_modelisees : portes dont le vantail scanné est remplacé par un modèle (GLB + image de face, voir outils/blender/exporter_porte.py), posé à la position et à l'angle relevés sur le scan. fenetres_modelisees : menuiseries vitrées remplacées par un modèle (GLB + image de face, voir outils/blender/exporter_porte_fenetre.py), mis à la taille de l'ouverture. sols_poses : sols montrés avec leur revêtement choisi dans maison.json (produit et pose de la pièce) au lieu de l'image du scan ; « image » : photo de la matière, répétée dalle par dalle (retournée au hasard pour éviter la répétition), joints en créneaux par-dessus ; « aspect » : « batons_rompus » dessine les lames en épi selon la pose de maison.json (même réseau que le calepinage de forma-archi) ; « parquet_flottant » dessine des lames au format du produit (teinte du produit, veinage de chêne, joints de bout décalés au hasard), dans le sens du grand côté de la pièce sauf si « sens » vaut « x » ou « y ». murs_peints : pièces dont les murs (et le plafond si « plafond » est vrai) sont montrés peints (couleur RVB 0-255, léger nuage de teinte) au lieu de l'image du scan. miroirs : miroirs muraux (mur = identifiant de surface, dimensions en m, « bas » = hauteur du bord inférieur, « nombre » miroirs côte à côte séparés de « ecart », l'ensemble centré sur la largeur du mur sauf si « centre » donne une abscisse). « continu » : une seule glace pour l'ensemble, avec le reflet de la pièce calculé une fois (vu depuis 2,4 m en face, à 1,55 m de haut). objets_modelises : objets 3D (GLB exporté de Blender avec ses matières) posés au sol d'une pièce ; position = centre de l'emprise (x, z du scan), cap = rotation en degrés autour de la verticale : l'axe +x du modèle pointe vers (cos, 0, −sin) et son +z vers (sin, 0, cos) ; « leve » = hauteur de l'origine au-dessus du sol brut (1 cm par défaut : l'épaisseur d'un revêtement ; 0 pour un objet fixé au mur dont les hauteurs sont déjà comptées depuis le sol). « parent » : l'objet est rattaché à un autre objet modélisé déclaré avant lui et le suit ; sa position est alors [x, y, z] dans le repère du GLB parent, « inclinaison » = rotation en degrés autour du x du parent (plateau incliné). « reflet » : nom du maillage de la glace d'un miroir modélisé, qui reçoit le reflet de la pièce calculé une fois (vu à 1,2 m en face). « poses » : liste de {position, cap, inclinaison} pour plusieurs exemplaires du même GLB (chargé une seule fois), nommés id_1, id_2… carrelages : carreaux muraux (largeur, hauteur, joint en m ; couleur et couleur_joint RVB ; variation de teinte d'un carreau à l'autre). murs_carreles : {pièce: {carrelage, intrados: [ouvertures dont l'embrasure est carrelée], seuils: [ouvertures dont la contremarche et le dessus du seuil sont carrelés]}} : tous les murs de la pièce sont carrelés, carreaux debout empilés droit, entier en bas. Un volume peut porter « carrelage » : {produit, faces: [est, ouest, dessus, sud, nord]}. objets_gardes : {pièce: [identifiants]} objets du scan conservés dans une pièce vidée. volumes : boîtes maçonnées lisses (muret, coffrage) posées au sol d'une pièce : « boite » = [[x0, z0], [x1, z1]] dans le repère du scan, « hauteur » en m, teinte des murs peints de la pièce sauf « couleur ». « moulures » (dans murs_peints) : (« murs » : liste des murs qui la reçoivent, tous par défaut) soubassement mouluré peint sur les murs : plinthe, cimaise à la hauteur donnée et cadres répartis entre les ouvertures (largeur visée « panneau »). lumieres : luminaires de la maison, pour le module d'éclairage : {id, piece, type (spot_encastre, spot_poutre, applique, hotte), position [x, y, z] dans le repère de la vue (y = hauteur réelle : plafond de la pièce, dessous de la poutre ou source dans l'abat-jour), direction, glb du luminaire à poser (null si la source appartient à un objet déjà posé, nommé dans « objet »), puissance_lm indicative en lumens}. baies : fenêtres et portes-fenêtres vitrées, sources de lumière du jour : {id de l'ouverture dans maison.json, piece, centre [x, y, z] au fond du tableau, normale unitaire tournée vers l'intérieur de la pièce, largeur, hauteur, allege comptée depuis le sol de la pièce} ; liste recalculée à partir de surfaces.js, à refaire si maison.json change. objets_en_reserve : objets modélisés retirés de la vue pour le moment (à remettre dans objets_modelises pour les réafficher). Dans « moulures » : « couleur » peint tout le soubassement (plinthe, cadres, fond) dans cette teinte ; « cimaise_bois » remplace la cimaise par une bande de bois de la teinte donnée. masques_cuisson : {surface: [[u0, v0, u1, v1], …]} rectangles en mètres dans le repère de la surface (u le long du mur depuis son origine, v vers le haut depuis le bas) dont l'image du scan est écartée à la cuisson (fantôme d'une fenêtre, reflet de vitre) : ils sont reconstitués comme une zone cachée, fond lissé et plaques copiées des zones saines (mur entier masqué : plaques prises sur les murs voisins de la pièce). Dans murs_peints, « nuage » règle la force de l'effet nuagé de la peinture (1 par défaut : léger ; 2 à 3 : nuages bien visibles).",
+  "pieces_vides": [
+    "chambre_1",
+    "chambre_2",
+    "salle_de_bain",
+    "piece_ouest",
+    "piece_de_vie",
+    "piece_ronde"
+  ],
+  "objets_gardes": {
+    "piece_de_vie": [],
+    "piece_ronde": [
+      "poteau_et_linteau_tour"
+    ]
+  },
+  "volumes": [
+    {
+      "id": "muret_wc",
+      "piece": "salle_de_bain",
+      "boite": [
+        [
+          1.2,
+          2.795
+        ],
+        [
+          2.11,
+          2.9
+        ]
+      ],
+      "hauteur": 1.52,
+      "note": "muret de séparation des toilettes, cotes du scan : 10,5 cm d'épaisseur, 91 cm de long depuis le mur est, dessus à 1,52 m du sol"
+    },
+    {
+      "id": "coffrage_wc",
+      "piece": "salle_de_bain",
+      "boite": [
+        [
+          1.862,
+          2.9
+        ],
+        [
+          2.11,
+          3.744
+        ]
+      ],
+      "hauteur": 1.14,
+      "carrelage": {
+        "produit": "zellige_vert_olive",
+        "faces": [
+          "ouest"
+        ]
+      },
+      "note": "coffrage du bâti-support, cotes du scan : face côté pièce à x = 1,862, du muret au mur sud, dessus à 1,14 m du sol"
+    }
+  ],
+  "surfaces_unies": [
+    "chambre_1_sol",
+    "chambre_1_mur2",
+    "chambre_1_mur3",
+    "chambre_2_mur0",
+    "chambre_2_mur1",
+    "chambre_2_mur3"
+  ],
+  "portes_modelisees": {
+    "porte_chambre_1": {
+      "glb": "modeles/porte/porte_vantail.glb",
+      "image": "modeles/porte/porte_vantail_face.png",
+      "largeur": 0.73,
+      "hauteur": 2.03
+    },
+    "porte_degagement_chambre_2": {
+      "glb": "modeles/porte/porte_vantail.glb",
+      "image": "modeles/porte/porte_vantail_face.png",
+      "largeur": 0.73,
+      "hauteur": 2.03
+    },
+    "porte_salle_de_bain": {
+      "glb": "modeles/porte/porte_vantail.glb",
+      "image": "modeles/porte/porte_vantail_face.png",
+      "largeur": 0.73,
+      "hauteur": 2.03
+    }
+  },
+  "masques_cuisson": {
+    "piece_ronde_mur39": [
+      [
+        0,
+        0,
+        2.2,
+        3.6
+      ]
+    ],
+    "piece_ronde_mur32": [
+      [
+        0,
+        2.3,
+        1.5,
+        2.8
+      ]
+    ]
+  },
+  "fenetres_modelisees": {
+    "porte_fenetre_chambre_1": {
+      "glb": "modeles/porte_fenetre/porte_fenetre.glb",
+      "image": "modeles/porte_fenetre/porte_fenetre_face.png",
+      "largeur": 1.02,
+      "hauteur": 2.2
+    },
+    "porte_fenetre_chambre_2": {
+      "glb": "modeles/porte_fenetre/porte_fenetre.glb",
+      "image": "modeles/porte_fenetre/porte_fenetre_face.png",
+      "largeur": 1.02,
+      "hauteur": 2.2
+    },
+    "fenetre_piece_ouest": {
+      "glb": "modeles/fenetre/fenetre_cuisine.glb",
+      "image": "modeles/fenetre/fenetre_cuisine_face.png",
+      "largeur": 1.28,
+      "hauteur": 1.05
+    },
+    "fenetre_salle_de_bain": {
+      "glb": "modeles/fenetre/fenetre_sdb.glb",
+      "image": "modeles/fenetre/fenetre_sdb_face.png",
+      "largeur": 1.1,
+      "hauteur": 0.92
+    },
+    "porte_vitree_piece_ouest": {
+      "glb": "modeles/porte_fenetre_cuisine/porte_fenetre_cuisine.glb",
+      "image": "modeles/porte_fenetre_cuisine/porte_fenetre_cuisine_face.png",
+      "largeur": 0.82,
+      "hauteur": 2.13
+    },
+    "porte_fenetre_entree": {
+      "glb": "modeles/porte_fenetre/porte_fenetre.glb",
+      "image": "modeles/porte_fenetre/porte_fenetre_face.png",
+      "largeur": 1.02,
+      "hauteur": 2.2
+    },
+    "fenetre_tour_nord": {
+      "glb": "modeles/fenetres_tour/fenetre_tour_nord.glb",
+      "image": "modeles/fenetres_tour/fenetre_tour_nord_face.png",
+      "largeur": 2.129,
+      "hauteur": 1.38
+    },
+    "fenetre_tour_ouest": {
+      "glb": "modeles/fenetres_tour/fenetre_tour_ouest.glb",
+      "image": "modeles/fenetres_tour/fenetre_tour_ouest_face.png",
+      "largeur": 1.434,
+      "hauteur": 1.35
+    }
+  },
+  "sols_poses": {
+    "chambre_1": {
+      "image": "modeles/sols/dalle_eva_grise.png"
+    },
+    "chambre_2": {
+      "aspect": "parquet_flottant",
+      "note": "stratifié Creativ Line Pesaro 3 (Leroy Merlin), lames droites 128,6 × 17,2 cm, choisi par l'utilisateur le 2026-12-07 pour la chambre 2 et la tour (remplace le bâton rompu)"
+    },
+    "piece_ronde": {
+      "aspect": "parquet_flottant",
+      "note": "même stratifié que la chambre 2 (Pesaro 3), lames droites"
+    }
+  },
+  "carrelages": {
+    "zellige_vert_olive": {
+      "nom": "petit carreau émaillé façon zellige, vert olive brillant (référence à préciser)",
+      "largeur": 0.05,
+      "hauteur": 0.3,
+      "joint": 0.002,
+      "couleur": [
+        88,
+        92,
+        48
+      ],
+      "couleur_joint": [
+        58,
+        62,
+        40
+      ],
+      "variation": 0.15,
+      "note": "format 5 × 30 cm supposé d'après la photo du panneau d'exposition ; teinte lue sur la description de cette photo"
+    }
+  },
+  "murs_carreles": {
+    "douche": {
+      "carrelage": "zellige_vert_olive",
+      "intrados": [
+        "arche_douche"
+      ],
+      "seuils": [
+        "arche_douche"
+      ]
+    }
+  },
+  "murs_peints": {
+    "salle_de_bain": {
+      "nom": "blanc cassé légèrement jaune",
+      "couleur": [
+        244,
+        236,
+        216
+      ],
+      "plafond": true,
+      "nuage": 2.6
+    },
+    "chambre_1": {
+      "nom": "gris clair",
+      "couleur": [
+        172,
+        173,
+        172
+      ],
+      "plafond": true
+    },
+    "chambre_2": {
+      "nom": "blanc cassé",
+      "couleur": [
+        244,
+        236,
+        216
+      ],
+      "plafond": true,
+      "moulures": {
+        "cimaise": 0.95,
+        "plinthe": 0.1,
+        "panneau": 0.8,
+        "couleur": [
+          122,
+          126,
+          86
+        ],
+        "nom_couleur": "vert olive",
+        "cimaise_bois": [
+          180,
+          134,
+          88
+        ],
+        "murs": [
+          "chambre_2_mur0",
+          "chambre_2_mur1",
+          "chambre_2_mur3"
+        ]
+      },
+      "nuage": 1.6
+    },
+    "piece_ouest": {
+      "nom": "blanc cassé, moulures blanches",
+      "couleur": [
+        244,
+        236,
+        216
+      ],
+      "plafond": true,
+      "nuage": 1.6,
+      "moulures": {
+        "cimaise": 0.95,
+        "plinthe": 0.1,
+        "panneau": 0.8,
+        "murs": [
+          "piece_ouest_mur0",
+          "piece_ouest_mur1"
+        ]
+      }
+    },
+    "piece_de_vie": {
+      "nom": "blanc cassé, boiseries moulurées blanches (soubassement et rangée haute)",
+      "couleur": [
+        244,
+        236,
+        216
+      ],
+      "plafond": true,
+      "nuage": 1.6,
+      "exclus": "_muret",
+      "moulures": {
+        "cimaise": 0.95,
+        "plinthe": 0.1,
+        "panneau": 0.8,
+        "haut": 2.6,
+        "panneau_haut": 0.8,
+        "murs": [
+          "piece_de_vie_mur0",
+          "piece_de_vie_mur1",
+          "piece_de_vie_mur21"
+        ],
+        "exclusions": [
+          {
+            "boite": [
+              [
+                -3.8,
+                -1.7
+              ],
+              [
+                -2.1,
+                0.25
+              ]
+            ],
+            "haut": 2.5,
+            "note": "escalier contre le mur sud, mesuré sur son GLB : il touche le mur de x −3,8 au poteau d'arrivée (face est à x −2,139, du sol à 2,07, main courante jusqu'à 2,16) ; à l'est, la rampe descend en s'écartant du mur (27 à 60 cm devant lui) ; soubassement et rangée haute s'arrêtent à 4 cm du poteau ; la moulure de couronnement (2,555 à 2,60) passe au-dessus jusqu'à l'angle"
+          }
+        ]
+      }
+    }
+  },
+  "miroirs": [
+    {
+      "id": "miroirs_chambre_1",
+      "mur": "chambre_1_mur2",
+      "largeur": 0.41,
+      "hauteur": 1.4,
+      "bas": 0.4,
+      "cadre": 0.0015,
+      "nombre": 9,
+      "ecart": 0.0,
+      "reference": "Amazon B0FB2LFB3T, lot de 3 miroirs 140 × 41 cm : 3 lots",
+      "continu": true
+    }
+  ],
+  "objets_modelises": [
+    {
+      "id": "tapis_de_course",
+      "glb": "modeles/tapis_de_course/tapis_de_course.glb",
+      "piece": "chambre_1",
+      "position": [
+        3.33,
+        -2.643
+      ],
+      "cap": 180,
+      "note": "couché le long du mur nord dans l'angle nord-ouest, à 10 cm du mur nord et 3 cm du mur ouest, console côté ouest ; son extrémité est dépasse de 4 cm devant la porte-fenêtre"
+    },
+    {
+      "id": "espalier",
+      "glb": "modeles/espalier/espalier.glb",
+      "piece": "chambre_1",
+      "position": [
+        6.0,
+        -3.181
+      ],
+      "cap": 0,
+      "note": "fixé au mur nord, entre la porte-fenêtre et le mur est ; l'origine du modèle est au pied du mur"
+    },
+    {
+      "id": "reformer",
+      "glb": "modeles/reformer/reformer.glb",
+      "piece": "chambre_1",
+      "position": [
+        5.353,
+        -0.27
+      ],
+      "cap": 180,
+      "note": "couché le long du mur des miroirs, moitié est, à 12 cm de la glace et 10 cm du mur est, extrémité haute côté est"
+    },
+    {
+      "id": "rack_halteres",
+      "glb": "modeles/rack_halteres/rack_halteres.glb",
+      "piece": "chambre_1",
+      "position": [
+        2.325,
+        -1.44
+      ],
+      "cap": 90,
+      "note": "adossé au mur ouest, face vers la pièce, entre le tapis de course (16 cm) et la porte (16 cm du tableau) ; l'origine du modèle est au milieu de la face arrière"
+    },
+    {
+      "id": "kettlebells_haut",
+      "glb": "modeles/kettlebell/kettlebell.glb",
+      "piece": "chambre_1",
+      "parent": "rack_halteres",
+      "inclinaison": -8,
+      "cap": 0,
+      "note": "4 kettlebells sur le plateau haut du rack : origine sur l'axe de pose (modeles/rack_halteres/plateaux.json), entraxe 28,75 cm, face marquée vers l'avant du rack",
+      "poses": [
+        {
+          "position": [
+            -0.43125,
+            0.7596,
+            0.1445
+          ]
+        },
+        {
+          "position": [
+            -0.14375,
+            0.7596,
+            0.1445
+          ]
+        },
+        {
+          "position": [
+            0.14375,
+            0.7596,
+            0.1445
+          ]
+        },
+        {
+          "position": [
+            0.43125,
+            0.7596,
+            0.1445
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kettlebells_bas",
+      "glb": "modeles/kettlebell/kettlebell.glb",
+      "piece": "chambre_1",
+      "parent": "rack_halteres",
+      "inclinaison": -8,
+      "cap": 0,
+      "note": "4 kettlebells sur le plateau bas du rack",
+      "poses": [
+        {
+          "position": [
+            -0.43125,
+            0.3393,
+            0.2745
+          ]
+        },
+        {
+          "position": [
+            -0.14375,
+            0.3393,
+            0.2745
+          ]
+        },
+        {
+          "position": [
+            0.14375,
+            0.3393,
+            0.2745
+          ]
+        },
+        {
+          "position": [
+            0.43125,
+            0.3393,
+            0.2745
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meuble_sdb",
+      "glb": "modeles/meuble_sdb/meuble_sdb.glb",
+      "piece": "salle_de_bain",
+      "position": [
+        -0.127,
+        2.395
+      ],
+      "cap": 90,
+      "leve": 0.35,
+      "note": "meuble suspendu 130 × 50 × 55 cm plaqué au mur ouest, à 47,5 cm de l'angle du mur de l'arche et 70 cm du mur de la fenêtre ; dessous à 35 cm du sol (hauteur du modeleur, à confirmer) ; l'origine du modèle est sur le mur, au milieu de la largeur, au dessous du caisson"
+    },
+    {
+      "id": "vasque_sdb",
+      "glb": "modeles/meuble_sdb/vasque.glb",
+      "piece": "salle_de_bain",
+      "parent": "meuble_sdb",
+      "poses": [
+        {
+          "position": [
+            -0.37,
+            0.5,
+            0.27
+          ]
+        },
+        {
+          "position": [
+            0.37,
+            0.5,
+            0.27
+          ]
+        }
+      ],
+      "note": "deux vasques à poser Ø 40 × 13 cm aux extrémités du dessus du meuble (repère du meuble) : entraxe 74 cm, bord à 8 cm du bout du meuble, avancées de 2 cm par rapport au milieu de la profondeur pour loger le robinet derrière"
+    },
+    {
+      "id": "robinet_sdb",
+      "glb": "modeles/robinet_sdb/robinet_sdb.glb",
+      "piece": "salle_de_bain",
+      "parent": "meuble_sdb",
+      "poses": [
+        {
+          "position": [
+            -0.37,
+            0.5,
+            0.03
+          ]
+        },
+        {
+          "position": [
+            0.37,
+            0.5,
+            0.03
+          ]
+        }
+      ],
+      "note": "mitigeur haut de 30 cm posé sur le plan derrière chaque vasque, dans son axe, bec vers la pièce (repère du meuble)"
+    },
+    {
+      "id": "miroir_sdb",
+      "glb": "modeles/miroir_ovale/miroir_ovale.glb",
+      "piece": "salle_de_bain",
+      "parent": "meuble_sdb",
+      "reflet": "glace",
+      "poses": [
+        {
+          "position": [
+            -0.37,
+            1.3,
+            0
+          ]
+        },
+        {
+          "position": [
+            0.37,
+            1.3,
+            0
+          ]
+        }
+      ],
+      "note": "miroir ovale 50 × 70 cm au mur au-dessus de chaque vasque : centre à 1,65 m du sol (1,30 m au-dessus du dessous du meuble), bas à 1,30 m"
+    },
+    {
+      "id": "applique_sdb",
+      "glb": "modeles/applique_verte/applique_verte.glb",
+      "piece": "salle_de_bain",
+      "parent": "meuble_sdb",
+      "position": [
+        0,
+        1.3,
+        0
+      ],
+      "note": "applique au mur entre les deux miroirs, rosace à la hauteur de leur centre (1,65 m du sol)"
+    },
+    {
+      "id": "panier_linge",
+      "glb": "modeles/panier_linge/panier_linge.glb",
+      "piece": "salle_de_bain",
+      "position": [
+        0.086,
+        3.395
+      ],
+      "cap": 90,
+      "leve": 0,
+      "note": "panière à linge 44 × 36 × 70 cm au sol contre le mur ouest (3 cm de jeu), centrée entre le bout du meuble à vasques et le mur de la fenêtre (13 cm de chaque côté), face large vers la pièce"
+    },
+    {
+      "id": "wc_suspendu",
+      "glb": "modeles/wc_suspendu/wc_suspendu.glb",
+      "piece": "salle_de_bain",
+      "position": [
+        1.862,
+        3.309
+      ],
+      "cap": -90,
+      "leve": 0,
+      "note": "cuvette suspendue fixée au coffrage (plan x = 1,862), avant vers l'ouest ; pose relevée sur le scan (modeles/wc_suspendu/pose.json)"
+    },
+    {
+      "id": "etagere_sdb",
+      "glb": "modeles/etagere_sdb/etagere_sdb.glb",
+      "piece": "salle_de_bain",
+      "position": [
+        1.655,
+        2.79
+      ],
+      "cap": 180,
+      "note": "étagère en bois adossée à la face nord du muret des toilettes (côté pièce), aussi large que le muret (91 cm), haute de 1,40 m"
+    },
+    {
+      "id": "cuisine_mur_fenetre",
+      "glb": "modeles/cuisine/cuisine_mur_fenetre.glb",
+      "piece": "piece_ouest",
+      "position": [
+        -4.111,
+        3.66
+      ],
+      "cap": 90.3,
+      "leve": 0,
+      "note": "linéaire de la fenêtre (mur ouest) : origine au coin sud-ouest de la pièce, 3,10 m le long du mur ; évier dans l'axe de la fenêtre"
+    },
+    {
+      "id": "cuisine_mur_colonne",
+      "glb": "modeles/cuisine/cuisine_mur_colonne.glb",
+      "piece": "piece_ouest",
+      "position": [
+        -4.111,
+        3.66
+      ],
+      "cap": 178.8,
+      "leve": 0,
+      "note": "retour, colonne et pilier le long du mur sud, même origine au coin sud-ouest ; dessus à 2,49 m sous un plafond à 2,494 m"
+    },
+    {
+      "id": "cuisine_ilot",
+      "glb": "modeles/cuisine/cuisine_ilot.glb",
+      "piece": "piece_ouest",
+      "position": [
+        -2.251,
+        1.191
+      ],
+      "cap": -89.7,
+      "leve": 0,
+      "note": "îlot en épi contre le mur nord (1 cm de jeu), comme sur le plan de l'utilisateur ; façades vers l'évier, débord et tabourets à l'est"
+    },
+    {
+      "id": "tabouret_bar",
+      "glb": "modeles/cuisine/tabouret_bar.glb",
+      "piece": "piece_ouest",
+      "parent": "cuisine_ilot",
+      "poses": [
+        {
+          "position": [
+            0.45,
+            0,
+            -0.69
+          ]
+        },
+        {
+          "position": [
+            -0.446,
+            0,
+            -0.69
+          ]
+        }
+      ],
+      "note": "deux tabourets rattachés à l'îlot, côté débord (repère de l'îlot)"
+    },
+    {
+      "id": "hotte_ilot",
+      "glb": "modeles/hotte/hotte.glb",
+      "piece": "piece_ouest",
+      "parent": "cuisine_ilot",
+      "position": [
+        0.15,
+        2.492,
+        0.02
+      ],
+      "cap": 0,
+      "note": "hotte suspendue au plafond (2,494 m), rattachée à l'îlot et centrée sur sa plaque de cuisson (repère de l'îlot) ; boutons côté façades, là où l'on cuisine ; bas du bandeau à 70 cm de la plaque"
+    },
+    {
+      "id": "barre_murale",
+      "glb": "modeles/cuisine/barre_murale.glb",
+      "piece": "piece_ouest",
+      "position": [
+        -2.241,
+        0.31
+      ],
+      "cap": 0,
+      "leve": 1.432,
+      "note": "barre en laiton au mur nord, axe à 1,432 m du sol, au-dessus de l'îlot"
+    },
+    {
+      "id": "escalier_entree",
+      "glb": "modeles/escalier/escalier.glb",
+      "piece": "piece_de_vie",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": 0.07,
+      "note": "escalier courbe de l'entrée, modélisé dans le repère de la vue : posé à l'origine du monde, sans rotation ; « leve » 0,07 annule le niveau du sol (−0,07) pour que le fichier ne soit pas décalé en hauteur"
+    },
+    {
+      "id": "appartement",
+      "glb": "modeles/appartement/enveloppe.glb",
+      "piece": "piece_de_vie",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": 0.07,
+      "note": "appartement sous la tour : enveloppe nettoyée par l'agent appartement (murs, sols, plafonds plans, débris écartés) ; calage inchangé (angle de mur sous l'angle sud-ouest de la cuisine, rotation −89,25°) ; les objets du scan sont dans modeles/appartement/objets.glb (référence, non posés)"
+    },
+    {
+      "id": "poutre_balcon",
+      "glb": "modeles/boiseries/poutre_balcon.glb",
+      "piece": "piece_de_vie",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": 0.07,
+      "note": "poutre sous les baies du balcon de l'étage (modeleur 3), x −3,95 à 2,16, h 2,75 à 2,975 ; GLB dans le repère du monde"
+    },
+    {
+      "id": "ossature_balcon",
+      "glb": "modeles/boiseries/ossature_balcon.glb",
+      "piece": "piece_de_vie",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": 0.07,
+      "note": "ossature des baies du balcon (modeleur 3) : à chaque baie un poteau, une planche de pin verni, un linteau et une jambe de force ; GLB dans le repère du monde"
+    },
+    {
+      "id": "poutre_entree",
+      "glb": "modeles/boiseries/poutre_entree.glb",
+      "piece": "piece_de_vie",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": 0.07,
+      "note": "poutre de chêne de l'entrée remodélisée (modeleur 3), à la place de charpente_piece_de_vie et du bout de poutre découpé dans poteau_et_linteau_tour ; GLB dans le repère du monde"
+    },
+    {
+      "id": "poteau_tour",
+      "glb": "modeles/boiseries/poteau_tour.glb",
+      "piece": "piece_de_vie",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": 0.07,
+      "note": "poteau de chêne de l'ouverture de la tour remodélisé (modeleur 3), à la place de la partie poteau de poteau_et_linteau_tour (découpée dans outils/extraire_objets.py) ; le linteau scanné, sain, est gardé"
+    },
+    {
+      "id": "garde_corps_palier",
+      "glb": "modeles/boiseries/garde_corps_palier.glb",
+      "piece": "piece_ronde",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": -1.195,
+      "note": "garde-corps courbe du palier de la tour (modeleur 3), à la place de garde_corps_plateforme ; dans les collisions de la Visite comme tout le mobilier"
+    },
+    {
+      "id": "charpente_tour",
+      "glb": "modeles/boiseries/charpente_tour.glb",
+      "piece": "piece_ronde",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": -1.195,
+      "note": "deux poutres de la tour (modeleur 3), à la place de charpente_piece_ronde"
+    },
+    {
+      "id": "garde_corps_balcon",
+      "glb": "modeles/boiseries/garde_corps_balcon.glb",
+      "piece": "piece_de_vie",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": 0.07,
+      "note": "garde-corps des deux baies de l'étage, mur sud de l'entrée (modeleur 3), à la place de garde_corps_balcon du scan"
+    },
+    {
+      "id": "bibliotheque_ch2",
+      "glb": "modeles/bibliotheque_ch2/bibliotheque_ch2.glb",
+      "piece": "chambre_2",
+      "position": [
+        4.5735,
+        3.719
+      ],
+      "cap": 180,
+      "leve": 0,
+      "note": "bibliothèque murale 4,395 × 2,809 m sur tout le mur sud, dos à 2,5 cm du mur (l'origine du GLB est 2,5 cm derrière le dos), face vers le nord ; 1 mm de jeu avec le mur ouest, 5 mm avec le mur est (pas tout à fait d'équerre), dessus à 1 cm sous le plafond ; l'échelle avance jusqu'à 1 m du mur"
+    },
+    {
+      "id": "canape_chesterfield",
+      "glb": "modeles/canape_chesterfield/canape_chesterfield.glb",
+      "piece": "chambre_2",
+      "position": [
+        4.56,
+        0.894
+      ],
+      "cap": 0,
+      "leve": 0.013,
+      "note": "canapé 221 × 93,5 cm face à la bibliothèque (sud), centré sur la largeur ; dos contre le mur nord (4 cm au point le plus proche, 6 cm à l'ouest : le mur n'est pas tout à fait droit), avant à 1,93 m du soubassement de la bibliothèque ; « leve » 0,013 : les pieds avant reposent sur le tapis (1,2 cm + 1 mm), sans s'y enfoncer"
+    },
+    {
+      "id": "tapis_chambre",
+      "glb": "modeles/tapis_chambre/tapis_chambre.glb",
+      "piece": "chambre_2",
+      "position": [
+        4.5735,
+        2.04
+      ],
+      "cap": 0,
+      "leve": 0.001,
+      "note": "tapis 230 × 160 × 1,2 cm entre le canapé et la bibliothèque, grand côté parallèle aux deux, centré sur la largeur de la pièce (milieu des murs ouest et est, x 4,5735) ; bord nord à 12 cm sous l'avant du canapé, juste derrière les pieds avant (tous les pieds avant sont sur le tapis), bord sud à 48 cm du soubassement de la bibliothèque ; soulevé de 1 mm au-dessus du parquet (plan y −0,07) pour que sa face du dessous ne se confonde pas avec lui. Objet plat : les sphères du marcheur de la Visite commencent à 30 cm au-dessus des pieds, il ne bloque pas"
+    },
+    {
+      "id": "paillasson_entree",
+      "glb": "modeles/paillasson/paillasson.glb",
+      "piece": "piece_de_vie",
+      "position": [
+        -0.2175,
+        -2.93
+      ],
+      "cap": -1,
+      "leve": 0.001,
+      "note": "paillasson 60 × 40 × 1 cm côté intérieur de la porte-fenêtre d'entrée, centré sur l'ouverture (x −0,703 à 0,268), grand côté parallèle à la porte (cap −1° : le mur n'est pas tout à fait d'équerre), bord à 5 cm du seuil ; le bas des vantaux passe 2 cm au-dessus"
+    },
+    {
+      "id": "paillasson_cuisine",
+      "glb": "modeles/paillasson/paillasson.glb",
+      "piece": "piece_ouest",
+      "position": [
+        -0.913,
+        3.545
+      ],
+      "cap": -1.2,
+      "leve": 0.001,
+      "note": "paillasson 60 × 40 × 1 cm côté intérieur de la porte-fenêtre de la cuisine, centré sur l'ouverture (x −1,272 à −0,554), grand côté parallèle à la porte (cap −1,2°), bord à 5 cm du seuil ; le bas du vantail passe 2 cm au-dessus"
+    },
+    {
+      "id": "table_ovale",
+      "glb": "modeles/table_ovale/table_ovale.glb",
+      "piece": "piece_de_vie",
+      "position": [
+        1.18,
+        -1.87
+      ],
+      "cap": 90,
+      "note": "table ovale fermée 160 × 100 cm dans le coin nord-est de l'entrée, grand axe parallèle au mur est, décalée vers le mur est avec ses chaises pour libérer le passage (demande de l'utilisateur) ; plateau x 0,68 à 1,68, z −2,67 à −1,07 ; 40 cm du mur nord"
+    },
+    {
+      "id": "chaise_cannee",
+      "glb": "modeles/chaise_cannee/chaise_cannee.glb",
+      "piece": "piece_de_vie",
+      "poses": [
+        {
+          "position": [
+            0.623,
+            -2.27
+          ],
+          "cap": 90
+        },
+        {
+          "position": [
+            0.623,
+            -1.47
+          ],
+          "cap": 90
+        },
+        {
+          "position": [
+            1.737,
+            -2.27
+          ],
+          "cap": -90
+        },
+        {
+          "position": [
+            1.737,
+            -1.47
+          ],
+          "cap": -90
+        }
+      ],
+      "note": "4 chaises cantilever cannées, 2 à l'ouest et 2 à l'est de la table, à ±40 cm du milieu du plateau, glissées aussi loin que possible sous le plateau (avant des assises à 1,5 cm du pied conique, dossiers hors du plateau) ; dos des chaises de l'est à 3 cm du mur est ; dos des chaises de l'ouest à x 0,29 : 1,14 m jusqu'au piano"
+    },
+    {
+      "id": "exterieur_terrain",
+      "glb": "modeles/exterieur/terrain.glb",
+      "famille": "exterieur",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": 0,
+      "note": "terrain, arbres et bâtiments voisins : relief LiDAR HD de l'IGN drapé de la BD ORTHO, découpé sous la maison (outils/lidar_exterieur.py, calage dans projets/maison/exterieur/calage.json)"
+    },
+    {
+      "id": "toit",
+      "glb": "modeles/toit/toit.glb",
+      "famille": "toit",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": 0,
+      "note": "toit modélisé (outils/blender/toit.py, modeleur, commande n°20) d'après le LiDAR HD : corps à deux pans 31,4 %, faîtage à 4,79 m, tour conique au sommet à 7,80 m, tuiles canal, chevrons et voliges sous les débords, souche de cheminée ; maillage « arases_murs » = enduit entre le haut des murs extérieurs et le dessous du toit ; écart médian aux points LiDAR 2,7 cm ; case « Toit »"
+    },
+    {
+      "id": "arbres_lidar",
+      "glb": "modeles/exterieur/arbres.glb",
+      "famille": "arbres",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": 0,
+      "note": "arbres relevés par le LiDAR HD (végétation haute) : position, hauteur et largeur du houppier mesurées, houppier coloré par la photo aérienne ; case « Arbres »"
+    }
+  ],
+  "lumieres": [
+    {
+      "id": "plafonnier_chambre_2",
+      "piece": "chambre_2",
+      "type": "spot_encastre",
+      "position": [
+        4.57,
+        2.749,
+        2.04
+      ],
+      "direction": [
+        0,
+        -1,
+        0
+      ],
+      "glb": "modeles/luminaires/spot_encastre.glb",
+      "puissance_lm": 800,
+      "note": "au plafond, au centre de la pièce (croquis spots_1)"
+    },
+    {
+      "id": "plafonnier_chambre_1",
+      "piece": "chambre_1",
+      "type": "spot_encastre",
+      "position": [
+        4.52,
+        2.744,
+        -1.46
+      ],
+      "direction": [
+        0,
+        -1,
+        0
+      ],
+      "glb": "modeles/luminaires/spot_encastre.glb",
+      "puissance_lm": 800,
+      "note": "au plafond, au centre de la salle de sport (croquis spots_1)"
+    },
+    {
+      "id": "spot_douche",
+      "piece": "douche",
+      "type": "spot_encastre",
+      "position": [
+        0.51,
+        2.46,
+        0.77
+      ],
+      "direction": [
+        0,
+        -1,
+        0
+      ],
+      "glb": "modeles/luminaires/spot_encastre.glb",
+      "puissance_lm": 400,
+      "note": "au plafond de la niche de douche, au centre (croquis spots_2)"
+    },
+    {
+      "id": "spot_sdb_1",
+      "piece": "salle_de_bain",
+      "type": "spot_encastre",
+      "position": [
+        0.75,
+        2.437,
+        1.95
+      ],
+      "direction": [
+        0,
+        -1,
+        0
+      ],
+      "glb": "modeles/luminaires/spot_encastre.glb",
+      "puissance_lm": 500,
+      "note": "au plafond, dans l'axe du passage entre le meuble à vasques et le muret, côté porte (croquis spots_2, position lue à ±10 cm)"
+    },
+    {
+      "id": "spot_sdb_2",
+      "piece": "salle_de_bain",
+      "type": "spot_encastre",
+      "position": [
+        0.75,
+        2.437,
+        2.85
+      ],
+      "direction": [
+        0,
+        -1,
+        0
+      ],
+      "glb": "modeles/luminaires/spot_encastre.glb",
+      "puissance_lm": 500,
+      "note": "même axe, côté fenêtre : les deux spots sont symétriques par rapport au milieu du meuble à vasques"
+    },
+    {
+      "id": "applique_sdb_lumiere",
+      "piece": "salle_de_bain",
+      "type": "applique",
+      "position": [
+        0.028,
+        1.5,
+        2.395
+      ],
+      "direction": [
+        0,
+        -1,
+        0
+      ],
+      "glb": null,
+      "objet": "applique_sdb",
+      "puissance_lm": 400,
+      "note": "source dans l'abat-jour de l'applique verte déjà posée entre les deux miroirs (croquis spots_3)"
+    },
+    {
+      "id": "spot_poutre_entree",
+      "piece": "piece_de_vie",
+      "type": "spot_poutre",
+      "position": [
+        -0.1,
+        3.66,
+        -1.55
+      ],
+      "direction": [
+        0,
+        -1,
+        0
+      ],
+      "glb": "modeles/luminaires/spot_poutre.glb",
+      "puissance_lm": 1200,
+      "note": "fixé sous la poutre de l'entrée (dessous à 3,66), vers son milieu (croquis spots_4)"
+    },
+    {
+      "id": "hotte_spot_1",
+      "piece": "piece_ouest",
+      "type": "hotte",
+      "position": [
+        -2.12,
+        1.552,
+        1.091
+      ],
+      "direction": [
+        0,
+        -1,
+        0
+      ],
+      "glb": null,
+      "objet": "hotte_ilot",
+      "puissance_lm": 150,
+      "note": "sous le bandeau de la hotte, au-dessus de la plaque"
+    },
+    {
+      "id": "hotte_spot_2",
+      "piece": "piece_ouest",
+      "type": "hotte",
+      "position": [
+        -2.12,
+        1.552,
+        1.591
+      ],
+      "direction": [
+        0,
+        -1,
+        0
+      ],
+      "glb": null,
+      "objet": "hotte_ilot",
+      "puissance_lm": 150
+    },
+    {
+      "id": "hotte_spot_3",
+      "piece": "piece_ouest",
+      "type": "hotte",
+      "position": [
+        -2.42,
+        1.552,
+        1.091
+      ],
+      "direction": [
+        0,
+        -1,
+        0
+      ],
+      "glb": null,
+      "objet": "hotte_ilot",
+      "puissance_lm": 150
+    },
+    {
+      "id": "hotte_spot_4",
+      "piece": "piece_ouest",
+      "type": "hotte",
+      "position": [
+        -2.42,
+        1.552,
+        1.591
+      ],
+      "direction": [
+        0,
+        -1,
+        0
+      ],
+      "glb": null,
+      "objet": "hotte_ilot",
+      "puissance_lm": 150
+    }
+  ],
+  "baies": [
+    {
+      "id": "porte_fenetre_entree",
+      "piece": "piece_de_vie",
+      "centre": [
+        -0.218,
+        1.01,
+        -3.223
+      ],
+      "normale": [
+        -0.017,
+        0,
+        1
+      ],
+      "largeur": 1.08,
+      "hauteur": 2.16,
+      "allege": 0
+    },
+    {
+      "id": "fenetre_tour_ouest",
+      "piece": "piece_ronde",
+      "centre": [
+        -8.265,
+        2.89,
+        -2.434
+      ],
+      "normale": [
+        1,
+        0,
+        0.03
+      ],
+      "largeur": 1.434,
+      "hauteur": 1.35,
+      "allege": 1.02
+    },
+    {
+      "id": "fenetre_tour_nord",
+      "piece": "piece_ronde",
+      "centre": [
+        -5.348,
+        2.905,
+        -5.012
+      ],
+      "normale": [
+        -0.04,
+        0,
+        0.999
+      ],
+      "largeur": 2.129,
+      "hauteur": 1.38,
+      "allege": 1.02
+    },
+    {
+      "id": "fenetre_tour_nord_est",
+      "piece": "piece_ronde",
+      "centre": [
+        -2.987,
+        2.715,
+        -3.852
+      ],
+      "normale": [
+        -0.856,
+        0,
+        0.517
+      ],
+      "largeur": 0.404,
+      "hauteur": 1.1,
+      "allege": 0.97
+    },
+    {
+      "id": "porte_fenetre_chambre_1",
+      "piece": "chambre_1",
+      "centre": [
+        4.78,
+        1.03,
+        -3.298
+      ],
+      "normale": [
+        0,
+        0,
+        1
+      ],
+      "largeur": 1.02,
+      "hauteur": 2.2,
+      "allege": 0
+    },
+    {
+      "id": "porte_fenetre_chambre_2",
+      "piece": "chambre_2",
+      "centre": [
+        6.874,
+        1.055,
+        2.21
+      ],
+      "normale": [
+        -1,
+        0,
+        0.01
+      ],
+      "largeur": 0.99,
+      "hauteur": 2.25,
+      "allege": 0
+    },
+    {
+      "id": "porte_vitree_piece_ouest",
+      "piece": "piece_ouest",
+      "centre": [
+        -0.913,
+        0.995,
+        3.839
+      ],
+      "normale": [
+        0.021,
+        0,
+        -1
+      ],
+      "largeur": 0.82,
+      "hauteur": 2.13,
+      "allege": 0
+    },
+    {
+      "id": "fenetre_piece_ouest",
+      "piece": "piece_ouest",
+      "centre": [
+        -4.231,
+        1.71,
+        2.381
+      ],
+      "normale": [
+        1,
+        0,
+        -0.006
+      ],
+      "largeur": 1.28,
+      "hauteur": 1.05,
+      "allege": 1.255
+    },
+    {
+      "id": "fenetre_salle_de_bain",
+      "piece": "salle_de_bain",
+      "centre": [
+        0.465,
+        1.865,
+        3.857
+      ],
+      "normale": [
+        0,
+        0,
+        -1
+      ],
+      "largeur": 1.1,
+      "hauteur": 0.92,
+      "allege": 1.475
+    }
+  ],
+  "objets_en_reserve": [
+    {
+      "id": "rack_squat",
+      "glb": "modeles/rack_squat/rack_squat.glb",
+      "piece": "chambre_1",
+      "position": [
+        2.955,
+        -2.56
+      ],
+      "cap": 90
+    },
+    {
+      "id": "table_ovale_ouverte",
+      "glb": "modeles/table_ovale/table_ovale_ouverte.glb",
+      "piece": "piece_de_vie",
+      "position": [
+        -0.05,
+        -0.95
+      ],
+      "cap": 0,
+      "note": "même table ouverte à 200 cm (rallonge) : à mettre à la place de table_ovale dans objets_modelises"
+    },
+    {
+      "id": "vestiaire_entree",
+      "glb": "modeles/vestiaire_entree/vestiaire_entree.glb",
+      "piece": "piece_de_vie",
+      "position": [
+        -1.75,
+        -3.107
+      ],
+      "cap": 0,
+      "note": "vestiaire 80 × 35 × 180 cm dos au mur nord, à l'ouest de la porte-fenêtre d'entrée, à 59 cm de son tableau (place du vantail ouest ouvert à plat) ; l'est de la porte est pris par le piano"
+    },
+    {
+      "id": "tapis_entree",
+      "glb": "modeles/tapis_entree/tapis_entree.glb",
+      "piece": "piece_de_vie",
+      "position": [
+        0.902,
+        -1.57
+      ],
+      "cap": 90,
+      "leve": 0.001,
+      "note": "tapis 240 × 160 de l'entrée, retiré pour le moment (demande de l'utilisateur) ; dernière position sous la table ovale dans le coin nord-est"
+    },
+    {
+      "id": "piano_droit",
+      "glb": "modeles/piano_droit/piano_droit.glb",
+      "piece": "piece_de_vie",
+      "position": [
+        -1.595,
+        -3.04
+      ],
+      "cap": 0,
+      "note": "retiré de la vue le 2026-12-07 (demande de l'utilisateur : « enlève-moi le piano ») ; calage d'origine conservé — piano droit à la place du vestiaire (demande de l'utilisateur), dos au mur nord de l'entrée à 3 cm, clavier vers le sud (x −2,34 à −0,85) ; décalé de 15,5 cm vers l'est par rapport au centre de l'ancien vestiaire, car le muret de la plateforme de la tour (x −2,39 à −2,48 à cet endroit) et la lisse basse de son garde-corps (dessous à y 1,175, sous le dessus du piano à 1,24) l'auraient traversé ; jeux : 1,6 cm de la lisse, 5 cm du muret, 9 cm du bord de l'ouverture de la porte-fenêtre d'entrée, 15 cm du débattement de son vantail gauche, 33 cm du paillasson, 76 cm de l'escalier ; origine au milieu de la face arrière"
+    },
+    {
+      "id": "tabouret_piano",
+      "glb": "modeles/piano_droit/tabouret_piano.glb",
+      "piece": "piece_de_vie",
+      "position": [
+        -1.595,
+        -2.284
+      ],
+      "cap": 0,
+      "note": "retiré de la vue le 2026-12-07 (demande de l'utilisateur : « enlève-moi le piano ») ; calage d'origine conservé — tabouret rangé sous le clavier, centré : assise (51 cm) 10 cm sous le dessous du clavier (61 cm), glissée de 4 cm sous son avancée ; pied arrière à 2 cm du nez des pédales"
+    }
+  ],
+  "options_sols": {
+    "_": "options de sol choisies dans la vue (sélecteur « Sol », window.sol(piece, option), choix gardé dans le navigateur). « pieces » : pièces concernées ; « Actuel » (sol du scan) est toujours proposé. Chaque option : image d'un carreau entier, format [longueur, largeur] en m, épaisseur, joint, rugosité en rendu éclairé, quantités par pièce calculées par forma-archi (pose droite centrée, sans réutilisation des chutes ; avec chute = +10 %). « origine » : coin de carreau commun à toutes les pièces (coordonnées du plan, x et Y = −z) : une seule trame continue à travers les passages, choisie par forma-archi pour limiter les petites coupes (10 coupes < 5 cm sur les 4 pièces, contre 25 en pose centrée pièce par pièce). Pour un nouveau carrelage : ajouter une entrée ici et le produit dans maison.json. « rattachees » : {pièce: pièce principale} : la pièce suit l'option de sa pièce principale et n'a pas d'entrée à elle dans le sélecteur (le dégagement fait partie de l'entrée, demande de l'utilisateur) ; ses quantités sont comptées avec l'entrée.",
+    "pieces": [
+      "piece_de_vie",
+      "piece_ouest",
+      "salle_de_bain",
+      "degagement"
+    ],
+    "options": [
+      {
+        "id": "versailles_bois",
+        "nom": "Versailles bois",
+        "produit": "carreau_versailles_bois",
+        "image": "modeles/sols/carreau_versailles_bois.webp",
+        "format": [
+          0.45,
+          0.45
+        ],
+        "epaisseur": 0.0095,
+        "joint": 0.002,
+        "couleur_joint": [
+          112,
+          96,
+          78
+        ],
+        "rugosite": 0.8,
+        "quantites": {
+          "piece_de_vie": {
+            "surface_m2": 15.24,
+            "carreaux_entiers": 50,
+            "carreaux_coupes": 52,
+            "petites_coupes": 8,
+            "carreaux": 102,
+            "carreaux_avec_chute": 113,
+            "m2_avec_chute": 16.76,
+            "detail": {
+              "entree": {
+                "surface_m2": 14.52,
+                "carreaux": 93,
+                "petites_coupes": 8
+              },
+              "degagement": {
+                "surface_m2": 0.72,
+                "carreaux": 9,
+                "petites_coupes": 0
+              }
+            }
+          },
+          "piece_ouest": {
+            "surface_m2": 12.54,
+            "carreaux_entiers": 49,
+            "carreaux_coupes": 32,
+            "petites_coupes": 0,
+            "carreaux": 81,
+            "carreaux_avec_chute": 90,
+            "m2_avec_chute": 13.79
+          },
+          "salle_de_bain": {
+            "surface_m2": 5.49,
+            "carreaux_entiers": 16,
+            "carreaux_coupes": 22,
+            "petites_coupes": 2,
+            "carreaux": 38,
+            "carreaux_avec_chute": 42,
+            "m2_avec_chute": 6.04
+          }
+        }
+      },
+      {
+        "id": "versailles_bois_marbre",
+        "nom": "Versailles bois et marbre",
+        "produit": "carreau_versailles_bois_marbre",
+        "image": "modeles/sols/carreau_versailles_bois_marbre.webp",
+        "format": [
+          0.45,
+          0.45
+        ],
+        "epaisseur": 0.0095,
+        "joint": 0.002,
+        "couleur_joint": [
+          128,
+          118,
+          104
+        ],
+        "rugosite": 0.55,
+        "quantites": {
+          "piece_de_vie": {
+            "surface_m2": 15.24,
+            "carreaux_entiers": 50,
+            "carreaux_coupes": 52,
+            "petites_coupes": 8,
+            "carreaux": 102,
+            "carreaux_avec_chute": 113,
+            "m2_avec_chute": 16.76,
+            "detail": {
+              "entree": {
+                "surface_m2": 14.52,
+                "carreaux": 93,
+                "petites_coupes": 8
+              },
+              "degagement": {
+                "surface_m2": 0.72,
+                "carreaux": 9,
+                "petites_coupes": 0
+              }
+            }
+          },
+          "piece_ouest": {
+            "surface_m2": 12.54,
+            "carreaux_entiers": 49,
+            "carreaux_coupes": 32,
+            "petites_coupes": 0,
+            "carreaux": 81,
+            "carreaux_avec_chute": 90,
+            "m2_avec_chute": 13.79
+          },
+          "salle_de_bain": {
+            "surface_m2": 5.49,
+            "carreaux_entiers": 16,
+            "carreaux_coupes": 22,
+            "petites_coupes": 2,
+            "carreaux": 38,
+            "carreaux_avec_chute": 42,
+            "m2_avec_chute": 6.04
+          }
+        }
+      },
+      {
+        "id": "encadrement_bois_marbre",
+        "nom": "Encadrement bois, centre marbre",
+        "type": "encadrement",
+        "largeur_bande": 0.45,
+        "largeur_lame": 0.09,
+        "filet": 0.01,
+        "couleur_filet": [
+          52,
+          36,
+          26
+        ],
+        "image_bois": "modeles/sols/carreau_versailles_bois.webp",
+        "decoupe_lame": [
+          0,
+          2,
+          739,
+          64
+        ],
+        "marbre": "procédural (blanc veiné gris, 4 variantes)",
+        "format": [
+          0.45,
+          0.45
+        ],
+        "epaisseur": 0.0095,
+        "joint": 0.002,
+        "couleur_joint": [
+          178,
+          172,
+          162
+        ],
+        "note": "bande de lames de chêne vieilli (bande de rive du carreau Versailles tout bois) le long de chaque mur et autour de l'escalier, onglets aux angles, filet sombre de 1 cm, centre en carreaux de marbre blanc 45 × 45 sur la trame commune ; le bois continue dans les seuils ; une pièce plus étroite que deux bandes (dégagement, 80 cm) est tout en bois. Quantités : bois = surface carrelée moins le marbre ; bande_ml = longueur de la bande à mi-largeur (autour de l'escalier compris) ; marbre par forma-archi sur le contour réduit de la largeur de bande",
+        "quantites": {
+          "piece_de_vie": {
+            "surface_m2": 15.24,
+            "bois_m2": 7.31,
+            "bois_m2_avec_chute": 8.04,
+            "bande_ml": 26.38,
+            "marbre_m2": 7.93,
+            "marbre_carreaux": 52,
+            "marbre_carreaux_avec_chute": 58,
+            "petites_coupes": 3,
+            "detail": {
+              "entree": {
+                "surface_m2": 14.52,
+                "bois_m2": 6.59,
+                "bois_m2_avec_chute": 7.25,
+                "bande_ml": 24.79,
+                "marbre_m2": 7.93,
+                "marbre_carreaux": 52,
+                "marbre_carreaux_avec_chute": 58,
+                "petites_coupes": 3
+              },
+              "degagement": {
+                "surface_m2": 0.72,
+                "bois_m2": 0.72,
+                "bois_m2_avec_chute": 0.79,
+                "bande_ml": 1.59,
+                "marbre_m2": 0.0,
+                "marbre_carreaux": 0,
+                "marbre_carreaux_avec_chute": 0,
+                "petites_coupes": 0
+              }
+            },
+            "carreaux_avec_chute": 58
+          },
+          "piece_ouest": {
+            "surface_m2": 12.54,
+            "bois_m2": 5.57,
+            "bois_m2_avec_chute": 6.13,
+            "bande_ml": 12.38,
+            "marbre_m2": 6.97,
+            "marbre_carreaux": 49,
+            "marbre_carreaux_avec_chute": 54,
+            "petites_coupes": 0,
+            "carreaux_avec_chute": 54
+          },
+          "salle_de_bain": {
+            "surface_m2": 5.49,
+            "bois_m2": 3.41,
+            "bois_m2_avec_chute": 3.75,
+            "bande_ml": 7.58,
+            "marbre_m2": 2.08,
+            "marbre_carreaux": 17,
+            "marbre_carreaux_avec_chute": 19,
+            "petites_coupes": 1,
+            "carreaux_avec_chute": 19
+          }
+        },
+        "teinte_bois": [
+          176,
+          138,
+          104
+        ]
+      }
+    ],
+    "origine": [
+      0.1769,
+      0.0786
+    ],
+    "rattachees": {
+      "degagement": "piece_de_vie"
+    }
+  }
+}

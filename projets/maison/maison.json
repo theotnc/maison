@@ -1,0 +1,2374 @@
+{
+ "nom": "Maison",
+ "version": 1,
+ "source": "scans/2026-12-05-maillage (maillage 3D), mesuré par outils/releve_maison.py ; ouvertures vérifiées sur les élévations",
+ "niveaux": [
+  {
+   "id": "rdc",
+   "nom": "Rez-de-chaussée",
+   "altitude": 0.0,
+   "hauteur": 2.663,
+   "murs": [
+    {
+     "id": "cl1",
+     "de": [
+      2.286,
+      3.068
+     ],
+     "a": [
+      2.186,
+      -0.207
+     ],
+     "epaisseur": 0.168,
+     "hauteur": 3.466,
+     "hauteur_a": 4.514,
+     "ouvertures": [
+      {
+       "id": "porte_chambre_1",
+       "type": "porte",
+       "position": 2.39,
+       "largeur": 0.73,
+       "hauteur": 2.03,
+       "allege": 0.0
+      }
+     ]
+    },
+    {
+     "id": "cl2",
+     "de": [
+      2.103,
+      -0.244
+     ],
+     "a": [
+      -3.785,
+      -0.294
+     ],
+     "epaisseur": 0.08,
+     "hauteur": 4.514,
+     "hauteur_a": 4.584,
+     "ouvertures": [
+      {
+       "id": "arche_degagement",
+       "type": "passage",
+       "position": 0.02,
+       "largeur": 0.74,
+       "hauteur": 1.96,
+       "allege": 0.0,
+       "cintre": true
+      },
+      {
+       "id": "baie_balcon_1",
+       "type": "passage",
+       "position": 0.03,
+       "largeur": 1.37,
+       "hauteur": 1.43,
+       "allege": 2.965
+      },
+      {
+       "id": "arche_piece_ouest",
+       "type": "passage",
+       "position": 2.56,
+       "largeur": 0.72,
+       "hauteur": 1.95,
+       "allege": 0.0,
+       "cintre": true
+      },
+      {
+       "id": "baie_balcon_2",
+       "type": "passage",
+       "position": 4.15,
+       "largeur": 1.71,
+       "hauteur": 1.479,
+       "allege": 2.965
+      }
+     ]
+    },
+    {
+     "id": "ext3",
+     "de": [
+      -2.527,
+      3.274
+     ],
+     "a": [
+      2.204,
+      3.195
+     ],
+     "epaisseur": 0.25,
+     "hauteur": 3.484,
+     "ouvertures": [
+      {
+       "id": "porte_fenetre_entree",
+       "type": "porte",
+       "position": 1.77,
+       "largeur": 1.08,
+       "hauteur": 2.16,
+       "allege": 0.0
+      }
+     ]
+    },
+    {
+     "id": "cl4",
+     "de": [
+      -3.78,
+      -0.273
+     ],
+     "a": [
+      -3.884,
+      -0.302
+     ],
+     "epaisseur": 0.05,
+     "hauteur": 4.776
+    },
+    {
+     "id": "cl5",
+     "de": [
+      -3.885,
+      -0.291
+     ],
+     "a": [
+      -4.066,
+      -0.388
+     ],
+     "epaisseur": 0.05,
+     "hauteur": 4.776
+    },
+    {
+     "id": "cl6",
+     "de": [
+      -4.09,
+      -0.45
+     ],
+     "a": [
+      -4.219,
+      -0.414
+     ],
+     "epaisseur": 0.145,
+     "hauteur": 4.776
+    },
+    {
+     "id": "ext7",
+     "de": [
+      -4.27,
+      -0.448
+     ],
+     "a": [
+      -4.42,
+      -0.345
+     ],
+     "epaisseur": 0.25,
+     "hauteur": 4.776
+    },
+    {
+     "id": "ext8",
+     "de": [
+      -4.315,
+      -0.362
+     ],
+     "a": [
+      -4.859,
+      -0.521
+     ],
+     "epaisseur": 0.25,
+     "hauteur": 4.776
+    },
+    {
+     "id": "ext9",
+     "de": [
+      -4.885,
+      -0.526
+     ],
+     "a": [
+      -5.451,
+      -0.568
+     ],
+     "epaisseur": 0.25,
+     "hauteur": 4.776
+    },
+    {
+     "id": "ext10",
+     "de": [
+      -5.471,
+      -0.568
+     ],
+     "a": [
+      -6.136,
+      -0.506
+     ],
+     "epaisseur": 0.25,
+     "hauteur": 4.776
+    },
+    {
+     "id": "ext11",
+     "de": [
+      -6.168,
+      -0.498
+     ],
+     "a": [
+      -6.617,
+      -0.329
+     ],
+     "epaisseur": 0.25,
+     "hauteur": 4.776
+    },
+    {
+     "id": "ext12",
+     "de": [
+      -6.634,
+      -0.321
+     ],
+     "a": [
+      -7.224,
+      0.011
+     ],
+     "epaisseur": 0.25,
+     "hauteur": 4.776
+    },
+    {
+     "id": "ext13",
+     "de": [
+      -7.251,
+      0.032
+     ],
+     "a": [
+      -7.734,
+      0.516
+     ],
+     "epaisseur": 0.25,
+     "hauteur": 4.776
+    },
+    {
+     "id": "ext14",
+     "de": [
+      -7.753,
+      0.539
+     ],
+     "a": [
+      -8.007,
+      0.958
+     ],
+     "epaisseur": 0.25,
+     "hauteur": 4.776
+    },
+    {
+     "id": "ext15",
+     "de": [
+      -8.014,
+      0.972
+     ],
+     "a": [
+      -8.257,
+      1.514
+     ],
+     "epaisseur": 0.25,
+     "hauteur": 4.776
+    },
+    {
+     "id": "ext16",
+     "de": [
+      -8.265,
+      1.537
+     ],
+     "a": [
+      -8.296,
+      1.676
+     ],
+     "epaisseur": 0.25,
+     "hauteur": 4.776
+    },
+    {
+     "id": "ext17",
+     "de": [
+      -8.3,
+      1.708
+     ],
+     "a": [
+      -8.256,
+      3.161
+     ],
+     "epaisseur": 0.25,
+     "hauteur": 4.776,
+     "ouvertures": [
+      {
+       "id": "fenetre_tour_ouest",
+       "type": "fenetre",
+       "position": 0.01,
+       "largeur": 1.434,
+       "hauteur": 1.35,
+       "allege": 2.285
+      }
+     ]
+    },
+    {
+     "id": "ext18",
+     "de": [
+      -8.243,
+      3.213
+     ],
+     "a": [
+      -7.929,
+      3.842
+     ],
+     "epaisseur": 0.25,
+     "hauteur": 4.776
+    },
+    {
+     "id": "ext19",
+     "de": [
+      -7.92,
+      3.858
+     ],
+     "a": [
+      -7.747,
+      4.104
+     ],
+     "epaisseur": 0.25,
+     "hauteur": 4.776
+    },
+    {
+     "id": "ext20",
+     "de": [
+      -7.739,
+      4.115
+     ],
+     "a": [
+      -7.543,
+      4.342
+     ],
+     "epaisseur": 0.25,
+     "hauteur": 4.776
+    },
+    {
+     "id": "ext21",
+     "de": [
+      -7.534,
+      4.35
+     ],
+     "a": [
+      -7.244,
+      4.628
+     ],
+     "epaisseur": 0.25,
+     "hauteur": 4.776
+    },
+    {
+     "id": "ext22",
+     "de": [
+      -7.223,
+      4.644
+     ],
+     "a": [
+      -6.797,
+      4.908
+     ],
+     "epaisseur": 0.25,
+     "hauteur": 4.776
+    },
+    {
+     "id": "ext23",
+     "de": [
+      -6.784,
+      4.916
+     ],
+     "a": [
+      -6.479,
+      5.056
+     ],
+     "epaisseur": 0.25,
+     "hauteur": 4.776
+    },
+    {
+     "id": "ext24",
+     "de": [
+      -6.421,
+      5.068
+     ],
+     "a": [
+      -4.274,
+      4.982
+     ],
+     "epaisseur": 0.25,
+     "hauteur": 4.776,
+     "ouvertures": [
+      {
+       "id": "fenetre_tour_nord",
+       "type": "fenetre",
+       "position": 0.01,
+       "largeur": 2.129,
+       "hauteur": 1.38,
+       "allege": 2.285
+      }
+     ]
+    },
+    {
+     "id": "ext25",
+     "de": [
+      -4.226,
+      4.97
+     ],
+     "a": [
+      -4.048,
+      4.887
+     ],
+     "epaisseur": 0.25,
+     "hauteur": 4.776
+    },
+    {
+     "id": "ext26",
+     "de": [
+      -4.033,
+      4.879
+     ],
+     "a": [
+      -3.54,
+      4.559
+     ],
+     "epaisseur": 0.25,
+     "hauteur": 4.776
+    },
+    {
+     "id": "ext27",
+     "de": [
+      -3.526,
+      4.548
+     ],
+     "a": [
+      -3.378,
+      4.419
+     ],
+     "epaisseur": 0.25,
+     "hauteur": 4.776
+    },
+    {
+     "id": "ext28",
+     "de": [
+      -3.361,
+      4.401
+     ],
+     "a": [
+      -3.094,
+      4.051
+     ],
+     "epaisseur": 0.25,
+     "hauteur": 4.776
+    },
+    {
+     "id": "ext29",
+     "de": [
+      -3.086,
+      4.04
+     ],
+     "a": [
+      -2.867,
+      3.677
+     ],
+     "epaisseur": 0.25,
+     "hauteur": 4.776,
+     "ouvertures": [
+      {
+       "id": "fenetre_tour_nord_est",
+       "type": "fenetre",
+       "position": 0.01,
+       "largeur": 0.404,
+       "hauteur": 1.1,
+       "allege": 2.235,
+       "cintre": true
+      }
+     ]
+    },
+    {
+     "id": "ext30",
+     "de": [
+      -2.859,
+      3.663
+     ],
+     "a": [
+      -2.664,
+      3.223
+     ],
+     "epaisseur": 0.25,
+     "hauteur": 4.776
+    },
+    {
+     "id": "ext31",
+     "de": [
+      -2.767,
+      3.297
+     ],
+     "a": [
+      -2.517,
+      3.274
+     ],
+     "epaisseur": 0.25,
+     "hauteur": 4.776
+    },
+    {
+     "id": "ext32",
+     "de": [
+      2.32,
+      3.311
+     ],
+     "a": [
+      6.715,
+      3.311
+     ],
+     "epaisseur": 0.25,
+     "hauteur": 2.819,
+     "ouvertures": [
+      {
+       "id": "porte_fenetre_chambre_1",
+       "type": "porte",
+       "position": 1.95,
+       "largeur": 1.02,
+       "hauteur": 2.2,
+       "allege": 0.0
+      }
+     ]
+    },
+    {
+     "id": "ext33",
+     "de": [
+      6.84,
+      3.186
+     ],
+     "a": [
+      6.84,
+      -0.26
+     ],
+     "epaisseur": 0.25,
+     "hauteur": 2.819
+    },
+    {
+     "id": "cl34",
+     "de": [
+      6.714,
+      -0.323
+     ],
+     "a": [
+      2.319,
+      -0.301
+     ],
+     "epaisseur": 0.125,
+     "hauteur": 2.819
+    },
+    {
+     "id": "ext35",
+     "de": [
+      6.868,
+      -0.385
+     ],
+     "a": [
+      6.901,
+      -3.718
+     ],
+     "epaisseur": 0.25,
+     "hauteur": 2.814,
+     "ouvertures": [
+      {
+       "id": "porte_fenetre_chambre_2",
+       "type": "porte",
+       "position": 1.33,
+       "largeur": 0.99,
+       "hauteur": 2.25,
+       "allege": 0.0
+      }
+     ]
+    },
+    {
+     "id": "ext36",
+     "de": [
+      6.776,
+      -3.844
+     ],
+     "a": [
+      2.375,
+      -3.844
+     ],
+     "epaisseur": 0.25,
+     "hauteur": 2.814
+    },
+    {
+     "id": "cl37",
+     "de": [
+      2.242,
+      -3.719
+     ],
+     "a": [
+      2.242,
+      -0.363
+     ],
+     "epaisseur": 0.265,
+     "hauteur": 2.814,
+     "ouvertures": [
+      {
+       "id": "porte_degagement_chambre_2",
+       "type": "porte",
+       "position": 2.49,
+       "largeur": 0.68,
+       "hauteur": 2.02,
+       "allege": 0.0
+      }
+     ]
+    },
+    {
+     "id": "cl38",
+     "de": [
+      -0.276,
+      -0.309
+     ],
+     "a": [
+      -0.276,
+      -3.737
+     ],
+     "epaisseur": 0.289,
+     "hauteur": 2.53
+    },
+    {
+     "id": "ext39",
+     "de": [
+      -0.423,
+      -3.862
+     ],
+     "a": [
+      -4.114,
+      -3.785
+     ],
+     "epaisseur": 0.25,
+     "hauteur": 2.509,
+     "ouvertures": [
+      {
+       "id": "porte_vitree_piece_ouest",
+       "type": "porte",
+       "position": 0.08,
+       "largeur": 0.82,
+       "hauteur": 2.13,
+       "allege": 0.0
+      }
+     ]
+    },
+    {
+     "id": "ext40",
+     "de": [
+      -4.236,
+      -3.661
+     ],
+     "a": [
+      -4.254,
+      -0.381
+     ],
+     "epaisseur": 0.25,
+     "hauteur": 2.509,
+     "ouvertures": [
+      {
+       "id": "fenetre_piece_ouest",
+       "type": "fenetre",
+       "position": 0.64,
+       "largeur": 1.28,
+       "hauteur": 1.05,
+       "allege": 1.255
+      }
+     ]
+    },
+    {
+     "id": "cl41",
+     "de": [
+      -0.134,
+      -1.23
+     ],
+     "a": [
+      2.099,
+      -1.267
+     ],
+     "epaisseur": 0.08,
+     "hauteur": 2.53,
+     "ouvertures": [
+      {
+       "id": "arche_douche",
+       "type": "passage",
+       "position": 0.78,
+       "largeur": 0.59,
+       "hauteur": 2.18,
+       "allege": 0.0,
+       "cintre": true
+      },
+      {
+       "id": "porte_salle_de_bain",
+       "type": "porte",
+       "position": 1.48,
+       "largeur": 0.62,
+       "hauteur": 2.03,
+       "allege": 0.0
+      }
+     ]
+    },
+    {
+     "id": "ext42",
+     "de": [
+      2.115,
+      -3.869
+     ],
+     "a": [
+      -0.124,
+      -3.869
+     ],
+     "epaisseur": 0.25,
+     "hauteur": 2.512,
+     "ouvertures": [
+      {
+       "id": "fenetre_salle_de_bain",
+       "type": "fenetre",
+       "position": 1.1,
+       "largeur": 1.1,
+       "hauteur": 0.92,
+       "allege": 1.475
+      }
+     ]
+    },
+    {
+     "id": "cl43",
+     "de": [
+      1.305,
+      -0.323
+     ],
+     "a": [
+      1.305,
+      -1.21
+     ],
+     "epaisseur": 0.08,
+     "hauteur": 2.53
+    },
+    {
+     "id": "muret1",
+     "de": [
+      -3.828,
+      -0.192
+     ],
+     "a": [
+      -3.658,
+      -0.076
+     ],
+     "epaisseur": 0.15,
+     "hauteur": 1.265
+    },
+    {
+     "id": "muret2",
+     "de": [
+      -3.662,
+      -0.079
+     ],
+     "a": [
+      -3.501,
+      0.048
+     ],
+     "epaisseur": 0.15,
+     "hauteur": 1.265
+    },
+    {
+     "id": "muret3",
+     "de": [
+      -3.505,
+      0.044
+     ],
+     "a": [
+      -3.353,
+      0.182
+     ],
+     "epaisseur": 0.15,
+     "hauteur": 1.265
+    },
+    {
+     "id": "muret4",
+     "de": [
+      -3.356,
+      0.178
+     ],
+     "a": [
+      -3.214,
+      0.326
+     ],
+     "epaisseur": 0.15,
+     "hauteur": 1.265
+    },
+    {
+     "id": "muret5",
+     "de": [
+      -3.218,
+      0.322
+     ],
+     "a": [
+      -3.086,
+      0.479
+     ],
+     "epaisseur": 0.15,
+     "hauteur": 1.265
+    },
+    {
+     "id": "garde_corps_plateforme5",
+     "de": [
+      -3.183,
+      0.293
+     ],
+     "a": [
+      -3.051,
+      0.451
+     ],
+     "epaisseur": 0.05,
+     "hauteur": 1.0,
+     "base": 1.265
+    },
+    {
+     "id": "muret6",
+     "de": [
+      -3.089,
+      0.475
+     ],
+     "a": [
+      -2.968,
+      0.641
+     ],
+     "epaisseur": 0.15,
+     "hauteur": 1.265
+    },
+    {
+     "id": "garde_corps_plateforme6",
+     "de": [
+      -3.052,
+      0.449
+     ],
+     "a": [
+      -2.932,
+      0.615
+     ],
+     "epaisseur": 0.05,
+     "hauteur": 1.0,
+     "base": 1.265
+    },
+    {
+     "id": "muret7",
+     "de": [
+      -2.971,
+      0.637
+     ],
+     "a": [
+      -2.862,
+      0.811
+     ],
+     "epaisseur": 0.15,
+     "hauteur": 1.265
+    },
+    {
+     "id": "garde_corps_plateforme7",
+     "de": [
+      -2.933,
+      0.613
+     ],
+     "a": [
+      -2.824,
+      0.787
+     ],
+     "epaisseur": 0.05,
+     "hauteur": 1.0,
+     "base": 1.265
+    },
+    {
+     "id": "muret8",
+     "de": [
+      -2.865,
+      0.806
+     ],
+     "a": [
+      -2.768,
+      0.987
+     ],
+     "epaisseur": 0.15,
+     "hauteur": 1.265
+    },
+    {
+     "id": "garde_corps_plateforme8",
+     "de": [
+      -2.825,
+      0.785
+     ],
+     "a": [
+      -2.728,
+      0.966
+     ],
+     "epaisseur": 0.05,
+     "hauteur": 1.0,
+     "base": 1.265
+    },
+    {
+     "id": "muret9",
+     "de": [
+      -2.77,
+      0.983
+     ],
+     "a": [
+      -2.686,
+      1.17
+     ],
+     "epaisseur": 0.15,
+     "hauteur": 1.265
+    },
+    {
+     "id": "garde_corps_plateforme9",
+     "de": [
+      -2.729,
+      0.964
+     ],
+     "a": [
+      -2.645,
+      1.151
+     ],
+     "epaisseur": 0.05,
+     "hauteur": 1.0,
+     "base": 1.265
+    },
+    {
+     "id": "muret10",
+     "de": [
+      -2.688,
+      1.165
+     ],
+     "a": [
+      -2.617,
+      1.358
+     ],
+     "epaisseur": 0.15,
+     "hauteur": 1.265
+    },
+    {
+     "id": "garde_corps_plateforme10",
+     "de": [
+      -2.646,
+      1.149
+     ],
+     "a": [
+      -2.575,
+      1.342
+     ],
+     "epaisseur": 0.05,
+     "hauteur": 1.0,
+     "base": 1.265
+    },
+    {
+     "id": "muret11",
+     "de": [
+      -2.618,
+      1.353
+     ],
+     "a": [
+      -2.561,
+      1.55
+     ],
+     "epaisseur": 0.15,
+     "hauteur": 1.265
+    },
+    {
+     "id": "garde_corps_plateforme11",
+     "de": [
+      -2.575,
+      1.34
+     ],
+     "a": [
+      -2.517,
+      1.537
+     ],
+     "epaisseur": 0.05,
+     "hauteur": 1.0,
+     "base": 1.265
+    },
+    {
+     "id": "muret12",
+     "de": [
+      -2.562,
+      1.545
+     ],
+     "a": [
+      -2.518,
+      1.745
+     ],
+     "epaisseur": 0.15,
+     "hauteur": 1.265
+    },
+    {
+     "id": "garde_corps_plateforme12",
+     "de": [
+      -2.518,
+      1.535
+     ],
+     "a": [
+      -2.474,
+      1.735
+     ],
+     "epaisseur": 0.05,
+     "hauteur": 1.0,
+     "base": 1.265
+    },
+    {
+     "id": "muret13",
+     "de": [
+      -2.519,
+      1.74
+     ],
+     "a": [
+      -2.489,
+      1.943
+     ],
+     "epaisseur": 0.15,
+     "hauteur": 1.265
+    },
+    {
+     "id": "garde_corps_plateforme13",
+     "de": [
+      -2.474,
+      1.733
+     ],
+     "a": [
+      -2.444,
+      1.936
+     ],
+     "epaisseur": 0.05,
+     "hauteur": 1.0,
+     "base": 1.265
+    },
+    {
+     "id": "muret14",
+     "de": [
+      -2.489,
+      1.938
+     ],
+     "a": [
+      -2.473,
+      2.142
+     ],
+     "epaisseur": 0.15,
+     "hauteur": 1.265
+    },
+    {
+     "id": "garde_corps_plateforme14",
+     "de": [
+      -2.444,
+      1.934
+     ],
+     "a": [
+      -2.428,
+      2.139
+     ],
+     "epaisseur": 0.05,
+     "hauteur": 1.0,
+     "base": 1.265
+    },
+    {
+     "id": "muret15",
+     "de": [
+      -2.473,
+      2.137
+     ],
+     "a": [
+      -2.471,
+      2.342
+     ],
+     "epaisseur": 0.15,
+     "hauteur": 1.265
+    },
+    {
+     "id": "garde_corps_plateforme15",
+     "de": [
+      -2.428,
+      2.137
+     ],
+     "a": [
+      -2.426,
+      2.342
+     ],
+     "epaisseur": 0.05,
+     "hauteur": 1.0,
+     "base": 1.265
+    },
+    {
+     "id": "muret16",
+     "de": [
+      -2.471,
+      2.337
+     ],
+     "a": [
+      -2.483,
+      2.542
+     ],
+     "epaisseur": 0.15,
+     "hauteur": 1.265
+    },
+    {
+     "id": "garde_corps_plateforme16",
+     "de": [
+      -2.426,
+      2.34
+     ],
+     "a": [
+      -2.439,
+      2.545
+     ],
+     "epaisseur": 0.05,
+     "hauteur": 1.0,
+     "base": 1.265
+    },
+    {
+     "id": "muret17",
+     "de": [
+      -2.483,
+      2.537
+     ],
+     "a": [
+      -2.509,
+      2.74
+     ],
+     "epaisseur": 0.15,
+     "hauteur": 1.265
+    },
+    {
+     "id": "garde_corps_plateforme17",
+     "de": [
+      -2.438,
+      2.543
+     ],
+     "a": [
+      -2.464,
+      2.746
+     ],
+     "epaisseur": 0.05,
+     "hauteur": 1.0,
+     "base": 1.265
+    },
+    {
+     "id": "muret18",
+     "de": [
+      -2.508,
+      2.735
+     ],
+     "a": [
+      -2.548,
+      2.937
+     ],
+     "epaisseur": 0.15,
+     "hauteur": 1.265
+    },
+    {
+     "id": "garde_corps_plateforme18",
+     "de": [
+      -2.464,
+      2.744
+     ],
+     "a": [
+      -2.504,
+      2.945
+     ],
+     "epaisseur": 0.05,
+     "hauteur": 1.0,
+     "base": 1.265
+    },
+    {
+     "id": "muret19",
+     "de": [
+      -2.547,
+      2.932
+     ],
+     "a": [
+      -2.601,
+      3.13
+     ],
+     "epaisseur": 0.15,
+     "hauteur": 1.265
+    },
+    {
+     "id": "garde_corps_plateforme19",
+     "de": [
+      -2.504,
+      2.943
+     ],
+     "a": [
+      -2.558,
+      3.141
+     ],
+     "epaisseur": 0.05,
+     "hauteur": 1.0,
+     "base": 1.265
+    }
+   ],
+   "pieces": [
+    {
+     "id": "piece_de_vie",
+     "nom": "Pièce de vie",
+     "contour": [
+      [
+       2.202,
+       3.07
+      ],
+      [
+       2.102,
+       -0.204
+      ],
+      [
+       -3.785,
+       -0.254
+      ],
+      [
+       -3.616,
+       -0.138
+      ],
+      [
+       -3.455,
+       -0.011
+      ],
+      [
+       -3.302,
+       0.126
+      ],
+      [
+       -3.16,
+       0.274
+      ],
+      [
+       -3.028,
+       0.431
+      ],
+      [
+       -2.907,
+       0.597
+      ],
+      [
+       -2.798,
+       0.771
+      ],
+      [
+       -2.702,
+       0.952
+      ],
+      [
+       -2.617,
+       1.139
+      ],
+      [
+       -2.546,
+       1.332
+      ],
+      [
+       -2.489,
+       1.529
+      ],
+      [
+       -2.445,
+       1.729
+      ],
+      [
+       -2.415,
+       1.932
+      ],
+      [
+       -2.398,
+       2.136
+      ],
+      [
+       -2.396,
+       2.342
+      ],
+      [
+       -2.409,
+       2.546
+      ],
+      [
+       -2.435,
+       2.75
+      ],
+      [
+       -2.475,
+       2.951
+      ],
+      [
+       -2.529,
+       3.149
+      ]
+     ],
+     "obstacles": [
+      {
+       "nom": "Escalier",
+       "contour": [
+        [
+         -2.539,
+         1.355
+        ],
+        [
+         -2.591,
+         1.206
+        ],
+        [
+         -2.652,
+         1.059
+        ],
+        [
+         -2.72,
+         0.915
+        ],
+        [
+         -2.796,
+         0.775
+        ],
+        [
+         -2.879,
+         0.64
+        ],
+        [
+         -2.969,
+         0.509
+        ],
+        [
+         -3.066,
+         0.383
+        ],
+        [
+         -3.17,
+         0.263
+        ],
+        [
+         -3.28,
+         0.148
+        ],
+        [
+         -3.396,
+         0.039
+        ],
+        [
+         -3.518,
+         -0.063
+        ],
+        [
+         -3.644,
+         -0.159
+        ],
+        [
+         -3.735,
+         -0.22
+        ],
+        [
+         -2.269,
+         -0.22
+        ],
+        [
+         -2.162,
+         -0.081
+        ],
+        [
+         -2.041,
+         0.094
+        ],
+        [
+         -1.93,
+         0.275
+        ],
+        [
+         -1.829,
+         0.461
+        ],
+        [
+         -1.738,
+         0.653
+        ],
+        [
+         -1.657,
+         0.849
+        ],
+        [
+         -1.587,
+         1.049
+        ]
+       ],
+       "hauteur": 0.0
+      }
+     ],
+     "hauteur_plafond": 4.579,
+     "hauteur_plafond_min": 3.461,
+     "plafond": [
+      3.461,
+      4.509,
+      4.579,
+      4.541,
+      4.499,
+      4.453,
+      4.405,
+      4.353,
+      4.299,
+      4.242,
+      4.184,
+      4.123,
+      4.061,
+      3.997,
+      3.933,
+      3.868,
+      3.802,
+      3.736,
+      3.671,
+      3.606,
+      3.542,
+      3.479
+     ]
+    },
+    {
+     "id": "piece_ronde",
+     "nom": "Pièce ronde",
+     "contour": [
+      [
+       -2.529,
+       3.149
+      ],
+      [
+       -2.475,
+       2.951
+      ],
+      [
+       -2.435,
+       2.75
+      ],
+      [
+       -2.409,
+       2.546
+      ],
+      [
+       -2.396,
+       2.342
+      ],
+      [
+       -2.398,
+       2.136
+      ],
+      [
+       -2.415,
+       1.932
+      ],
+      [
+       -2.445,
+       1.729
+      ],
+      [
+       -2.489,
+       1.529
+      ],
+      [
+       -2.546,
+       1.332
+      ],
+      [
+       -2.617,
+       1.139
+      ],
+      [
+       -2.702,
+       0.952
+      ],
+      [
+       -2.798,
+       0.771
+      ],
+      [
+       -2.907,
+       0.597
+      ],
+      [
+       -3.028,
+       0.431
+      ],
+      [
+       -3.16,
+       0.274
+      ],
+      [
+       -3.302,
+       0.126
+      ],
+      [
+       -3.455,
+       -0.011
+      ],
+      [
+       -3.616,
+       -0.138
+      ],
+      [
+       -3.785,
+       -0.254
+      ],
+      [
+       -3.89,
+       -0.282
+      ],
+      [
+       -4.071,
+       -0.379
+      ],
+      [
+       -4.2,
+       -0.344
+      ],
+      [
+       -4.35,
+       -0.242
+      ],
+      [
+       -4.894,
+       -0.401
+      ],
+      [
+       -5.46,
+       -0.443
+      ],
+      [
+       -6.124,
+       -0.382
+      ],
+      [
+       -6.573,
+       -0.212
+      ],
+      [
+       -7.163,
+       0.12
+      ],
+      [
+       -7.646,
+       0.604
+      ],
+      [
+       -7.9,
+       1.023
+      ],
+      [
+       -8.143,
+       1.565
+      ],
+      [
+       -8.175,
+       1.704
+      ],
+      [
+       -8.131,
+       3.157
+      ],
+      [
+       -7.817,
+       3.786
+      ],
+      [
+       -7.645,
+       4.033
+      ],
+      [
+       -7.448,
+       4.26
+      ],
+      [
+       -7.158,
+       4.537
+      ],
+      [
+       -6.731,
+       4.802
+      ],
+      [
+       -6.426,
+       4.943
+      ],
+      [
+       -4.279,
+       4.857
+      ],
+      [
+       -4.101,
+       4.774
+      ],
+      [
+       -3.608,
+       4.454
+      ],
+      [
+       -3.46,
+       4.325
+      ],
+      [
+       -3.193,
+       3.975
+      ],
+      [
+       -2.974,
+       3.612
+      ],
+      [
+       -2.778,
+       3.173
+      ]
+     ],
+     "altitude": 1.265,
+     "hauteur_plafond": 3.511,
+     "plafond": [
+      3.511
+     ],
+     "sol": {
+      "produit": "stratifie_pesaro3",
+      "pose": {
+       "motif": "decale",
+       "decalage": 0.5,
+       "angle": 0,
+       "origine": "centre"
+      }
+     }
+    },
+    {
+     "id": "chambre_1",
+     "nom": "Chambre 1",
+     "contour": [
+      [
+       2.32,
+       3.186
+      ],
+      [
+       6.715,
+       3.186
+      ],
+      [
+       6.715,
+       -0.26
+      ],
+      [
+       2.32,
+       -0.238
+      ]
+     ],
+     "hauteur_plafond": 2.814,
+     "plafond": [
+      2.814
+     ],
+     "sol": {
+      "produit": "dalle_eva_61",
+      "pose": {
+       "motif": "droit",
+       "decalage": 0,
+       "angle": 0,
+       "origine": "centre",
+       "ajustement": [
+        0.305,
+        0.203
+       ]
+      }
+     }
+    },
+    {
+     "id": "chambre_2",
+     "nom": "Chambre 2",
+     "contour": [
+      [
+       2.375,
+       -0.363
+      ],
+      [
+       6.743,
+       -0.386
+      ],
+      [
+       6.776,
+       -3.719
+      ],
+      [
+       2.375,
+       -3.719
+      ]
+     ],
+     "hauteur_plafond": 2.819,
+     "plafond": [
+      2.819
+     ],
+     "sol": {
+      "produit": "stratifie_pesaro3",
+      "pose": {
+       "motif": "decale",
+       "decalage": 0.5,
+       "angle": 0,
+       "origine": "centre"
+      }
+     }
+    },
+    {
+     "id": "piece_ouest",
+     "nom": "Pièce ouest",
+     "contour": [
+      [
+       -4.13,
+       -0.309
+      ],
+      [
+       -0.42,
+       -0.309
+      ],
+      [
+       -0.42,
+       -3.737
+      ],
+      [
+       -4.111,
+       -3.66
+      ]
+     ],
+     "hauteur_plafond": 2.494,
+     "plafond": [
+      2.494
+     ]
+    },
+    {
+     "id": "salle_de_bain",
+     "nom": "Salle de bain",
+     "contour": [
+      [
+       -0.135,
+       -1.269
+      ],
+      [
+       2.098,
+       -1.307
+      ],
+      [
+       2.115,
+       -3.744
+      ],
+      [
+       -0.124,
+       -3.744
+      ]
+     ],
+     "hauteur_plafond": 2.507,
+     "plafond": [
+      2.507
+     ]
+    },
+    {
+     "id": "douche",
+     "nom": "Douche",
+     "contour": [
+      [
+       -0.25,
+       -0.331
+      ],
+      [
+       1.265,
+       -0.323
+      ],
+      [
+       1.265,
+       -1.21
+      ],
+      [
+       -0.25,
+       -1.201
+      ]
+     ],
+     "altitude": 0.165,
+     "hauteur_plafond": 2.365,
+     "plafond": [
+      2.365
+     ]
+    },
+    {
+     "id": "degagement",
+     "nom": "Dégagement",
+     "contour": [
+      [
+       1.345,
+       -0.314
+      ],
+      [
+       2.145,
+       -0.314
+      ],
+      [
+       2.145,
+       -1.211
+      ],
+      [
+       1.345,
+       -1.211
+      ]
+     ],
+     "hauteur_plafond": 2.511,
+     "plafond": [
+      2.511
+     ]
+    }
+   ],
+   "elements": [
+    {
+     "id": "marche_1",
+     "nom": "Marche 1",
+     "type": "escalier",
+     "contour": [
+      [
+       -2.539,
+       1.355
+      ],
+      [
+       -2.609,
+       1.161
+      ],
+      [
+       -1.68,
+       0.79
+      ],
+      [
+       -1.587,
+       1.049
+      ]
+     ],
+     "base": 0.0,
+     "hauteur": 0.181
+    },
+    {
+     "id": "marche_2",
+     "nom": "Marche 2",
+     "type": "escalier",
+     "contour": [
+      [
+       -2.609,
+       1.161
+      ],
+      [
+       -2.692,
+       0.972
+      ],
+      [
+       -1.791,
+       0.538
+      ],
+      [
+       -1.68,
+       0.79
+      ]
+     ],
+     "base": 0.0,
+     "hauteur": 0.361
+    },
+    {
+     "id": "marche_3",
+     "nom": "Marche 3",
+     "type": "escalier",
+     "contour": [
+      [
+       -2.692,
+       0.972
+      ],
+      [
+       -2.788,
+       0.789
+      ],
+      [
+       -1.919,
+       0.294
+      ],
+      [
+       -1.791,
+       0.538
+      ]
+     ],
+     "base": 0.0,
+     "hauteur": 0.542
+    },
+    {
+     "id": "marche_4",
+     "nom": "Marche 4",
+     "type": "escalier",
+     "contour": [
+      [
+       -2.788,
+       0.789
+      ],
+      [
+       -2.896,
+       0.614
+      ],
+      [
+       -2.064,
+       0.059
+      ],
+      [
+       -1.919,
+       0.294
+      ]
+     ],
+     "base": 0.0,
+     "hauteur": 0.723
+    },
+    {
+     "id": "marche_5",
+     "nom": "Marche 5",
+     "type": "escalier",
+     "contour": [
+      [
+       -2.896,
+       0.614
+      ],
+      [
+       -3.017,
+       0.446
+      ],
+      [
+       -2.225,
+       -0.165
+      ],
+      [
+       -2.064,
+       0.059
+      ]
+     ],
+     "base": 0.0,
+     "hauteur": 0.904
+    },
+    {
+     "id": "marche_6",
+     "nom": "Marche 6",
+     "type": "escalier",
+     "contour": [
+      [
+       -3.017,
+       0.446
+      ],
+      [
+       -3.149,
+       0.287
+      ],
+      [
+       -2.578,
+       -0.22
+      ],
+      [
+       -2.271,
+       -0.22
+      ],
+      [
+       -2.225,
+       -0.165
+      ]
+     ],
+     "base": 0.0,
+     "hauteur": 1.084
+    },
+    {
+     "id": "marche_7",
+     "nom": "Palier",
+     "type": "escalier",
+     "contour": [
+      [
+       -3.149,
+       0.287
+      ],
+      [
+       -3.219,
+       0.21
+      ],
+      [
+       -3.293,
+       0.136
+      ],
+      [
+       -3.369,
+       0.064
+      ],
+      [
+       -3.447,
+       -0.005
+      ],
+      [
+       -3.528,
+       -0.071
+      ],
+      [
+       -3.611,
+       -0.135
+      ],
+      [
+       -3.696,
+       -0.195
+      ],
+      [
+       -3.734,
+       -0.22
+      ],
+      [
+       -2.578,
+       -0.22
+      ]
+     ],
+     "base": 0.0,
+     "hauteur": 1.265
+    }
+   ]
+  },
+  {
+   "id": "etage",
+   "nom": "Balcon (étage)",
+   "altitude": 2.965,
+   "hauteur": 1.736,
+   "murs": [
+    {
+     "id": "et_cl1",
+     "de": [
+      -0.408,
+      -0.295
+     ],
+     "a": [
+      -0.408,
+      -2.162
+     ],
+     "epaisseur": 0.148,
+     "hauteur": 1.751,
+     "hauteur_a": 1.15,
+     "ouvertures": [
+      {
+       "id": "passage_refend_balcon",
+       "type": "passage",
+       "position": 0.69,
+       "largeur": 0.48,
+       "hauteur": 1.344,
+       "allege": 0.0
+      }
+     ]
+    },
+    {
+     "id": "et_ext2",
+     "de": [
+      -0.486,
+      -2.287
+     ],
+     "a": [
+      -4.324,
+      -2.165
+     ],
+     "epaisseur": 0.25,
+     "hauteur": 1.13
+    },
+    {
+     "id": "et_ext3",
+     "de": [
+      -4.445,
+      -2.04
+     ],
+     "a": [
+      -4.445,
+      -0.327
+     ],
+     "epaisseur": 0.25,
+     "hauteur": 1.145,
+     "hauteur_a": 1.701
+    },
+    {
+     "id": "et_ext4",
+     "de": [
+      2.165,
+      -0.336
+     ],
+     "a": [
+      2.165,
+      -2.243
+     ],
+     "epaisseur": 0.25,
+     "hauteur": 1.729,
+     "hauteur_a": 1.115
+    },
+    {
+     "id": "et_ext5",
+     "de": [
+      2.036,
+      -2.368
+     ],
+     "a": [
+      -0.338,
+      -2.292
+     ],
+     "epaisseur": 0.25,
+     "hauteur": 1.115,
+     "hauteur_a": 1.148
+    }
+   ],
+   "pieces": [
+    {
+     "id": "balcon_ouest",
+     "nom": "Balcon ouest",
+     "contour": [
+      [
+       -4.32,
+       -0.327
+      ],
+      [
+       -0.482,
+       -0.295
+      ],
+      [
+       -0.482,
+       -2.162
+      ],
+      [
+       -4.32,
+       -2.04
+      ]
+     ],
+     "hauteur_plafond": 1.736,
+     "hauteur_plafond_min": 1.13,
+     "plafond": [
+      1.701,
+      1.736,
+      1.13,
+      1.145
+     ]
+    },
+    {
+     "id": "balcon_est",
+     "nom": "Balcon est",
+     "contour": [
+      [
+       -0.334,
+       -0.355
+      ],
+      [
+       2.04,
+       -0.336
+      ],
+      [
+       2.04,
+       -2.243
+      ],
+      [
+       -0.334,
+       -2.167
+      ]
+     ],
+     "hauteur_plafond": 1.731,
+     "hauteur_plafond_min": 1.115,
+     "plafond": [
+      1.731,
+      1.729,
+      1.115,
+      1.148
+     ]
+    }
+   ],
+   "elements": [
+    {
+     "id": "dome_balcon",
+     "nom": "Dôme maçonné (voûte)",
+     "type": "structure",
+     "contour": [
+      [
+       0.026,
+       -1.717
+      ],
+      [
+       1.277,
+       -1.717
+      ],
+      [
+       1.277,
+       -2.243
+      ],
+      [
+       0.026,
+       -2.243
+      ]
+     ],
+     "base": 0.0,
+     "hauteur": 1.166
+    },
+    {
+     "id": "plancher_balcon",
+     "nom": "Plancher du balcon",
+     "type": "structure",
+     "contour": [
+      [
+       -4.32,
+       -0.327
+      ],
+      [
+       2.04,
+       -0.274
+      ],
+      [
+       2.04,
+       -2.243
+      ],
+      [
+       -4.32,
+       -2.04
+      ]
+     ],
+     "base": -0.452,
+     "hauteur": 0.402
+    }
+   ]
+  }
+ ],
+ "produits": [
+  {
+   "id": "a_definir",
+   "nom": "Carrelage à définir 60×60",
+   "longueur": 0.6,
+   "largeur": 0.6,
+   "carreaux_par_carton": 4
+  },
+  {
+   "id": "dalle_eva_61",
+   "nom": "Dalle puzzle mousse EVA grise mouchetée 61×61×1 cm (VEVOR, lot de 12)",
+   "reference": "Leroy Merlin 70575621",
+   "longueur": 0.61,
+   "largeur": 0.61,
+   "epaisseur": 0.01,
+   "joint": 0.0,
+   "carreaux_par_carton": 12,
+   "m2_par_carton": null,
+   "prix_m2": 15.65,
+   "perte_pct": 0,
+   "trait_coupe": 0.0,
+   "coupe_min": 0.05,
+   "angle_coupe": 45,
+   "couleur": [
+    0.27,
+    0.27,
+    0.27
+   ],
+   "couleur_joint": [
+    0.03,
+    0.03,
+    0.03
+   ]
+  },
+  {
+   "id": "parquet_chene_clair",
+   "nom": "Parquet flottant chêne miel 129×19 cm, 8 mm (produit à choisir)",
+   "reference": "à définir",
+   "longueur": 1.29,
+   "largeur": 0.19,
+   "epaisseur": 0.008,
+   "joint": 0.0,
+   "carreaux_par_carton": 8,
+   "m2_par_carton": null,
+   "prix_m2": null,
+   "perte_pct": 7,
+   "trait_coupe": 0.0,
+   "coupe_min": 0.05,
+   "angle_coupe": 45,
+   "couleur": [
+    0.71,
+    0.54,
+    0.36
+   ],
+   "couleur_joint": [
+    0.38,
+    0.27,
+    0.16
+   ]
+  },
+  {
+   "id": "parquet_chene_fonce_batons",
+   "nom": "Parquet chêne brun foncé à bâtons rompus 71,5×14,3 cm (longueur et conditionnement supposés)",
+   "reference": "à définir (photo : projets/maison/modeles/sols/parquet_chevron_fonce.png)",
+   "longueur": 0.715,
+   "largeur": 0.143,
+   "epaisseur": 0.012,
+   "joint": 0.0,
+   "carreaux_par_carton": null,
+   "m2_par_carton": 1.0,
+   "prix_m2": null,
+   "perte_pct": 10,
+   "trait_coupe": 0.0,
+   "coupe_min": 0.05,
+   "angle_coupe": 45,
+   "couleur": [
+    0.314,
+    0.216,
+    0.169
+   ],
+   "couleur_joint": [
+    0.16,
+    0.11,
+    0.08
+   ]
+  },
+  {
+   "id": "carreau_versailles_bois",
+   "nom": "Peronda FS Forest Natural 45 × 45 cm (Versailles bois, marron) — tile.expert",
+   "reference": "38190_FsForestNatural",
+   "couleur": [
+    0.46,
+    0.33,
+    0.22
+   ],
+   "longueur": 0.45,
+   "largeur": 0.45,
+   "epaisseur": 0.0095,
+   "joint": 0.002,
+   "carreaux_par_carton": 5,
+   "m2_par_carton": null,
+   "prix_m2": 44.0,
+   "perte_pct": 10,
+   "trait_coupe": 0.0,
+   "coupe_min": 0.05,
+   "angle_coupe": 45,
+   "couleur_joint": [
+    0.46,
+    0.42,
+    0.37
+   ]
+  },
+  {
+   "id": "carreau_versailles_bois_marbre",
+   "nom": "Peronda FS Forest Mix 45 × 45 cm (Versailles bois et blanc) — tile.expert",
+   "reference": "38321_FsForestMix",
+   "couleur": [
+    0.62,
+    0.52,
+    0.42
+   ],
+   "longueur": 0.45,
+   "largeur": 0.45,
+   "epaisseur": 0.0095,
+   "joint": 0.002,
+   "carreaux_par_carton": 5,
+   "m2_par_carton": null,
+   "prix_m2": 44.0,
+   "perte_pct": 10,
+   "trait_coupe": 0.0,
+   "coupe_min": 0.05,
+   "angle_coupe": 45,
+   "couleur_joint": [
+    0.46,
+    0.42,
+    0.37
+   ]
+  },
+  {
+   "id": "stratifie_pesaro3",
+   "nom": "Sol stratifié Creativ Line Intenso Pesaro 3, 128,6 × 17,2 cm, 8 mm, AC5 classe 33 (Leroy Merlin)",
+   "reference": "Leroy Merlin 84681151",
+   "longueur": 1.286,
+   "largeur": 0.172,
+   "epaisseur": 0.008,
+   "joint": 0.0,
+   "carreaux_par_carton": 9,
+   "m2_par_carton": 1.991,
+   "prix_m2": 16.5,
+   "perte_pct": 5,
+   "trait_coupe": 0.003,
+   "coupe_min": 0.3,
+   "couleur": [
+    0.47,
+    0.3,
+    0.2
+   ],
+   "couleur_joint": [
+    0.22,
+    0.14,
+    0.09
+   ]
+  }
+ ]
+}
