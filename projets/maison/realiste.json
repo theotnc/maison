@@ -1560,6 +1560,12 @@
     ],
     "rattachees": {
       "degagement": "piece_de_vie"
-    }
+    },
+    "par_defaut": {
+      "piece_de_vie": "versailles_bois_marbre",
+      "piece_ouest": "versailles_bois_marbre",
+      "salle_de_bain": "versailles_bois"
+    },
+    "_par_defaut": "choix de l'utilisateur (2026-12-16) : blanc (Peronda FS Forest Mix) dans l'entrée, le dégagement et la cuisine, marron (FS Forest Natural) dans la salle de bain"
   }
 }
