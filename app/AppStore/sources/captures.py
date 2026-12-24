@@ -34,7 +34,7 @@ def main(dossiers):
             open(page, "w").write(f'<meta charset="utf-8"><style>{CSS % FOND[fond]}</style><h1>{html.escape(titre)}</h1><p>{html.escape(sous)}</p><div class="i"><img src="file://{os.path.abspath(src)}"></div>')
             o = f"{SORTIE}/{langue}/{n:02d}-{f}.png"; travaux.append((o, subprocess.Popen(["node", ICI + "/rendre.js", page, o, "1376", "1032", "non", "2"])))
         for o, p in travaux:
-            assert p.wait() == 0; im = Image.open(o).convert("RGB"); assert im.size == (2752, 2064); im.save(o, optimize=True); print(o[-40:], os.path.getsize(o) // 1000, "ko")
+            assert p.wait() == 0; im = Image.open(o).convert("RGB"); assert im.size == (2752, 2064); j = o[:-3] + "jpg"; im.save(j, quality=93, subsampling=0, optimize=True); os.remove(o); print(j[-40:], os.path.getsize(j) // 1000, "ko")
 
 
 main(sys.argv[1:])
