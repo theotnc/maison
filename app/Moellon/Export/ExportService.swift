@@ -27,7 +27,7 @@ enum ExportKind: String, CaseIterable, Identifiable {
     }
     var icone: String {
         switch self {
-        case .claudeCompact, .claudeComplet: "sparkles"; case .glb, .fbx, .obj, .ply: "cube.fill"; case .usdz: "arkit"; case .plans: "ruler"; case .dataset: "photo.stack"
+        case .claudeCompact, .claudeComplet: "sparkles"; case .glb, .fbx, .obj, .ply: "cube.fill"; case .usdz: "arkit"; case .plans: "square.split.bottomrightquarter"; case .dataset: "photo.stack"
         }
     }
 }

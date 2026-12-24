@@ -19,7 +19,7 @@ struct PlanView: View {
         NavigationStack {
             Group {
                 if !charge { ProgressView("Calcul des coupes…").controlSize(.large) }
-                else if plans.isEmpty { ContentUnavailableView("Pas de plan", systemImage: "ruler", description: Text("Aucun mur n'a été trouvé à 1,10 m du sol.")) }
+                else if plans.isEmpty { ContentUnavailableView("Pas de plan", systemImage: "square.split.bottomrightquarter", description: Text("Aucun mur n'a été trouvé à 1,10 m du sol.")) }
                 else { dessin }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)

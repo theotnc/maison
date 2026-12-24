@@ -98,7 +98,7 @@ struct CaptureView: View {
         HStack(spacing: 20) {
             if RoomSupport.available && !estExemple && e.project.record.info.preset != .jardin {
                 Button { e.pause(); arreterPlan = false; plan = true } label: {
-                    VStack(spacing: 4) { Image(systemName: "ruler").font(.title3); Text("Plan").font(.caption.weight(.semibold)) }.foregroundStyle(.white).frame(width: 68, height: 68).panneau(34)
+                    VStack(spacing: 4) { Image(systemName: "square.split.bottomrightquarter").font(.title3); Text("Plan").font(.caption.weight(.semibold)) }.foregroundStyle(.white).frame(width: 68, height: 68).panneau(34)
                 }.buttonStyle(.plain).accessibilityLabel("Relever le plan de la pièce")
             }
             Button { e.phase == .scan ? pause(e) : demarrer(e) } label: {

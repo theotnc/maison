@@ -95,7 +95,7 @@ struct ViewerView: View {
             } label: { Image(systemName: "viewfinder").font(.system(size: 19, weight: .semibold)).foregroundStyle(.white).frame(width: 50, height: 50).contentShape(Circle()) }
                 .accessibilityLabel("Points de vue et affichage")
             Divider().frame(width: 34)
-            BoutonRond(titre: "Plan coté", icone: "ruler.fill") { sheet = .plan }.accessibilityIdentifier("plan")
+            BoutonRond(titre: "Plan coté", icone: "square.split.bottomrightquarter") { sheet = .plan }.accessibilityIdentifier("plan")
             BoutonRond(titre: "Créer une vidéo", icone: "film") { sheet = .video }.accessibilityIdentifier("video")
             Menu {
                 Button("Détails et repères", systemImage: "info.circle") { sheet = .details }
@@ -169,10 +169,12 @@ struct AnnotationsOverlay: View {
     let annotations: [Annotation]
     let unite: Unite
     var body: some View {
-        let _ = c.tick
-        Canvas { g, _ in
-            for a in annotations { dessiner(a, &g) }
-            if let p = c.pending, let s = c.screen(p) { point(s, &g) }
+        let tick = c.tick
+        // Les positions se calculent avec la taille du calque lui-même : elles sont justes dès le premier affichage.
+        Canvas { g, taille in
+            _ = tick
+            for a in annotations { dessiner(a, taille, &g) }
+            if let p = c.pending, let s = c.screen(p, taille) { point(s, &g) }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("\(annotations.count) repères sur le modèle"))
@@ -181,9 +183,9 @@ struct AnnotationsOverlay: View {
         g.fill(Path(ellipseIn: CGRect(x: s.x - 7, y: s.y - 7, width: 14, height: 14)), with: .color(.white))
         g.fill(Path(ellipseIn: CGRect(x: s.x - 4.5, y: s.y - 4.5, width: 9, height: 9)), with: .color(Theme.ocreClair))
     }
-    private func dessiner(_ a: Annotation, _ g: inout GraphicsContext) {
+    private func dessiner(_ a: Annotation, _ taille: CGSize, _ g: inout GraphicsContext) {
         guard a.points.allSatisfy({ c.options.clip?.contains($0) ?? true }) else { return }
-        let pts = a.points.map { c.screen($0) }
+        let pts = a.points.map { c.screen($0, taille) }
         guard !pts.contains(nil) else { return }
         let s = pts.compactMap { $0 }
         let mid = a.points.reduce(V3(0, 0, 0), +) / Float(a.points.count)

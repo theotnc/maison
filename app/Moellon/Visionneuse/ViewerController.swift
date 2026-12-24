@@ -159,10 +159,10 @@ final class ViewerController: NSObject, MTKViewDelegate, UIGestureRecognizerDele
         return nil
     }
     /// Position à l'écran d'un point du modèle ; `nil` s'il est derrière la caméra.
-    func screen(_ p: V3) -> CGPoint? {
-        let q = camera.viewProjection(viewSize) * SIMD4(p, 1)
+    func screen(_ p: V3, _ size: CGSize) -> CGPoint? {
+        let q = camera.viewProjection(size) * SIMD4(p, 1)
         guard q.w > 0.01 else { return nil }
-        return CGPoint(x: CGFloat(q.x / q.w * 0.5 + 0.5) * viewSize.width, y: CGFloat(0.5 - q.y / q.w * 0.5) * viewSize.height)
+        return CGPoint(x: CGFloat(q.x / q.w * 0.5 + 0.5) * size.width, y: CGFloat(0.5 - q.y / q.w * 0.5) * size.height)
     }
     func hidden(_ p: V3) -> Bool {
         guard let s = scene, !camera.flat else { return false }
@@ -201,7 +201,11 @@ final class ViewerController: NSObject, MTKViewDelegate, UIGestureRecognizerDele
             if t >= 1 { camera = a.to; animation = nil }
         } else if spin { camera.yaw += 0.0025 }
         if animation == nil && !spin { v.isPaused = true }
-        if viewSize != v.bounds.size, v.bounds.width > 0 { viewSize = v.bounds.size }
+        if viewSize != v.bounds.size, v.bounds.width > 0 {
+            viewSize = v.bounds.size
+            // Pendant la mise en page, SwiftUI ignore le changement : on le répète juste après.
+            DispatchQueue.main.async { self.tick &+= 1 }
+        }
         tick &+= 1
         guard let r = renderer, let p = v.currentRenderPassDescriptor, let d = v.currentDrawable, let cb = r.queue.makeCommandBuffer() else { return }
         let b = options.background

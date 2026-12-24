@@ -93,7 +93,7 @@ case "exports":
     let rep = try JSONDecoder().decode(ProcessingReport.self, from: try Data(contentsOf: out.appendingPathComponent("rapport.json")))
     let info = ScanInfo(name: "Maison de démonstration", date: Date(timeIntervalSince1970: 1_790_000_000), preset: .facade, device: "iPad Pro (simulé)", report: rep, northAzimuth: 12,
                         annotations: [Annotation(kind: .mesure, points: [V3(-0.55, 0.05, 4.0), V3(0.55, 0.05, 4.0)], text: "Largeur de la porte"),
-                                      Annotation(kind: .note, points: [V3(2.7, 5.9, -0.5)], text: "Souche à reprendre")], rooms: [room], levels: Semantics.levels(m))
+                                      Annotation(kind: .note, points: [V3(2.74, 6.12, -0.55)], text: "Souche à reprendre")], rooms: [room], levels: Semantics.levels(m))
     try chrono("pack") { try ClaudePack(info: info, model: m, pages: pages, source: c, encoder: PNGEncoder(), options: ClaudePackOptions(size: .compact, request: "Préparer un plan de rénovation.")).write(to: d.appendingPathComponent("pack")) }
     try chrono("zip") { try ZipWriter.directory(d.appendingPathComponent("pack"), to: d.appendingPathComponent("pack.zip"), root: "demo") }
     try chrono("jeu de données") { try DatasetExport.write(to: d.appendingPathComponent("jeu"), source: c, model: m, rawPhoto: { $0 % 20 == 0 ? nil : Data([1]) }, encoder: PNGEncoder()) }
@@ -126,7 +126,7 @@ case "demo":
     var rep = try JSONDecoder().decode(ProcessingReport.self, from: try Data(contentsOf: out.appendingPathComponent("rapport.json")))
     rep.triangles = m.triangles.count; rep.framesUsed = c.frames.count
     let info = ScanInfo(name: "Maison d'exemple", date: Date(timeIntervalSince1970: 1_790_000_000), preset: .facade, device: "Scan simulé", report: rep, northAzimuth: 12,
-                        annotations: [Annotation(kind: .mesure, points: [V3(-0.55, 0.05, 4.0), V3(0.55, 0.05, 4.0)], text: ""), Annotation(kind: .note, points: [V3(2.7, 5.9, -0.5)], text: "")],
+                        annotations: [Annotation(kind: .mesure, points: [V3(-0.55, 0.05, 4.0), V3(0.55, 0.05, 4.0)], text: ""), Annotation(kind: .note, points: [V3(2.74, 6.12, -0.55)], text: "")],
                         rooms: [room], levels: Semantics.levels(m))
     try dir.write(ProjectRecord(id: UUID(uuidString: "00000000-0000-4000-8000-000000000001")!, info: info, state: .traite, frameCount: c.frames.count, coveredArea: m.areaByCategory().values.reduce(0, +), example: true))
     let v = SoftRenderer(width: 1200, height: 900)

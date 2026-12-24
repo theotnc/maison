@@ -15,6 +15,7 @@ App iPad de scan 3D pour les maisons et les jardins : LiDAR, photos, modèle tex
 - **Avec un Mac** : ouvrir `Moellon.xcodeproj` dans Xcode 26, choisir son équipe de signature, lancer sur un iPad Pro.
 - **Sans Mac** : pousser une branche `claude/…` ; GitHub Actions compile, teste et publie les captures (`.github/workflows/app-ipad.yml`).
 - **Moteur seul** : `cd MoellonCore && swift test -c release -Xswiftc -enable-testing`.
+- **Retraiter un scan sur ordinateur** : exporter « Photos et poses » depuis l'app, décompresser, puis `moellon-cli traiter <dossier> <destination> maximale` (Python et Pillow requis).
 
 ## Comment un scan est traité
 1. **Capture** : ARKit donne la position de l'iPad, la profondeur LiDAR et l'image. Une photo est gardée quand on a assez bougé et qu'elle est nette.
