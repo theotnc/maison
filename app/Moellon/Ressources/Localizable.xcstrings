@@ -1,1 +1,3122 @@
-{"sourceLanguage": "fr", "strings": {}, "version": "1.0"}
+{
+ "sourceLanguage": "fr",
+ "strings": {
+  "%@ · aussi dans Fichiers › Moellon › Exports": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@ · also in Files › Moellon › Exports"
+     }
+    }
+   }
+  },
+  "%lld": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld"
+     }
+    }
+   }
+  },
+  "%lld photos": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld photos"
+     }
+    }
+   }
+  },
+  "%lld photos, environ %@ couverts.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%1$lld photos, about %2$@ covered."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%1$lld photos, environ %2$@ couverts."
+     }
+    }
+   }
+  },
+  "%lld repères sur le modèle": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld markers on the model"
+     }
+    }
+   }
+  },
+  "%lld s": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld s"
+     }
+    }
+   }
+  },
+  "%lld°": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%lld°"
+     }
+    }
+   }
+  },
+  "1 m": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1 m"
+     }
+    }
+   }
+  },
+  "4K": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "4K"
+     }
+    }
+   }
+  },
+  "30": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "30"
+     }
+    }
+   }
+  },
+  "60": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "60"
+     }
+    }
+   }
+  },
+  "Abandonner la reprise": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Discard this session"
+     }
+    }
+   }
+  },
+  "Affichage": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Display"
+     }
+    }
+   }
+  },
+  "Afficher les zones à scanner": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Show areas left to scan"
+     }
+    }
+   }
+  },
+  "Ajouter": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Add"
+     }
+    }
+   }
+  },
+  "Allez lentement": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Move slowly"
+     }
+    }
+   }
+  },
+  "Allées, massifs, clôtures, dénivelés. Grandes surfaces.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Paths, flower beds, fences, slopes. Large areas."
+     }
+    }
+   }
+  },
+  "Annotez avant d'exporter": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Annotate before exporting"
+     }
+    }
+   }
+  },
+  "Annuler": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Cancel"
+     }
+    }
+   }
+  },
+  "Aperçu de la vidéo": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Video preview"
+     }
+    }
+   }
+  },
+  "Arrêter": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Stop"
+     }
+    }
+   }
+  },
+  "Arrêter le scan ?": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Stop scanning?"
+     }
+    }
+   }
+  },
+  "Assistance": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Support"
+     }
+    }
+   }
+  },
+  "Au-delà de 5 m, le LiDAR ne voit plus. La photogrammétrie prend le relais. Plus long, expérimental.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "LiDAR cannot see beyond 5 m. Photogrammetry takes over. Slower, experimental."
+     }
+    }
+   }
+  },
+  "Aucun mur n'a été trouvé à 1,10 m du sol.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "No wall was found 1.10 m above the floor."
+     }
+    }
+   }
+  },
+  "Aucun repère. Utilisez les outils Mesurer et Poser une note.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "No markers yet. Use the Measure and Add a note tools."
+     }
+    }
+   }
+  },
+  "Aucun scan": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "No scans"
+     }
+    }
+   }
+  },
+  "Autre": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Other"
+     }
+    }
+   }
+  },
+  "Autres actions": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "More actions"
+     }
+    }
+   }
+  },
+  "Avancement du traitement": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Processing progress"
+     }
+    }
+   }
+  },
+  "Avant de commencer": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Before you start"
+     }
+    }
+   }
+  },
+  "Avant – arrière": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Front – back"
+     }
+    }
+   }
+  },
+  "À traiter": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "To process"
+     }
+    }
+   }
+  },
+  "Bas – haut": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Bottom – top"
+     }
+    }
+   }
+  },
+  "Blender, SketchUp, 3ds Max, Unreal, Unity. Textures incluses.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Blender, SketchUp, 3ds Max, Unreal, Unity. Textures included."
+     }
+    }
+   }
+  },
+  "Calcul de la vidéo : %lld %%": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Rendering video: %lld%%"
+     }
+    }
+   }
+  },
+  "Calcul des coupes…": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Computing sections…"
+     }
+    }
+   }
+  },
+  "Carré 1:1": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Square 1:1"
+     }
+    }
+   }
+  },
+  "Carte des zones couvertes": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Map of covered areas"
+     }
+    }
+   }
+  },
+  "Ce qu'il faut retenir ici": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "What to remember here"
+     }
+    }
+   }
+  },
+  "Cet iPad n'a pas de scanner LiDAR": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "This iPad has no LiDAR scanner"
+     }
+    }
+   }
+  },
+  "Cet iPad n'a pas de scanner LiDAR. Il faut un iPad Pro de 2020 ou plus récent.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "This iPad has no LiDAR scanner. You need an iPad Pro from 2020 or later."
+     }
+    }
+   }
+  },
+  "Chargement du modèle…": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Loading model…"
+     }
+    }
+   }
+  },
+  "Choisissez la lumière": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Pick the right light"
+     }
+    }
+   }
+  },
+  "Clair": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Light"
+     }
+    }
+   }
+  },
+  "Commencer": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Get started"
+     }
+    }
+   }
+  },
+  "Compléter toiture et étages par les photos": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Complete roof and upper floors from photos"
+     }
+    }
+   }
+  },
+  "Confidentialité": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Privacy"
+     }
+    }
+   }
+  },
+  "Contexte, contraintes, projets…": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Context, constraints, projects…"
+     }
+    }
+   }
+  },
+  "Continuer à scanner": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Keep scanning"
+     }
+    }
+   }
+  },
+  "Continuer le scan": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Continue scan"
+     }
+    }
+   }
+  },
+  "Couper en hauteur": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Horizontal cut"
+     }
+    }
+   }
+  },
+  "Coupes de chaque niveau, à l'échelle, pour AutoCAD ou Illustrator.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Sections of each level, to scale, for AutoCAD or Illustrator."
+     }
+    }
+   }
+  },
+  "Côté droit": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Right side"
+     }
+    }
+   }
+  },
+  "Côté gauche": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Left side"
+     }
+    }
+   }
+  },
+  "Créer la vidéo": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Create video"
+     }
+    }
+   }
+  },
+  "Créer le modèle": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Create model"
+     }
+    }
+   }
+  },
+  "Créer une vidéo": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Make a video"
+     }
+    }
+   }
+  },
+  "Créez le Pack Claude": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Create the Claude pack"
+     }
+    }
+   }
+  },
+  "Dans « Exporter », décrivez ce que vous voulez : un réaménagement, un devis de surfaces, une page 3D, un plan à refaire.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "In “Export”, describe what you want: a new layout, a list of areas, a 3D page, a plan to redraw."
+     }
+    }
+   }
+  },
+  "Date": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Date"
+     }
+    }
+   }
+  },
+  "Dehors, un ciel couvert donne les plus belles textures. Dedans, ouvrez les volets et allumez tout.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Outdoors, an overcast sky gives the best textures. Indoors, open the shutters and turn on every light."
+     }
+    }
+   }
+  },
+  "Descente en spirale, de la vue aérienne à la façade.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Spiral descent, from the aerial view to the façade."
+     }
+    }
+   }
+  },
+  "Découpez les grands lieux": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Split large places"
+     }
+    }
+   }
+  },
+  "Définition": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Resolution"
+     }
+    }
+   }
+  },
+  "Démarrer le scan": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Start scanning"
+     }
+    }
+   }
+  },
+  "Démonstration": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Demo"
+     }
+    }
+   }
+  },
+  "Détail et textures les plus fins. Traitement plus long, fichiers plus lourds.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Finest detail and textures. Longer processing, larger files."
+     }
+    }
+   }
+  },
+  "Détails et repères": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Details and markers"
+     }
+    }
+   }
+  },
+  "Direction de l'arrière du modèle sur la boussole.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Compass direction of the back of the model."
+     }
+    }
+   }
+  },
+  "Durée": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Duration"
+     }
+    }
+   }
+  },
+  "Effacer les fichiers exportés": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Delete exported files"
+     }
+    }
+   }
+  },
+  "Effacez les hachures": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Clear the hatching"
+     }
+    }
+   }
+  },
+  "Enregistrement": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Recording"
+     }
+    }
+   }
+  },
+  "Enregistrement du scan…": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Saving scan…"
+     }
+    }
+   }
+  },
+  "Enregistrer": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Save"
+     }
+    }
+   }
+  },
+  "Enregistrer et terminer": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Save and finish"
+     }
+    }
+   }
+  },
+  "Envoyez le fichier ZIP": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Send the ZIP file"
+     }
+    }
+   }
+  },
+  "Espace presque plein : terminez le scan.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Storage almost full: finish the scan."
+     }
+    }
+   }
+  },
+  "Exporter": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Export"
+     }
+    }
+   }
+  },
+  "Exportez en SVG ou DXF depuis « Exporter ».": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Export to SVG or DXF from “Export”."
+     }
+    }
+   }
+  },
+  "Exportez partout": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Export anywhere"
+     }
+    }
+   }
+  },
+  "Écrivez votre demande": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Write your request"
+     }
+    }
+   }
+  },
+  "FBX": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "FBX"
+     }
+    }
+   }
+  },
+  "FBX, OBJ, GLB, USDZ, vidéo, plans SVG et DXF, et un dossier prêt pour Claude.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "FBX, OBJ, GLB, USDZ, video, SVG and DXF plans, and a folder ready for Claude."
+     }
+    }
+   }
+  },
+  "Face arrière": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Back"
+     }
+    }
+   }
+  },
+  "Face avant": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Front"
+     }
+    }
+   }
+  },
+  "Façades, terrasse, dépendances. Toiture complétée par les photos.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Façades, terrace, outbuildings. Roof completed from photos."
+     }
+    }
+   }
+  },
+  "Faites le tour à 3 m des murs, puis un second tour en visant le haut. Revenez à votre point de départ.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Walk around 3 m from the walls, then go around again aiming higher. Return to your starting point."
+     }
+    }
+   }
+  },
+  "Fenêtres": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Windows"
+     }
+    }
+   }
+  },
+  "Fermer": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Close"
+     }
+    }
+   }
+  },
+  "Fichier prêt": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "File ready"
+     }
+    }
+   }
+  },
+  "Fichiers exportés": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Exported files"
+     }
+    }
+   }
+  },
+  "Fil de fer": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Wireframe"
+     }
+    }
+   }
+  },
+  "Fond": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Background"
+     }
+    }
+   }
+  },
+  "Format": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Format"
+     }
+    }
+   }
+  },
+  "Format classique avec matériaux et textures, livré en ZIP.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Classic format with materials and textures, delivered as a ZIP."
+     }
+    }
+   }
+  },
+  "Full HD": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Full HD"
+     }
+    }
+   }
+  },
+  "Fusion des mesures LiDAR": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Merging LiDAR measurements"
+     }
+    }
+   }
+  },
+  "GLB": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "GLB"
+     }
+    }
+   }
+  },
+  "Gauche – droite": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Left – right"
+     }
+    }
+   }
+  },
+  "Glissez pour regarder, touchez deux fois un endroit pour y aller.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Drag to look around, double-tap a spot to go there."
+     }
+    }
+   }
+  },
+  "Grille au sol": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Floor grid"
+     }
+    }
+   }
+  },
+  "Hachuré : reste à scanner": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Hatched: left to scan"
+     }
+    }
+   }
+  },
+  "Hauteur de coupe": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Cut height"
+     }
+    }
+   }
+  },
+  "Hauteur sous plafond": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ceiling height"
+     }
+    }
+   }
+  },
+  "Il fait sombre : allumez ou ouvrez les volets.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "It is dark: turn on the lights or open the shutters."
+     }
+    }
+   }
+  },
+  "Il faut au moins quelques photos pour créer un modèle. Déplacez-vous lentement autour du lieu.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "A few photos at least are needed to create a model. Move slowly around the place."
+     }
+    }
+   }
+  },
+  "Image de la caméra. Les zones hachurées restent à scanner.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Camera image. Hatched areas are left to scan."
+     }
+    }
+   }
+  },
+  "Images par seconde": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Frames per second"
+     }
+    }
+   }
+  },
+  "Intérieur": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Interior"
+     }
+    }
+   }
+  },
+  "Jardin et terrain": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Garden and land"
+     }
+    }
+   }
+  },
+  "Joignez-le à votre message. Claude y trouve votre demande, les dimensions, les plans et des photos reliées aux points du modèle.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Attach it to your message. Claude finds your request, the dimensions, the plans and photos linked to points on the model."
+     }
+    }
+   }
+  },
+  "L'accès à la caméra est désactivé pour Moellon.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Camera access is turned off for Moellon."
+     }
+    }
+   }
+  },
+  "L'exemple n'a pas pu être chargé.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "The example could not be loaded."
+     }
+    }
+   }
+  },
+  "L'export a échoué": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Export failed"
+     }
+    }
+   }
+  },
+  "L'iPad chauffe : faites une courte pause.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "The iPad is getting hot: take a short break."
+     }
+    }
+   }
+  },
+  "La vidéo n'a pas pu être créée": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "The video could not be created"
+     }
+    }
+   }
+  },
+  "Lancer le traitement": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Start processing"
+     }
+    }
+   }
+  },
+  "Largeur de la porte": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Door width"
+     }
+    }
+   }
+  },
+  "Le LiDAR mesure, la caméra photographie. L'écran montre en direct ce qui reste à relever.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "LiDAR measures, the camera photographs. The screen shows live what is left to capture."
+     }
+    }
+   }
+  },
+  "Le LiDAR porte à 5 m. Pour une toiture ou un étage, reculez et photographiez-les aussi : la photogrammétrie les ajoute au traitement.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "LiDAR reaches 5 m. For a roof or an upper floor, step back and photograph them too: photogrammetry adds them during processing."
+     }
+    }
+   }
+  },
+  "Le bon réglage dans la plupart des cas.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "The right setting in most cases."
+     }
+    }
+   }
+  },
+  "Le calcul se fait sur l'iPad. Aucun compte, aucune donnée envoyée.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Everything is computed on the iPad. No account, no data sent."
+     }
+    }
+   }
+  },
+  "Le compact tient dans une conversation. Le complet convient à Claude Code, en ajoutant le dossier à votre projet.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "The compact pack fits in a conversation. The complete one suits Claude Code: add the folder to your project."
+     }
+    }
+   }
+  },
+  "Le dossier du scan n'a pas pu être créé. Vérifiez l'espace libre de l'iPad.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "The scan folder could not be created. Check the free space on your iPad."
+     }
+    }
+   }
+  },
+  "Le fichier du modèle est absent ou abîmé. Relancez le traitement depuis la bibliothèque.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "The model file is missing or damaged. Process the scan again from the library."
+     }
+    }
+   }
+  },
+  "Le laser les traverse ou s'y perd. Leur surface sera absente ou fausse : c'est normal, les photos restent bonnes.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "The laser passes through or gets lost. Their surface will be missing or wrong: that is normal, the photos remain good."
+     }
+    }
+   }
+  },
+  "Le plus universel : Blender, web, Windows, Android.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "The most universal: Blender, web, Windows, Android."
+     }
+    }
+   }
+  },
+  "Le recalage photo n'était pas assez précis : seul le relevé LiDAR a été gardé.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Photo alignment was not precise enough: only the LiDAR survey was kept."
+     }
+    }
+   }
+  },
+  "Le rognage s'applique à l'affichage et aux exports. Le scan complet est conservé.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Cropping applies to the display and exports. The full scan is kept."
+     }
+    }
+   }
+  },
+  "Le traitement n'a pas abouti": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Processing did not complete"
+     }
+    }
+   }
+  },
+  "Les modèles sont en mètres, à l'échelle réelle, sol à zéro et murs alignés sur les axes. Chaque type de surface est un objet séparé.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Models are in metres, at true scale, with the floor at zero and walls aligned with the axes. Each type of surface is a separate object."
+     }
+    }
+   }
+  },
+  "Les parties hautes n'ont pas pu être complétées par la photogrammétrie. Le modèle LiDAR est intact.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "The upper parts could not be completed by photogrammetry. The LiDAR model is intact."
+     }
+    }
+   }
+  },
+  "Les photos, les mesures LiDAR et le modèle seront effacés de cet iPad.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "The photos, LiDAR measurements and model will be deleted from this iPad."
+     }
+    }
+   }
+  },
+  "Lieu": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Place"
+     }
+    }
+   }
+  },
+  "Maillage coloré pour MeshLab ou CloudCompare.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Coloured mesh for MeshLab or CloudCompare."
+     }
+    }
+   }
+  },
+  "Maison d'exemple": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Example house"
+     }
+    }
+   }
+  },
+  "Maison et abords": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "House and surroundings"
+     }
+    }
+   }
+  },
+  "Marchez en allers-retours espacés de 2 m, iPad incliné vers le sol. Terminez par le tour des arbres et clôtures.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Walk back and forth in lines 2 m apart, iPad tilted towards the ground. Finish by going around trees and fences."
+     }
+    }
+   }
+  },
+  "Marchez, Moellon relève. Vous obtenez un modèle photo-réaliste aux bonnes dimensions.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Walk, Moellon surveys. You get a photo-realistic model with the right dimensions."
+     }
+    }
+   }
+  },
+  "Maximale": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Maximum"
+     }
+    }
+   }
+  },
+  "Mes scans": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "My scans"
+     }
+    }
+   }
+  },
+  "Mesurer": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Measure"
+     }
+    }
+   }
+  },
+  "Mesures": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Measurements"
+     }
+    }
+   }
+  },
+  "Mesures et notes": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Measurements and notes"
+     }
+    }
+   }
+  },
+  "Mesurez, coupez, annotez": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Measure, cut, annotate"
+     }
+    }
+   }
+  },
+  "Mettre en pause": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Pause"
+     }
+    }
+   }
+  },
+  "Mètres": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Metres"
+     }
+    }
+   }
+  },
+  "Même contenu en pleine finesse, avec 90 photos. Pour Claude Code.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Same content in full detail, with 90 photos. For Claude Code."
+     }
+    }
+   }
+  },
+  "Modèle": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Model"
+     }
+    }
+   }
+  },
+  "Modèle 3D": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "3D model"
+     }
+    }
+   }
+  },
+  "Modèle illisible": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Unreadable model"
+     }
+    }
+   }
+  },
+  "Modèle prêt": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Model ready"
+     }
+    }
+   }
+  },
+  "Moellon a besoin de la caméra pour scanner. Autorisez-la dans Réglages › Moellon.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Moellon needs the camera to scan. Allow it in Settings › Moellon."
+     }
+    }
+   }
+  },
+  "Moellon n'envoie rien tout seul et n'est pas édité par Anthropic. Claude est une marque d'Anthropic.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Moellon sends nothing on its own and is not published by Anthropic. Claude is a trademark of Anthropic."
+     }
+    }
+   }
+  },
+  "Moellon ne collecte rien : ni compte, ni publicité, ni mesure d'audience. Vos scans restent sur cet iPad tant que vous ne les partagez pas.\n\nVersion %@": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Moellon collects nothing: no account, no ads, no analytics. Your scans stay on this iPad until you share them.\n\nVersion %@"
+     }
+    }
+   }
+  },
+  "Moins de 3 Go libres : le scan risque d'être interrompu.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Less than 3 GB free: the scan may be interrupted."
+     }
+    }
+   }
+  },
+  "Moins de 25 Mo : modèle, vues cotées, plans et 24 photos situées dans l'espace.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Under 25 MB: model, scaled views, plans and 24 photos located in space."
+     }
+    }
+   }
+  },
+  "Murs": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Walls"
+     }
+    }
+   }
+  },
+  "Murs, sols, toiture, végétation…": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Walls, floors, roof, vegetation…"
+     }
+    }
+   }
+  },
+  "Nature": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Type"
+     }
+    }
+   }
+  },
+  "Niveau": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Level"
+     }
+    }
+   }
+  },
+  "Niveau %lld": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Level %lld"
+     }
+    }
+   }
+  },
+  "Nom": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Name"
+     }
+    }
+   }
+  },
+  "Nom du scan": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Scan name"
+     }
+    }
+   }
+  },
+  "Nommer cette mesure": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Name this measurement"
+     }
+    }
+   }
+  },
+  "Nord": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "North"
+     }
+    }
+   }
+  },
+  "Notes pour Claude et vos exports": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Notes for Claude and your exports"
+     }
+    }
+   }
+  },
+  "Nouveau scan": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "New scan"
+     }
+    }
+   }
+  },
+  "Nouvelle note": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "New note"
+     }
+    }
+   }
+  },
+  "OBJ": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "OBJ"
+     }
+    }
+   }
+  },
+  "Orbite": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Orbit"
+     }
+    }
+   }
+  },
+  "Orientation": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Orientation"
+     }
+    }
+   }
+  },
+  "Ouvrir": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Open"
+     }
+    }
+   }
+  },
+  "Ouvrir la caméra": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Open camera"
+     }
+    }
+   }
+  },
+  "Ouvrir les réglages": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Open Settings"
+     }
+    }
+   }
+  },
+  "PLY": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "PLY"
+     }
+    }
+   }
+  },
+  "Pack Claude compact": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Compact Claude pack"
+     }
+    }
+   }
+  },
+  "Pack Claude complet": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Complete Claude pack"
+     }
+    }
+   }
+  },
+  "Parcours": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Path"
+     }
+    }
+   }
+  },
+  "Partager": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Share"
+     }
+    }
+   }
+  },
+  "Pas assez de surface scannée. Reprenez le scan en restant entre 1 et 4 m des murs et du sol.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Not enough surface scanned. Scan again, staying between 1 and 4 m from walls and floor."
+     }
+    }
+   }
+  },
+  "Pas de plan": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "No plan"
+     }
+    }
+   }
+  },
+  "Paysage 16:9": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Landscape 16:9"
+     }
+    }
+   }
+  },
+  "Photo": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Photo"
+     }
+    }
+   }
+  },
+  "Photogrammétrie des parties hautes": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Photogrammetry of upper parts"
+     }
+    }
+   }
+  },
+  "Photos et poses": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Photos and poses"
+     }
+    }
+   }
+  },
+  "Photos utilisées": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Photos used"
+     }
+    }
+   }
+  },
+  "Pieds et pouces": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Feet and inches"
+     }
+    }
+   }
+  },
+  "Pièces relevées": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Surveyed rooms"
+     }
+    }
+   }
+  },
+  "Pièces, couloirs, escaliers. Détail fin et plan coté.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Rooms, corridors, stairs. Fine detail and dimensioned plan."
+     }
+    }
+   }
+  },
+  "Place occupée": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Space used"
+     }
+    }
+   }
+  },
+  "Plafonds": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ceilings"
+     }
+    }
+   }
+  },
+  "Plan": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Plan"
+     }
+    }
+   }
+  },
+  "Plan coté": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Dimensioned plan"
+     }
+    }
+   }
+  },
+  "Plan coté de chaque niveau, distances au doigt, notes accrochées aux murs.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Dimensioned plan of each level, distances at a touch, notes pinned to walls."
+     }
+    }
+   }
+  },
+  "Plan du niveau %lld": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Plan of level %lld"
+     }
+    }
+   }
+  },
+  "Plans SVG et DXF": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "SVG and DXF plans"
+     }
+    }
+   }
+  },
+  "Plans et données": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Plans and data"
+     }
+    }
+   }
+  },
+  "Plus tard": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Later"
+     }
+    }
+   }
+  },
+  "Points de vue et affichage": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Viewpoints and display"
+     }
+    }
+   }
+  },
+  "Portes": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Doors"
+     }
+    }
+   }
+  },
+  "Portrait 9:16": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Portrait 9:16"
+     }
+    }
+   }
+  },
+  "Poser une note": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Add a note"
+     }
+    }
+   }
+  },
+  "Pour scanner, il faut un iPad Pro de 2020 ou plus récent. Ici, vous pouvez ouvrir l'exemple, mesurer et tester les exports.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Scanning needs an iPad Pro from 2020 or later. Here you can open the example, measure and try the exports."
+     }
+    }
+   }
+  },
+  "Pour vérifier un scan sur place.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "To check a scan on site."
+     }
+    }
+   }
+  },
+  "Préparation": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Preparing"
+     }
+    }
+   }
+  },
+  "Préparation du fichier…": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Preparing file…"
+     }
+    }
+   }
+  },
+  "Projection des photos": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Projecting photos"
+     }
+    }
+   }
+  },
+  "Ralentissez, l'image est floue.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Slow down, the image is blurred."
+     }
+    }
+   }
+  },
+  "Rapide": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Fast"
+     }
+    }
+   }
+  },
+  "Rechercher un scan": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Search scans"
+     }
+    }
+   }
+  },
+  "Reconstruction de la surface": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Rebuilding the surface"
+     }
+    }
+   }
+  },
+  "Reculez un peu : 1 à 4 m, c'est idéal.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Step back a little: 1 to 4 m is ideal."
+     }
+    }
+   }
+  },
+  "Refermez la boucle": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Close the loop"
+     }
+    }
+   }
+  },
+  "Relever le plan de la pièce": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Survey the room plan"
+     }
+    }
+   }
+  },
+  "Relief": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Relief"
+     }
+    }
+   }
+  },
+  "Remettre la maison d'exemple": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Restore the example house"
+     }
+    }
+   }
+  },
+  "Rendu": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Render"
+     }
+    }
+   }
+  },
+  "Renommer": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Rename"
+     }
+    }
+   }
+  },
+  "Reprend le chemin que vous avez suivi en scannant, lissé.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Follows the path you walked while scanning, smoothed."
+     }
+    }
+   }
+  },
+  "Restez entre 1 et 4 m": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Stay between 1 and 4 m"
+     }
+    }
+   }
+  },
+  "Retraiter…": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Process again…"
+     }
+    }
+   }
+  },
+  "Revenez à votre point de départ avant de terminer. L'iPad corrige alors les petites erreurs accumulées.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Return to your starting point before finishing. The iPad then corrects small accumulated errors."
+     }
+    }
+   }
+  },
+  "Revenez lentement vers une zone déjà scannée.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Slowly return to an area you have already scanned."
+     }
+    }
+   }
+  },
+  "Réalité augmentée sur iPhone et iPad.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Augmented reality on iPhone and iPad."
+     }
+    }
+   }
+  },
+  "Réessayer": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Try again"
+     }
+    }
+   }
+  },
+  "Réglages": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Settings"
+     }
+    }
+   }
+  },
+  "Réglages et aide": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Settings and help"
+     }
+    }
+   }
+  },
+  "Régler le nord": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Set north"
+     }
+    }
+   }
+  },
+  "Réussir un scan": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Scanning tips"
+     }
+    }
+   }
+  },
+  "Rogner": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Crop"
+     }
+    }
+   }
+  },
+  "Scan en pause : remettez Moellon en plein écran.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Scan paused: bring Moellon back to full screen."
+     }
+    }
+   }
+  },
+  "Scan impossible": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Cannot scan"
+     }
+    }
+   }
+  },
+  "Scan trop court": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Scan too short"
+     }
+    }
+   }
+  },
+  "Scannez la maison et le jardin": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Scan your house and garden"
+     }
+    }
+   }
+  },
+  "Sièges": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Seats"
+     }
+    }
+   }
+  },
+  "Simplification du maillage": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Simplifying the mesh"
+     }
+    }
+   }
+  },
+  "Sols": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Floors"
+     }
+    }
+   }
+  },
+  "Sombre": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Dark"
+     }
+    }
+   }
+  },
+  "Souche à reprendre": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Stump to rework"
+     }
+    }
+   }
+  },
+  "Standard": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Standard"
+     }
+    }
+   }
+  },
+  "Stockage": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Storage"
+     }
+    }
+   }
+  },
+  "Suivez les murs de la pièce, sans passer dans une autre. Validez quand le plan est complet.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Follow the walls of the room without entering another one. Confirm when the plan is complete."
+     }
+    }
+   }
+  },
+  "Supprimer": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Delete"
+     }
+    }
+   }
+  },
+  "Supprimer ce scan": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Delete this scan"
+     }
+    }
+   }
+  },
+  "Supprimer « %@ » ?": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Delete “%@”?"
+     }
+    }
+   }
+  },
+  "Surface intérieure": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Interior area"
+     }
+    }
+   }
+  },
+  "Surface photographiée": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Photographed area"
+     }
+    }
+   }
+  },
+  "Surface trop unie : cadrez aussi un angle ou un objet.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Surface too plain: include a corner or an object."
+     }
+    }
+   }
+  },
+  "Survol": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Flyover"
+     }
+    }
+   }
+  },
+  "Tables": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tables"
+     }
+    }
+   }
+  },
+  "Tenez l'iPad à hauteur de poitrine. Longez les murs, puis passez au centre en visant le sol et le plafond.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Hold the iPad at chest height. Walk along the walls, then through the middle aiming at the floor and ceiling."
+     }
+    }
+   }
+  },
+  "Terminer": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Finish"
+     }
+    }
+   }
+  },
+  "Terrain": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Land"
+     }
+    }
+   }
+  },
+  "Texte de la note": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Note text"
+     }
+    }
+   }
+  },
+  "Toiture": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Roof"
+     }
+    }
+   }
+  },
+  "Touchez l'endroit à annoter.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tap the spot to annotate."
+     }
+    }
+   }
+  },
+  "Touchez le bouton pour voir un scan se dérouler. Les hachures disparaissent à mesure que les surfaces sont relevées.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tap the button to watch a scan unfold. The hatching disappears as surfaces are captured."
+     }
+    }
+   }
+  },
+  "Touchez le premier point.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tap the first point."
+     }
+    }
+   }
+  },
+  "Touchez le second point.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tap the second point."
+     }
+    }
+   }
+  },
+  "Touchez « Nouveau scan » pour relever votre première pièce.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tap “New scan” to survey your first room."
+     }
+    }
+   }
+  },
+  "Tout ce qui est hachuré n'a pas encore été photographié de près. La carte en haut à droite montre les zones couvertes vues du ciel.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Anything hatched has not been photographed up close yet. The map at the top right shows covered areas seen from above."
+     }
+    }
+   }
+  },
+  "Tout garder": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Keep everything"
+     }
+    }
+   }
+  },
+  "Tout reste chez vous": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Everything stays with you"
+     }
+    }
+   }
+  },
+  "Tout se passe sur l'iPad. Gardez Moellon à l'écran.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Everything happens on the iPad. Keep Moellon on screen."
+     }
+    }
+   }
+  },
+  "Toutes les photos, profondeurs LiDAR et positions : gaussian splatting, RealityScan.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "All photos, LiDAR depth and positions: Gaussian splatting, RealityScan."
+     }
+    }
+   }
+  },
+  "Travailler avec Claude": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Working with Claude"
+     }
+    }
+   }
+  },
+  "Triangles": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Triangles"
+     }
+    }
+   }
+  },
+  "Type": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Type"
+     }
+    }
+   }
+  },
+  "USDZ": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "USDZ"
+     }
+    }
+   }
+  },
+  "Un doigt pour tourner, deux doigts pour déplacer, pincer pour zoomer.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "One finger to rotate, two fingers to move, pinch to zoom."
+     }
+    }
+   }
+  },
+  "Un dossier que Claude sait lire seul : dimensions, plans, vues cotées, photos reliées aux points du modèle et outils de mesure.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "A folder Claude can read on its own: dimensions, plans, scaled views, photos linked to points on the model, and measuring tools."
+     }
+    }
+   }
+  },
+  "Un pas par seconde. Le contour s'illumine à chaque photo : si rien ne se passe, c'est que vous êtes immobile ou trop rapide.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "One step per second. The outline lights up with each photo: if nothing happens, you are standing still or moving too fast."
+     }
+    }
+   }
+  },
+  "Un scan par étage et un pour le jardin. Au-delà de quinze minutes, l'iPad chauffe et le suivi perd en précision.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "One scan per floor and one for the garden. Beyond fifteen minutes, the iPad heats up and tracking becomes less precise."
+     }
+    }
+   }
+  },
+  "Un tour complet autour du modèle, en boucle.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "A full turn around the model, looping."
+     }
+    }
+   }
+  },
+  "Unités": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Units"
+     }
+    }
+   }
+  },
+  "Valider le plan": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Confirm plan"
+     }
+    }
+   }
+  },
+  "Végétation": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Vegetation"
+     }
+    }
+   }
+  },
+  "Vidéo": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Video"
+     }
+    }
+   }
+  },
+  "Vidéo prête": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Video ready"
+     }
+    }
+   }
+  },
+  "Visez un endroit déjà scanné pour reprendre.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Aim at a place you have already scanned to resume."
+     }
+    }
+   }
+  },
+  "Visite": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Walkthrough"
+     }
+    }
+   }
+  },
+  "Visiter à hauteur d'yeux": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Walk through at eye level"
+     }
+    }
+   }
+  },
+  "Vitres et miroirs": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Glass and mirrors"
+     }
+    }
+   }
+  },
+  "Voir une démonstration": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Watch a demo"
+     }
+    }
+   }
+  },
+  "Voir une démonstration du scan": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Watch a scanning demo"
+     }
+    }
+   }
+  },
+  "Vos mesures et vos notes sont transmises avec leur position exacte. Une note « mur à abattre » vaut mieux qu'une longue explication.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Your measurements and notes are passed on with their exact position. A note saying “wall to remove” beats a long explanation."
+     }
+    }
+   }
+  },
+  "Vos scans ne sont pas touchés. Les exports se retrouvent aussi dans Fichiers › Moellon.": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Your scans are not affected. Exports are also in Files › Moellon."
+     }
+    }
+   }
+  },
+  "Votre demande, par exemple : « Propose un aménagement de la terrasse, budget 5 000 € »": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Your request, for example: “Suggest a layout for the terrace, budget €5,000”"
+     }
+    }
+   }
+  },
+  "Votre maison en 3D, à l'échelle": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Your house in 3D, to scale"
+     }
+    }
+   }
+  },
+  "Vue d'ensemble": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Overview"
+     }
+    }
+   }
+  },
+  "Vue de dessus": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Top view"
+     }
+    }
+   }
+  },
+  "baignoire": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "bathtub"
+     }
+    }
+   }
+  },
+  "canapé": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "sofa"
+     }
+    }
+   }
+  },
+  "chaise": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "chair"
+     }
+    }
+   }
+  },
+  "cheminée": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "fireplace"
+     }
+    }
+   }
+  },
+  "cuisinière": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "cooker"
+     }
+    }
+   }
+  },
+  "escalier": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "stairs"
+     }
+    }
+   }
+  },
+  "évier": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "sink"
+     }
+    }
+   }
+  },
+  "four": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "oven"
+     }
+    }
+   }
+  },
+  "lave-linge": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "washing machine"
+     }
+    }
+   }
+  },
+  "lave-vaisselle": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "dishwasher"
+     }
+    }
+   }
+  },
+  "lit": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "bed"
+     }
+    }
+   }
+  },
+  "meuble": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "furniture"
+     }
+    }
+   }
+  },
+  "rangement": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "storage"
+     }
+    }
+   }
+  },
+  "réfrigérateur": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "fridge"
+     }
+    }
+   }
+  },
+  "table": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "table"
+     }
+    }
+   }
+  },
+  "téléviseur": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "television"
+     }
+    }
+   }
+  },
+  "toilettes": {
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "toilet"
+     }
+    }
+   }
+  }
+ },
+ "version": "1.0"
+}

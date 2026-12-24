@@ -132,5 +132,37 @@ case "demo":
     let v = SoftRenderer(width: 1200, height: 900)
     try PNGEncoder().jpeg(v.render(m0, pages: raw, camera: .perspective(pose: .lookAt(eye: V3(-9.5, 6.2, 7.5), target: V3(0.3, 1.0, 0.4)), k: Intrinsics(fx: 820, fy: 820, cx: 600, cy: 450, width: 1200, height: 900))).image, quality: 0.85).write(to: dir.thumbnail)
     print(m.triangles.count, "triangles")
-default: print("commandes : apercu, essai, leger, exports, demo")
+case "traiter":
+    // Retraite un export « Photos et poses » décompressé, ou un dossier .moellon : moellon-cli traiter <dossier> <destination> [rapide|standard|maximale]
+    var f = ProjectFolder(URL(fileURLWithPath: args[1]))
+    let brut = f.url.appendingPathComponent("moellon"), fm = FileManager.default
+    if fm.fileExists(atPath: brut.path) {
+        let photos = f.url.appendingPathComponent("images")
+        f = ProjectFolder(fm.temporaryDirectory.appendingPathComponent("scan-\(UUID().uuidString).moellon"))
+        try fm.createDirectory(at: f.images, withIntermediateDirectories: true)
+        for u in try fm.contentsOfDirectory(at: brut, includingPropertiesForKeys: nil) { try fm.createSymbolicLink(at: (u.pathExtension == "z" ? f.images : f.url).appendingPathComponent(u.lastPathComponent), withDestinationURL: u) }
+        for u in try fm.contentsOfDirectory(at: photos, includingPropertiesForKeys: nil) { try fm.createSymbolicLink(at: f.images.appendingPathComponent(u.lastPathComponent), withDestinationURL: u) }
+    }
+    let dst = URL(fileURLWithPath: args[2])
+    try FileManager.default.createDirectory(at: dst, withIntermediateDirectories: true)
+    let rec = try f.readRecord()
+    let src = DiskSource(folder: f) { u, n in
+        let t = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString); defer { try? FileManager.default.removeItem(at: t) }
+        let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+        p.arguments = ["python3", "-c", "import sys;from PIL import Image;i=Image.open(sys.argv[1]).convert('RGBA');i.thumbnail((int(sys.argv[3]),)*2);open(sys.argv[2],'wb').write(i.width.to_bytes(4,'little')+i.height.to_bytes(4,'little')+i.tobytes())", u.path, t.path, String(n)]
+        guard (try? p.run()) != nil else { return nil }
+        p.waitUntilExit()
+        guard let d = try? Data(contentsOf: t), d.count > 8 else { return nil }
+        let w = d.withUnsafeBytes { Int($0.loadUnaligned(as: UInt32.self)) }, h = d.withUnsafeBytes { Int($0.loadUnaligned(fromByteOffset: 4, as: UInt32.self)) }
+        return ImageRGBA(width: w, height: h, px: [UInt8](d.dropFirst(8)))
+    }
+    let labels = (try? Data(contentsOf: f.labels)).flatMap { SurfaceLabels(encoded: $0) } ?? SurfaceLabels()
+    let r = try chrono("traitement") { try Pipeline.run(src, labels: labels, options: ProcessingOptions(preset: rec.info.preset, quality: ScanQuality(rawValue: args.count > 3 ? args[3] : "standard") ?? .standard)) }
+    let frame = Semantics.workingFrame(r.model)
+    var m = r.model.transformed(by: frame)
+    m.textures = try r.pages.map { EncodedTexture(width: $0.width, height: $0.height, data: try PNGEncoder().jpeg($0, quality: 0.88), ext: "jpg") }
+    try m.encoded().write(to: dst.appendingPathComponent("modele.mln"))
+    try Exporter.glb(m, name: rec.info.name).write(to: dst.appendingPathComponent("modele.glb"))
+    print(r.report); print("niveaux", Semantics.levels(m)); print("aires", m.areaByCategory().map { "\($0.key.key) \(Int($0.value))" }.sorted())
+default: print("commandes : apercu, essai, leger, exports, demo, traiter")
 }

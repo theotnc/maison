@@ -52,6 +52,7 @@ public enum DatasetExport {
         - depth/ : profondeur LiDAR, PNG 16 bits en millimètres (0 = inconnu)
         - transforms.json : poses au format Nerfstudio (caméra vers monde, OpenGL)
         - colmap/ : mêmes poses au format texte COLMAP (RealityScan, gaussian splatting)
+        - moellon/ : relevé brut, pour relancer le traitement avec `moellon-cli traiter <ce dossier> <destination> maximale`
         """.utf8).write(to: dir.appendingPathComponent("LISEZMOI.txt"))
         try progress.update(1)
     }

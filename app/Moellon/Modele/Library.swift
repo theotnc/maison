@@ -7,6 +7,8 @@ import MoellonCore
 final class Project: Identifiable, Hashable {
     let folder: ProjectFolder
     var record: ProjectRecord
+    /// Augmente à chaque nouveau traitement : la visionneuse recharge alors le modèle.
+    var modelVersion = 0
     var id: UUID { record.id }
     init(folder: ProjectFolder, record: ProjectRecord) { self.folder = folder; self.record = record }
     static func == (a: Project, b: Project) -> Bool { a === b }
@@ -31,16 +33,9 @@ final class Project: Identifiable, Hashable {
         for case let u as URL in e { n += Int64((try? u.resourceValues(forKeys: [.totalFileAllocatedSizeKey]))?.totalFileAllocatedSize ?? 0) }
         return n
     }
-    /// Annotations avec leur texte d'affichage (l'exemple est livré sans texte, pour être traduit).
     var info: ScanInfo {
         var i = record.info
         i.name = name
-        if record.example {
-            for k in i.annotations.indices where i.annotations[k].text.isEmpty {
-                i.annotations[k].text = i.annotations[k].kind == .mesure ? String(localized: "Largeur de la porte") : String(localized: "Souche à reprendre")
-            }
-            for r in i.rooms.indices { for k in i.rooms[r].items.indices { i.rooms[r].items[k].name = String(localized: "canapé") } }
-        }
         return i
     }
 }
@@ -87,7 +82,13 @@ final class Library {
         let dst = root.appendingPathComponent("exemple.moellon")
         try? FileManager.default.removeItem(at: dst)
         try? FileManager.default.copyItem(at: u, to: dst)
-        if var r = try? ProjectFolder(dst).readRecord() { r.modified = Date(); try? ProjectFolder(dst).write(r) }
+        guard var r = try? ProjectFolder(dst).readRecord() else { return }
+        // L'exemple est livré sans texte, pour être écrit dans la langue de l'iPad.
+        r.modified = Date()
+        r.info.name = String(localized: "Maison d'exemple")
+        for k in r.info.annotations.indices { r.info.annotations[k].text = r.info.annotations[k].kind == .mesure ? String(localized: "Largeur de la porte") : String(localized: "Souche à reprendre") }
+        for i in r.info.rooms.indices { for k in r.info.rooms[i].items.indices { r.info.rooms[i].items[k].name = String(localized: "canapé") } }
+        try? ProjectFolder(dst).write(r)
     }
     @MainActor
     func restoreExample() async {

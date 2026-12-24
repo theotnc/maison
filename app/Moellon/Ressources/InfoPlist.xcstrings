@@ -1,0 +1,86 @@
+{
+ "sourceLanguage": "fr",
+ "strings": {
+  "CFBundleDisplayName": {
+   "localizations": {
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Moellon"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Moellon"
+     }
+    }
+   }
+  },
+  "CFBundleName": {
+   "localizations": {
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Moellon"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Moellon"
+     }
+    }
+   }
+  },
+  "NSCameraUsageDescription": {
+   "localizations": {
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Moellon photographie votre maison et votre jardin pour en faire un modèle 3D. Les images restent sur cet iPad."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Moellon photographs your house and garden to build a 3D model. The images stay on this iPad."
+     }
+    }
+   }
+  },
+  "NSMotionUsageDescription": {
+   "localizations": {
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Moellon utilise les capteurs de mouvement pour orienter le modèle vers le nord."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Moellon uses the motion sensors to orient the model to north."
+     }
+    }
+   }
+  },
+  "NSPhotoLibraryAddUsageDescription": {
+   "localizations": {
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Moellon enregistre dans Photos les vidéos et images que vous exportez."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Moellon saves the videos and images you export to Photos."
+     }
+    }
+   }
+  }
+ },
+ "version": "1.0"
+}

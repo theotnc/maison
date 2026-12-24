@@ -33,13 +33,16 @@ final class CapturesTests: XCTestCase {
         attendre(app.buttons["exporter"]); let m = app.descendants(matching: .any)["modele3D"]; attendre(m); sleep(3)
         capture("modele")
         app.buttons["mesurer"].tap()
-        m.coordinate(withNormalizedOffset: CGVector(dx: 0.46, dy: 0.50)).tap(); sleep(1)
-        m.coordinate(withNormalizedOffset: CGVector(dx: 0.58, dy: 0.60)).tap(); sleep(1)
+        // D'un bout à l'autre de l'avant-toit.
+        m.coordinate(withNormalizedOffset: CGVector(dx: 0.43, dy: 0.545)).tap(); sleep(1)
+        m.coordinate(withNormalizedOffset: CGVector(dx: 0.628, dy: 0.455)).tap(); sleep(1)
         capture("mesure")
         app.buttons["mesurer"].tap()
         app.buttons["couper"].tap(); sleep(2); capture("coupe"); app.buttons["couper"].tap()
         app.buttons["rogner"].tap(); sleep(1); capture("rognage"); app.buttons["rogner"].tap()
         app.buttons["visiter"].tap(); sleep(3); capture("visite")
+        app.buttons["visiter"].tap(); sleep(2)
+        app.segmentedControls.firstMatch.buttons.element(boundBy: 2).tap(); sleep(2); capture("nature")
     }
     func test3PlanVideoExport() {
         lancer(["-ecran", "modele"])
@@ -50,10 +53,10 @@ final class CapturesTests: XCTestCase {
         app.buttons["export-claudeCompact"].tap(); attendre(app.descendants(matching: .any)["partager"], 240); capture("export-pret")
     }
     func test4Scan() {
-        lancer(["-ecran", "scan", "-scanA", "0.27"])
-        attendre(app.buttons["declencheur"], 120); sleep(20); capture("scan")
+        lancer(["-ecran", "scan", "-scanA", "0.10"])
+        attendre(app.buttons["declencheur"], 120); sleep(12); capture("scan")
         app.terminate()
-        lancer(["-ecran", "scan", "-scanA", "0.80"])
+        lancer(["-ecran", "scan", "-scanA", "0.86"])
         attendre(app.buttons["declencheur"], 120); sleep(35); capture("scan-interieur")
     }
 }

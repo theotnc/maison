@@ -1,0 +1,39 @@
+Moellon transforme votre maison et votre jardin en modèle 3D à l'échelle. Marchez, filmez, exportez : tout se calcule sur l'iPad.
+
+LE SCAN NÉCESSITE UN IPAD PRO AVEC LIDAR (2020 ou plus récent). Sur les autres iPad, vous pouvez explorer la maison d'exemple et la démonstration.
+
+SCANNER SANS RIEN OUBLIER
+• Des hachures montrent en direct ce qu'il reste à couvrir
+• Conseils pendant la marche : trop vite, trop sombre, trop loin
+• Réglages dédiés : intérieur, maison et abords, jardin et terrain
+• Mettez en pause, reprenez le lendemain, complétez un scan existant
+• Relevé des pièces : murs, portes, fenêtres et surface au sol
+
+UN MODÈLE PROPRE
+• Textures en couleurs réelles issues des meilleures photos
+• Murs, sols, toiture, végétation et ouvertures séparés et nommés
+• Sol à zéro, murs alignés, nord indiqué
+• Les photos complètent si possible ce que le LiDAR n'atteint pas
+
+MESURER ET ANNOTER
+• Distances et hauteurs, en mètres ou en pieds
+• Notes placées dans l'espace
+• Coupe horizontale pour voir l'intérieur, rognage, visite à hauteur d'yeux
+• Plans cotés de chaque niveau
+
+TOUS LES EXPORTS INCLUS
+• FBX, OBJ, GLB, USDZ et PLY
+• Plans SVG et DXF
+• Vidéo jusqu'en 4K : orbite, survol ou visite
+• Photos, profondeurs et positions pour vos logiciels de photogrammétrie
+
+PRÊT POUR CLAUDE
+Le Pack Claude réunit le modèle, des vues cotées, les plans, des photos situées dans l'espace et un mode d'emploi. Partagez-le avec Claude pour parler travaux, aménagement ou paysage à partir de votre vraie maison.
+
+PRIVÉ
+Aucun compte, aucune publicité, aucune donnée collectée. Vos scans ne quittent l'iPad que si vous les exportez.
+
+À SAVOIR
+Le LiDAR porte à environ 5 mètres : un toit invisible depuis le sol restera incomplet. Les vitres, les miroirs et l'eau se scannent mal. Les mesures sont indicatives et ne remplacent pas un relevé de géomètre.
+
+Claude est un service d'Anthropic. Moellon est une app indépendante, sans lien avec Anthropic.

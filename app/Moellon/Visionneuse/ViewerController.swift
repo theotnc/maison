@@ -3,7 +3,7 @@ import Observation
 import SwiftUI
 import MoellonCore
 
-/// Caméra de la visionneuse : tour d'objet, plan vu de dessus, ou visite à hauteur d'homme.
+/// Caméra de la visionneuse : tour d'objet, plan vu de dessus, ou visite à hauteur d'yeux.
 struct ViewerCamera: Equatable {
     var target = V3(0, 1, 0)
     var distance: Float = 12
@@ -105,7 +105,19 @@ final class ViewerController: NSObject, MTKViewDelegate, UIGestureRecognizerDele
         c.walking = true; c.flat = false; c.fovY = 1.15; c.pitch = camera.walking ? camera.pitch : 0; c.distance = 1
         let floor = p ?? bestFloor(s)
         c.target = floor + V3(0, 1.6, 0)
+        if p == nil { (c.target, c.yaw) = bestView(s, c.target); c.pitch = 0.12 }
         fly(to: c, duration: 0.9)
+    }
+    /// Regarde vers le plus grand dégagement, en reculant près du mur opposé.
+    private func bestView(_ s: ModelScene, _ eye: V3) -> (V3, Float) {
+        func libre(_ d: V3) -> Float { s.bvh.raycast(origin: eye, direction: d, maxDistance: 12)?.distance ?? 6 }
+        func dir(_ yaw: Float) -> V3 { V3(-sin(yaw), 0, -cos(yaw)) }
+        let n = 32, l = (0..<n).map { libre(dir(Float($0) / Float(n) * 2 * .pi)) }
+        // Le champ entier compte, pas seulement l'axe ; reculer agrandit la vue.
+        func note(_ k: Int) -> Float { (-3...3).reduce(Float(0)) { $0 + min(l[(k + $1 + n) % n], 8) } / 7 + 0.8 * min(l[(k + n / 2) % n], 4) }
+        let k = (0..<n).max { note($0) < note($1) } ?? 0, yaw = Float(k) / Float(n) * 2 * .pi
+        let recul = max(0, min(4, l[(k + n / 2) % n] - 0.7))
+        return (eye - dir(yaw) * recul, yaw)
     }
     func leaveWalk() { fly(to: home) }
     private func bestFloor(_ s: ModelScene) -> V3 {

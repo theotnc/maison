@@ -103,7 +103,7 @@ struct ProjectCard: View {
             VStack(alignment: .leading, spacing: 5) {
                 Text(project.name).font(.titreScan).lineLimit(1)
                 HStack(spacing: 14) {
-                    Label { Text(project.record.info.preset.titre) } icon: { Image(systemName: project.record.info.preset.icone) }
+                    Image(systemName: project.record.info.preset.icone).accessibilityLabel(Text(project.record.info.preset.titre))
                     if let a = project.record.info.levels.first?.area, a > 3 { Text(unite.surface(a)) }
                     Spacer(minLength: 0)
                     Text(project.record.info.date, format: .dateTime.day().month(.abbreviated).year())

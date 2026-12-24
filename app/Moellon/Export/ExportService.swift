@@ -91,6 +91,12 @@ final class ExportService {
             return try zip(out("\(name)-plans.zip"))
         case .dataset:
             try DatasetExport.write(to: tmp, source: source, model: m, rawPhoto: source.raw, encoder: AppleEncoder(), progress: p)
+            // De quoi relancer le traitement de Moellon sur ordinateur (`moellon-cli traiter`).
+            let brut = tmp.appendingPathComponent("moellon", isDirectory: true)
+            try FileManager.default.createDirectory(at: brut, withIntermediateDirectories: true)
+            for u in [folder.record, folder.frames, folder.labels] + folder.readFrames().map({ folder.depth($0.id) }) where FileManager.default.fileExists(atPath: u.path) {
+                try FileManager.default.copyItem(at: u, to: brut.appendingPathComponent(u.lastPathComponent))
+            }
             return try zip(out("\(name)-photos.zip"))
         case .claudeCompact, .claudeComplet:
             let pages = m.textures.compactMap { AppleEncoder.decode($0.data) }

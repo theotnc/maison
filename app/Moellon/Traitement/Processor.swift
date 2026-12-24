@@ -56,6 +56,7 @@ final class Processor {
             rec.info.name = project.record.info.name
             project.record = rec
             project.save()
+            project.modelVersion += 1
             fraction = 1; etat = .fini
             return true
         } catch is Annulation {

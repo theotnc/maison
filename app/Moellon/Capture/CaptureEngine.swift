@@ -106,6 +106,7 @@ final class CaptureEngine: NSObject, ARSessionDelegate, @unchecked Sendable {
     @ObservationIgnored private let image = CIContext(options: [.cacheIntermediates: false, .priorityRequestLow: true])
     @ObservationIgnored private let maxDepth: Float = 5
     @ObservationIgnored private var warmth = false
+    @ObservationIgnored private var stopped = false
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
 
     init(project: Project) {
@@ -162,7 +163,13 @@ final class CaptureEngine: NSObject, ARSessionDelegate, @unchecked Sendable {
             motion.deviceMotionUpdateInterval = 0.1
             if CMMotionManager.availableAttitudeReferenceFrames().contains(.xMagneticNorthZVertical) { motion.startDeviceMotionUpdates(using: .xMagneticNorthZVertical) }
         }
-        session.run(c, options: continuing ? [.resetTracking, .removeExistingAnchors] : [.resetTracking, .removeExistingAnchors, .resetSceneReconstruction])
+        // Après le chargement : ARKit s'arrête si la file reste occupée pendant qu'il livre ses images.
+        work.async { [self] in
+            DispatchQueue.main.async { [self] in
+                guard !stopped else { return }
+                session.run(c, options: continuing ? [.resetTracking, .removeExistingAnchors] : [.resetTracking, .removeExistingAnchors, .resetSceneReconstruction])
+            }
+        }
     }
 
     @MainActor
@@ -191,6 +198,7 @@ final class CaptureEngine: NSObject, ARSessionDelegate, @unchecked Sendable {
     /// Abandonne sans enregistrer la fin (les photos déjà prises restent sur le disque).
     @MainActor
     func stop() {
+        stopped = true
         session.pause(); motion.stopDeviceMotionUpdates()
         UIApplication.shared.isIdleTimerDisabled = false
         work.async { self.collecting = false; try? self.frameFile?.close(); self.frameFile = nil }
@@ -248,6 +256,7 @@ final class CaptureEngine: NSObject, ARSessionDelegate, @unchecked Sendable {
             }
         }
         project.record.frameCount = result.0
+        project.record.state = .capture
         project.record.coveredArea = result.1
         project.record.info.date = Date()
         if let a = result.2 { project.record.info.northAzimuth = Semantics.azimuth(a, after: project.record.frame) }

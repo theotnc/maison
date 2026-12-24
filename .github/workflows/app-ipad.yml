@@ -31,7 +31,12 @@ jobs:
       - name: Textes à traduire
         run: |
           cd app; xcodebuild -exportLocalizations -project Moellon.xcodeproj -localizationPath /tmp/loc -exportLanguage en CODE_SIGNING_ALLOWED=NO > /tmp/loc.log 2>&1 || tail -30 /tmp/loc.log
-          find /tmp/loc -name "*.xliff"
+          python3 - <<'P'
+          import glob, sys, xml.etree.ElementTree as E
+          n = "{urn:oasis:names:tc:xliff:document:1.2}"; f = glob.glob("/tmp/loc/**/*.xliff", recursive=True)[0]
+          u = list(E.parse(f).getroot().iter(n + "trans-unit")); m = [x.get("id") for x in u if x.find(n + "target") is None and any(c.isalpha() for c in x.get("id"))]
+          print(len(u), "textes,", len(m), "sans traduction anglaise"); [print("  ", x) for x in m]; sys.exit(bool(m))
+          P
       - uses: actions/upload-artifact@v4
         with: { name: traductions, path: /tmp/loc, if-no-files-found: ignore }
 
@@ -47,47 +52,53 @@ jobs:
           swift test -c release -Xswiftc -enable-testing 2>&1 | grep -E "error|failed|Executed|passed \(" | tail -60
 
   simulateur:
-    name: Tests et captures (${{ matrix.langue }})
+    name: Tests et captures
     runs-on: macos-26
-    timeout-minutes: 50
-    strategy:
-      fail-fast: false
-      matrix: { langue: [fr, en] }
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with: { sparse-checkout: "app\n.github" }
-      - name: Démarrage du simulateur
+      - name: Démarrage du simulateur en français
         run: |
           U=$(xcrun simctl list devices available | grep -E "iPad Pro 13-inch" | head -1 | grep -oE "[0-9A-F-]{36}"); echo "SIM=$U" >> $GITHUB_ENV
-          xcrun simctl boot $U; mkdir -p /tmp/sorties /tmp/captures; chmod 777 /tmp/sorties /tmp/captures
+          mkdir -p /tmp/sorties /tmp/captures; chmod 777 /tmp/sorties /tmp/captures
+          cat > /tmp/langue.sh <<'P'
+          # langue.sh <simulateur> <langue> <région>
+          xcrun simctl bootstatus $1 -b > /dev/null
+          xcrun simctl spawn $1 defaults write -g AppleLanguages -array $2; xcrun simctl spawn $1 defaults write -g AppleLocale $3
+          xcrun simctl shutdown $1; xcrun simctl bootstatus $1 -b > /dev/null
+          xcrun simctl status_bar $1 override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3
+          P
+          nohup bash /tmp/langue.sh $U fr-FR fr_FR > /tmp/langue.log 2>&1 &
       - name: Compilation des tests
         run: |
           cd app
-          xcodebuild $PROJET -destination "id=$SIM" -configuration Release -derivedDataPath /tmp/dd ENABLE_TESTABILITY=YES ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO build-for-testing > /tmp/build.log 2>&1 || R=1
+          xcodebuild $PROJET -destination 'generic/platform=iOS Simulator' -configuration Release -derivedDataPath /tmp/dd ENABLE_TESTABILITY=YES ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build-for-testing > /tmp/build.log 2>&1 || R=1
           grep -E "(error|warning): " /tmp/build.log | grep -v "Metadata extraction" | sort -u | sed "s|$GITHUB_WORKSPACE/||" | head -80
           exit ${R:-0}
       - name: Tests de l'app
-        if: matrix.langue == 'fr'
         run: |
-          cd app; xcrun simctl bootstatus $SIM > /dev/null
+          cd app; while pgrep -f langue.sh > /dev/null; do sleep 2; done
           TEST_RUNNER_SORTIES=/tmp/sorties xcodebuild $PROJET -destination "id=$SIM" -configuration Release -derivedDataPath /tmp/dd -parallel-testing-enabled NO -only-testing:MoellonTests -resultBundlePath /tmp/unitaires.xcresult test-without-building > /tmp/t1.log 2>&1 || R=1
-          grep -E "error:|Test Case|EXPORT|Executed|crash|Fatal" /tmp/t1.log | tail -80
+          grep -E "error:|Test Case.*(passed|failed)|EXPORT|Executed|crash|Fatal" /tmp/t1.log | tail -80
           xcrun xcresulttool export attachments --path /tmp/unitaires.xcresult --output-path /tmp/sorties/pieces > /dev/null || true
           exit ${R:-0}
-      - name: Parcours de l'app et captures
+      - name: Parcours de l'app et captures, français puis anglais
         if: always()
         run: |
-          cd app; xcrun simctl bootstatus $SIM > /dev/null
-          xcrun simctl status_bar $SIM override --time "2026-06-21T09:41:00.000+02:00" --batteryState charged --batteryLevel 100 --wifiBars 3 || true
-          TEST_RUNNER_CAPTURES=/tmp/captures TEST_RUNNER_LANGUE=${{ matrix.langue }} xcodebuild $PROJET -destination "id=$SIM" -configuration Release -derivedDataPath /tmp/dd -parallel-testing-enabled NO -only-testing:MoellonUITests -resultBundlePath /tmp/ui.xcresult test-without-building > /tmp/t2.log 2>&1 || R=1
-          grep -E "error:|Test Case|Executed|crash|Fatal" /tmp/t2.log | tail -50; ls -la /tmp/captures
-          exit ${R:-0}
+          cd app
+          for L in fr en; do
+            [ $L = en ] && bash /tmp/langue.sh $SIM en-GB en_GB
+            TEST_RUNNER_CAPTURES=/tmp/captures/$L TEST_RUNNER_LANGUE=$L xcodebuild $PROJET -destination "id=$SIM" -configuration Release -derivedDataPath /tmp/dd -parallel-testing-enabled NO -only-testing:MoellonUITests -resultBundlePath /tmp/ui-$L.xcresult test-without-building > /tmp/ui-$L.log 2>&1 || R=1
+            grep -E "error:|Test Case.*(passed|failed)|Executed|crash|Fatal" /tmp/ui-$L.log | tail -30
+          done
+          ls /tmp/captures/*; exit ${R:-0}
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "captures-${{ matrix.langue }}", path: /tmp/captures, if-no-files-found: ignore }
+        with: { name: captures, path: /tmp/captures, if-no-files-found: ignore }
       - uses: actions/upload-artifact@v4
-        if: always() && matrix.langue == 'fr'
+        if: always()
         with: { name: sorties, path: /tmp/sorties, if-no-files-found: ignore }
       - uses: actions/upload-artifact@v4
         if: failure()
-        with: { name: "journaux-${{ matrix.langue }}", path: "/tmp/*.log" }
+        with: { name: journaux, path: "/tmp/*.log" }

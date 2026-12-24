@@ -170,6 +170,32 @@ final class ExportTests: XCTestCase {
         XCTAssertTrue(PlanBuilder.svg(p).contains("a &lt; b &amp; c"))
         XCTAssertTrue(PlanBuilder.dxf(p).hasSuffix("0\nEOF\n"))
     }
+    /// Le plafond est rarement filmé : le sol d'une pièce ne doit pas passer pour du terrain, ni un jardin clos pour une pièce.
+    func testPieceSansPlafond() {
+        func lieu(murs h: Float) -> ScanModel {
+            var m = Mesh()
+            func quad(_ o: V3, _ u: V3, _ v: V3) {
+                let n = 12
+                let base = UInt32(m.positions.count)
+                for j in 0...n { for i in 0...n { m.positions.append(o + u * (Float(i) / Float(n)) + v * (Float(j) / Float(n))) } }
+                for j in 0..<n { for i in 0..<n {
+                    let a = base + UInt32(j * (n + 1) + i), b = a + 1, c = a + UInt32(n + 1), d = c + 1
+                    m.triangles.append(Tri(a, b, d)); m.triangles.append(Tri(a, d, c))
+                } }
+            }
+            quad(V3(0, 0, 4), V3(5, 0, 0), V3(0, 0, -4))                       // sol, vers le haut
+            quad(V3(0, 0, 0), V3(5, 0, 0), V3(0, h, 0)); quad(V3(5, 0, 4), V3(-5, 0, 0), V3(0, h, 0))
+            quad(V3(0, 0, 4), V3(0, 0, -4), V3(0, h, 0)); quad(V3(5, 0, 0), V3(0, 0, 4), V3(0, h, 0))
+            var s = ScanModel(positions: m.positions, triangles: m.triangles)
+            s.category = Semantics.classify(m, colors: [], labels: SurfaceLabels())
+            return s
+        }
+        let piece = Semantics.levels(lieu(murs: 2.6))
+        XCTAssertEqual(piece.count, 1)
+        XCTAssertEqual(piece.first?.area ?? 0, 20, accuracy: 0.6)
+        XCTAssertNil(piece.first?.ceiling ?? nil)
+        XCTAssertTrue(Semantics.levels(lieu(murs: 1.5)).isEmpty)
+    }
     func testSurfaceDUnePiece() {
         var r = RoomPlanData()
         let q = [V2(0, 0), V2(4, 0), V2(4, 3), V2(0, 3)]

@@ -9,13 +9,14 @@ struct ViewerView: View {
     @State private var c = ViewerController()
     @State private var echec: LocalizedStringKey?
     @State private var sheet: Feuille?
+    @State private var reprise = false
     @State private var note: NoteEnCours?
     @State private var coupe: Double = 1
     @State private var couper = false
     @State private var afficherReperes = true
     @AppStorage("unite") private var unite = Unite.courante
 
-    enum Feuille: String, Identifiable { case export, plan, video, details, retraiter, continuer; var id: String { rawValue } }
+    enum Feuille: String, Identifiable { case export, plan, video, details, retraiter; var id: String { rawValue } }
     struct NoteEnCours: Identifiable { let id = UUID(); var point: V3; var texte = "" }
 
     var body: some View {
@@ -40,10 +41,11 @@ struct ViewerView: View {
         }
         .environment(\.colorScheme, .dark)
         .persistentSystemOverlays(.hidden)
-        .task(id: project.record.state) { await charger() }
+        .task(id: project.modelVersion) { await charger() }
         .onChange(of: coupe) { appliquerCoupe() }
         .onChange(of: couper) { appliquerCoupe() }
         .sheet(item: $sheet) { f in feuille(f) }
+        .fullScreenCover(isPresented: $reprise, onDismiss: { if !project.isProcessed { dismiss() } }) { CaptureView(mode: .continuer(project)) }
         .alert("Nouvelle note", isPresented: Binding(get: { note != nil }, set: { if !$0 { note = nil } })) {
             TextField("Ce qu'il faut retenir ici", text: Binding(get: { note?.texte ?? "" }, set: { note?.texte = $0 }))
             Button("Annuler", role: .cancel) { note = nil }
@@ -78,7 +80,7 @@ struct ViewerView: View {
             BoutonRond(titre: "Rogner", icone: "cube.transparent", actif: c.tool == .rognage) { basculer(.rognage) }.accessibilityIdentifier("rogner")
             BoutonRond(titre: "Couper en hauteur", icone: "square.split.1x2", actif: couper) { c.tool = .aucun; couper.toggle(); coupe = couper ? 0.45 : 1 }.accessibilityIdentifier("couper")
             Divider().frame(width: 34)
-            BoutonRond(titre: "Visiter à hauteur d'homme", icone: "figure.walk", actif: c.camera.walking) { c.camera.walking ? c.leaveWalk() : c.walk() }.accessibilityIdentifier("visiter")
+            BoutonRond(titre: "Visiter à hauteur d'yeux", icone: "figure.walk", actif: c.camera.walking) { c.camera.walking ? c.leaveWalk() : c.walk() }.accessibilityIdentifier("visiter")
             Menu {
                 Button("Vue d'ensemble", systemImage: "cube") { c.go(.ensemble) }
                 Button("Vue de dessus", systemImage: "square.grid.3x3") { c.go(.dessus) }
@@ -100,7 +102,7 @@ struct ViewerView: View {
                 Button("Régler le nord", systemImage: "location.north.line") { basculer(.nord) }
                 if !project.record.example {
                     Button("Retraiter…", systemImage: "arrow.triangle.2.circlepath") { sheet = .retraiter }
-                    if project.canContinue && CaptureSupport.available { Button("Continuer le scan", systemImage: "plus.viewfinder") { sheet = .continuer } }
+                    if project.canContinue && CaptureSupport.available { Button("Continuer le scan", systemImage: "plus.viewfinder") { reprise = true } }
                 }
             } label: { Image(systemName: "ellipsis").font(.system(size: 19, weight: .semibold)).foregroundStyle(.white).frame(width: 50, height: 50).contentShape(Circle()) }
                 .accessibilityLabel("Autres actions")
@@ -119,12 +121,11 @@ struct ViewerView: View {
 
     @ViewBuilder private func feuille(_ f: Feuille) -> some View {
         switch f {
-        case .export: ExportView(project: project)
+        case .export: ExportView(project: project).grandeFeuille()
         case .plan: PlanView(project: project, scene: c.scene)
-        case .video: if let s = c.scene { VideoView(project: project, scene: s) }
+        case .video: if let s = c.scene { VideoView(project: project, scene: s).grandeFeuille() }
         case .details: DetailsView(project: project) { c.redraw() }
         case .retraiter: ReprocessView(project: project)
-        case .continuer: CaptureView(mode: .continuer(project))
         }
     }
 

@@ -64,12 +64,22 @@ public enum Semantics {
                 for i in s..<e where fn[i].y > 0.5 { o[i] = Semantics.clearance(bvh, m.centroid(i)) }
             }
         }
+        // Une pièce dont le plafond n'a pas été filmé reste une pièce : des murs l'entourent à 2 m du sol.
+        let ground = groundHeight(m, fn, fa)
+        cover.withUnsafeMutableBufferPointer { b in
+            let o = SharedPtr(b.baseAddress!)
+            parallelRanges(nf, grain: 1024) { s, e in
+                for i in s..<e where fn[i].y > 0.8 && o[i] < 0 {
+                    let p = m.centroid(i)
+                    if Semantics.enclosed(bvh, p) { o[i] = p.y - ground < 0.4 ? 2.5 : 1 }
+                }
+            }
+        }
         // Vote des étiquettes ARKit par cases de 12 cm.
         var grid = [SIMD3<Int32>: [UInt16]]()
         let g: Float = 0.12
         @inline(__always) func key(_ p: V3) -> SIMD3<Int32> { let q = (p / g).rounded(.down); return SIMD3(Int32(q.x), Int32(q.y), Int32(q.z)) }
         for (p, c) in zip(labels.points, labels.classes) where c > 0 && c < 8 { grid[key(p), default: [UInt16](repeating: 0, count: 8)][Int(c)] &+= 1 }
-        let ground = groundHeight(m, fn, fa)
         var out = [UInt8](repeating: 0, count: nf)
         for i in 0..<nf {
             let p = m.centroid(i), n = fn[i], t = m.triangles[i]
@@ -150,6 +160,15 @@ public enum Semantics {
         var miss = 0
         for d in skyRays where bvh.raycast(origin: o, direction: d, maxDistance: 25, any: true) == nil { miss += 1; if miss > 2 { return -1 } }
         return h.distance
+    }
+
+    private static let wallRays: [V3] = (0..<16).map { let a = (Float($0) + 0.5) / 16 * 2 * .pi; return V3(cos(a), 0, sin(a)) }
+    /// Vrai si des surfaces montent à 2 m tout autour, fenêtres et portes ouvertes exceptées.
+    static func enclosed(_ bvh: BVH, _ p: V3) -> Bool {
+        let o = p + V3(0, 2, 0)
+        var miss = 0
+        for d in wallRays where bvh.raycast(origin: o, direction: d, maxDistance: 9, any: true) == nil { miss += 1; if miss > 4 { return false } }
+        return true
     }
 
     private static func groundHeight(_ m: Mesh, _ fn: [V3], _ fa: [Float]) -> Float {

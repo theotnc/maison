@@ -1,0 +1,39 @@
+Moellon turns your house and garden into a true-to-scale 3D model. Walk, film, export: everything is computed on the iPad.
+
+SCANNING REQUIRES AN IPAD PRO WITH LIDAR (2020 or later). On other iPads you can explore the example house and the demo.
+
+SCAN WITHOUT MISSING A SPOT
+• Hatching shows live what is left to cover
+• Tips as you walk: too fast, too dark, too far
+• Dedicated presets: interior, house and surroundings, garden and land
+• Pause, resume the next day, extend an existing scan
+• Room survey: walls, doors, windows and floor area
+
+A CLEAN MODEL
+• True-colour textures taken from the best photos
+• Walls, floors, roof, vegetation and openings separated and named
+• Floor at zero, walls aligned, north marked
+• Where possible, photos fill in what LiDAR cannot reach
+
+MEASURE AND ANNOTATE
+• Distances and heights, in metres or feet
+• Notes placed in space
+• Horizontal cut to look inside, crop, eye-level walk
+• Dimensioned plans of each level
+
+EVERY EXPORT INCLUDED
+• FBX, OBJ, GLB, USDZ and PLY
+• SVG and DXF plans
+• Video up to 4K: orbit, flyover or walkthrough
+• Photos, depth and camera positions for your photogrammetry software
+
+READY FOR CLAUDE
+The Claude pack gathers the model, scaled views, plans, photos located in space and a guide. Share it with Claude to discuss building work, layout or landscaping based on your real house.
+
+PRIVATE
+No account, no ads, no data collected. Your scans leave the iPad only when you export them.
+
+GOOD TO KNOW
+LiDAR reaches about 5 metres: a roof that cannot be seen from the ground will stay incomplete. Glass, mirrors and water scan poorly. Measurements are indicative and do not replace a land survey.
+
+Claude is a service by Anthropic. Moellon is an independent app, not affiliated with Anthropic.

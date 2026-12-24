@@ -134,7 +134,6 @@ final class DemoFeed {
     init(project: Project) throws {
         scene = try ModelScene.load(project.folder.model)
         source = project.source()
-        // On saute la traversée de la porte fermée.
         path = CameraPath(poses: source.frames.map(\.pose))
         renderer = try ModelRenderer()
         let p = scene.model.positions.flatMap { [$0.x, $0.y, $0.z] }

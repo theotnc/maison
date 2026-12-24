@@ -1,0 +1,17 @@
+Moellon scans houses and gardens with the LiDAR sensor of iPad Pro.
+
+NO LOGIN. The app has no account, no server and no in-app purchase.
+
+TESTING WITHOUT LIDAR (any iPad)
+1. Open the app and tap "Maison d'exemple" / "Example house": a complete scan is included. Rotate, measure, cut, open the plan, make a video, export.
+2. Tap Settings (gear) > "Voir une démonstration du scan" / "Watch a scanning demo": this replays the example capture in the real scanning screen.
+A notice on the "New scan" screen explains that scanning requires an iPad Pro with LiDAR. We do not restrict installation because viewing, measuring and exporting work on every iPad.
+
+TESTING WITH AN IPAD PRO (2020 or later)
+"Nouveau scan" / "New scan" > choose a preset > Start. Walk slowly for about one minute around a room, then tap Finish and Start processing. Processing runs entirely on the device.
+
+PERMISSIONS
+Camera: photos and LiDAR depth used to build the model. Photos (add only): saving exported videos. Motion: compass heading to mark north. No location permission is requested.
+
+THIRD-PARTY NAME
+"Claude pack" is a ZIP export format (model, plans, photos, instructions) that the user may share with any app through the share sheet. The app does not call any AI service and states that it is not affiliated with Anthropic.
