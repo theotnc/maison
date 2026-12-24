@@ -1409,7 +1409,23 @@
       3.606,
       3.542,
       3.479
-     ]
+     ],
+     "sol": {
+      "produit": "carreau_versailles_bois_marbre",
+      "pose": {
+       "motif": "droit",
+       "decalage": 0,
+       "angle": 0,
+       "origine": [
+        0.4029,
+        0.4422
+       ],
+       "ajustement": [
+        0,
+        0
+       ]
+      }
+     }
     },
     {
      "id": "piece_ronde",
@@ -1717,7 +1733,20 @@
      "hauteur_plafond": 2.494,
      "plafond": [
       2.494
-     ]
+     ],
+     "sol": {
+      "produit": "carreau_versailles_bois_marbre",
+      "pose": {
+       "motif": "droit",
+       "decalage": 0,
+       "angle": 0,
+       "origine": "centre",
+       "ajustement": [
+        0.396,
+        0.358
+       ]
+      }
+     }
     },
     {
      "id": "salle_de_bain",
@@ -1743,7 +1772,23 @@
      "hauteur_plafond": 2.507,
      "plafond": [
       2.507
-     ]
+     ],
+     "sol": {
+      "produit": "carreau_versailles_bois",
+      "pose": {
+       "motif": "droit",
+       "decalage": 0,
+       "angle": 0,
+       "origine": [
+        0.4029,
+        0.4422
+       ],
+       "ajustement": [
+        0,
+        0
+       ]
+      }
+     }
     },
     {
      "id": "douche",
@@ -1796,7 +1841,23 @@
      "hauteur_plafond": 2.511,
      "plafond": [
       2.511
-     ]
+     ],
+     "sol": {
+      "produit": "carreau_versailles_bois_marbre",
+      "pose": {
+       "motif": "droit",
+       "decalage": 0,
+       "angle": 0,
+       "origine": [
+        0.4029,
+        0.4422
+       ],
+       "ajustement": [
+        0,
+        0
+       ]
+      }
+     }
     }
    ],
    "elements": [

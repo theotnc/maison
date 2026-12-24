@@ -9,10 +9,7 @@
     "piece_ronde"
   ],
   "objets_gardes": {
-    "piece_de_vie": [],
-    "piece_ronde": [
-      "poteau_et_linteau_tour"
-    ]
+    "piece_de_vie": []
   },
   "volumes": [
     {
@@ -60,7 +57,9 @@
     "chambre_1_mur3",
     "chambre_2_mur0",
     "chambre_2_mur1",
-    "chambre_2_mur3"
+    "chambre_2_mur3",
+    "balcon_est_sol",
+    "balcon_ouest_sol"
   ],
   "portes_modelisees": {
     "porte_chambre_1": {
@@ -97,6 +96,14 @@
         2.3,
         1.5,
         2.8
+      ]
+    ],
+    "balcon_est_mur2": [
+      [
+        0.85,
+        0.0,
+        1.8,
+        1.15
       ]
     ]
   },
@@ -198,9 +205,9 @@
     "salle_de_bain": {
       "nom": "blanc cassé légèrement jaune",
       "couleur": [
-        244,
-        236,
-        216
+        247,
+        235,
+        190
       ],
       "plafond": true,
       "nuage": 2.6
@@ -217,69 +224,149 @@
     "chambre_2": {
       "nom": "blanc cassé",
       "couleur": [
-        244,
-        236,
-        216
+        247,
+        235,
+        190
       ],
       "plafond": true,
       "moulures": {
-        "cimaise": 0.95,
+        "cimaise": 1.2,
         "plinthe": 0.1,
         "panneau": 0.8,
         "couleur": [
-          122,
-          126,
-          86
+          108,
+          104,
+          58
         ],
-        "nom_couleur": "vert olive",
+        "nom_couleur": "vert olive (plus olive, demande de l'utilisateur 2026-12-16 ; avant 122/126/86)",
         "cimaise_bois": [
-          180,
-          134,
-          88
+          62,
+          40,
+          27
         ],
         "murs": [
           "chambre_2_mur0",
           "chambre_2_mur1",
           "chambre_2_mur3"
-        ]
+        ],
+        "note_cimaise": "cimaise à 1,20 m comme l'entrée et la cuisine (demande de l'utilisateur, 20 déc. 2026 ; avant 0,95 m)",
+        "note_cimaise_bois": "bande de bois au-dessus du soubassement : même brun expresso que la bibliothèque (texture moyenne sRVB 62/40/27, outils/blender/bibliotheque_ch2.py), demande de l'utilisateur 20 déc. 2026 (avant chêne clair 180/134/88)"
       },
       "nuage": 1.6
     },
     "piece_ouest": {
-      "nom": "blanc cassé, moulures blanches",
+      "nom": "cuisine : soubassement mouluré (teinte du menu) sur le seul mur est, mitoyen de la salle de bain ; autres murs unis ; haut lisse partout ; plinthe et corniche au plafond (2,42–2,49) sur tout le tour",
       "couleur": [
-        244,
-        236,
-        216
+        247,
+        235,
+        190
       ],
       "plafond": true,
       "nuage": 1.6,
       "moulures": {
-        "cimaise": 0.95,
-        "plinthe": 0.1,
-        "panneau": 0.8,
+        "cimaise": 1.2,
+        "plinthe": 0.15,
+        "panneau": 0.5,
+        "panneau_haut": 0.5,
+        "cadre_min": 0.35,
+        "haut": 2.49,
+        "hauteur_couronnement": 0.07,
         "murs": [
           "piece_ouest_mur0",
-          "piece_ouest_mur1"
-        ]
-      }
+          "piece_ouest_mur1",
+          "piece_ouest_mur2",
+          "piece_ouest_mur3"
+        ],
+        "exclusions": [
+          {
+            "boite": [
+              [
+                -2.64,
+                0.31
+              ],
+              [
+                -1.9,
+                0.5
+              ]
+            ],
+            "haut": 2.0,
+            "fond_continu": true,
+            "note": "îlot adossé au mur nord (plan de travail à 0,92) et barre murale (1,40–1,46) : pas de cadres, plinthe et cimaise continues derrière"
+          },
+          {
+            "boite": [
+              [
+                -3.62,
+                3.0
+              ],
+              [
+                -1.7,
+                3.74
+              ]
+            ],
+            "haut": 2.6,
+            "note": "colonne de cuisine contre le mur sud, toute hauteur : rien derrière"
+          },
+          {
+            "boite": [
+              [
+                -4.13,
+                0.67
+              ],
+              [
+                -3.44,
+                3.66
+              ]
+            ],
+            "haut": 1.3,
+            "note": "meubles bas sous la fenêtre (mur ouest, de z 0,55 à 3,66, dessus à 1,28) : pas de soubassement derrière ; la rangée haute passe au-dessus. Boîte commencée à z 0,67 pour ne pas toucher le mur nord (à plus de 0,35 m)"
+          }
+        ],
+        "cadres_haut": false
+      },
+      "par_mur": {
+        "piece_ouest_mur0": {
+          "moulures": {
+            "aucune": true,
+            "corniche": true,
+            "couleur": null,
+            "couleur_cimaise": null
+          }
+        },
+        "piece_ouest_mur2": {
+          "moulures": {
+            "aucune": true,
+            "corniche": true,
+            "couleur": null,
+            "couleur_cimaise": null
+          }
+        },
+        "piece_ouest_mur3": {
+          "moulures": {
+            "aucune": true,
+            "corniche": true,
+            "couleur": null,
+            "couleur_cimaise": null
+          }
+        }
+      },
+      "note_par_mur": "choix de l'utilisateur (16 déc. 2026) : soubassement coloré et cadres seulement sur le mur est (piece_ouest_mur1, 3,43 m, mitoyen de la salle de bain sur 2,47 m) ; les autres murs unis blanc cassé avec la plinthe et la corniche du plafond"
     },
     "piece_de_vie": {
-      "nom": "blanc cassé, boiseries moulurées blanches (soubassement et rangée haute)",
+      "nom": "tabac et chaux figé (choix de l'utilisateur, 16 déc. 2026) : cadres étroits, soubassement F&B Salon Drab 290, haut Joa's White 226, dessus et plafond Dimity 2008, cimaise 1,18–1,26 m, plinthes marron foncé 60/42/30",
       "couleur": [
-        244,
-        236,
-        216
+        224,
+        208,
+        166
       ],
       "plafond": true,
-      "nuage": 1.6,
-      "exclus": "_muret",
+      "nuage": 2.2,
       "moulures": {
-        "cimaise": 0.95,
-        "plinthe": 0.1,
-        "panneau": 0.8,
-        "haut": 2.6,
-        "panneau_haut": 0.8,
+        "cimaise": 1.2,
+        "plinthe": 0.15,
+        "panneau": 0.5,
+        "haut": null,
+        "panneau_haut": 0.5,
         "murs": [
           "piece_de_vie_mur0",
           "piece_de_vie_mur1",
@@ -289,35 +376,131 @@
           {
             "boite": [
               [
-                -3.8,
+                -2.38,
                 -1.7
               ],
               [
-                -2.1,
+                -2.139,
                 0.25
               ]
             ],
             "haut": 2.5,
-            "note": "escalier contre le mur sud, mesuré sur son GLB : il touche le mur de x −3,8 au poteau d'arrivée (face est à x −2,139, du sol à 2,07, main courante jusqu'à 2,16) ; à l'est, la rampe descend en s'écartant du mur (27 à 60 cm devant lui) ; soubassement et rangée haute s'arrêtent à 4 cm du poteau ; la moulure de couronnement (2,555 à 2,60) passe au-dessus jusqu'à l'angle"
+            "fond_continu": true,
+            "note": "poteau d'arrivée de l'escalier (face est à x −2,139, du sol à 2,16) : les cadres s'arrêtent de part et d'autre ; fond, plinthe et cimaise tabac passent derrière ; le couronnement passe au-dessus"
+          },
+          {
+            "boite": [
+              [
+                -3.8,
+                -1.7
+              ],
+              [
+                -3.7,
+                0.25
+              ]
+            ],
+            "haut": 2.5,
+            "note": "bout du mur sud contre le muret et la tour (x < −3,70) : rien"
           }
-        ]
-      }
+        ],
+        "paliers": [
+          {
+            "boite": [
+              [
+                -3.7,
+                -0.35
+              ],
+              [
+                -2.38,
+                0.25
+              ]
+            ],
+            "niveau": 1.28,
+            "note": "palier de l'escalier contre le mur sud (x −3,7…−2,38, dessus à 1,28 au-dessus du sol) : dessous, le soubassement tabac continue jusqu'au sol (fond, plinthe, cimaise à 1,05, cadres) ; dessus, la rangée haute de cadres, sans plinthe"
+          }
+        ],
+        "developpe": "_muret",
+        "note_developpe": "muret courbe de la plateforme de la tour (piece_de_vie_muret2 à muret20) : choix de l'utilisateur (16 déc. 2026) — laissé dans le blanc du haut des murs, sans cadres, avec une cimaise discrète du même blanc au niveau des murs et la plinthe marron foncé",
+        "developpe_cadres": false,
+        "developpe_blanc": true,
+        "cadre_min": 0.35,
+        "hauteur_couronnement": 0.07,
+        "couleur": [
+          112,
+          101,
+          86
+        ],
+        "couleur_cimaise": [
+          112,
+          101,
+          86
+        ],
+        "couleur_haut": [
+          224,
+          208,
+          166
+        ],
+        "couleur_plinthe": [
+          60,
+          42,
+          30
+        ],
+        "note_cimaise": "cimaise 1,18–1,26 m : son dessus est au niveau du dessus du muret de la tour (1,26 m au-dessus du sol de l'entrée), juste sous le palier (1,28) ; choix de l'utilisateur (16 déc. 2026)",
+        "cadres_haut": false,
+        "note_haut": "moulures blanches du haut retirées (cadres de la rangée haute et couronnement) à la demande de l'utilisateur, 2026-12-16 ; le soubassement tabac et ses cadres restent"
+      },
+      "couleur_dessus": [
+        239,
+        227,
+        190
+      ],
+      "couleur_plafond": [
+        239,
+        227,
+        190
+      ]
+    },
+    "degagement": {
+      "couleur": [
+        224,
+        208,
+        166
+      ],
+      "couleur_plafond": [
+        239,
+        227,
+        190
+      ],
+      "nuage": 2.2,
+      "moulures": {
+        "cimaise": 1.2,
+        "plinthe": 0.15,
+        "panneau": 0.5,
+        "panneau_haut": 0.9,
+        "cadre_min": 0.35,
+        "couleur": [
+          112,
+          101,
+          86
+        ],
+        "couleur_cimaise": [
+          112,
+          101,
+          86
+        ],
+        "couleur_plinthe": [
+          60,
+          42,
+          30
+        ],
+        "note_cimaise": "cimaise 1,18–1,26 m : son dessus est au niveau du dessus du muret de la tour (1,26 m au-dessus du sol de l'entrée), juste sous le palier (1,28) ; choix de l'utilisateur (16 déc. 2026)",
+        "cadres_haut": false,
+        "haut": null,
+        "note_haut": "moulures blanches du haut retirées (cadres de la rangée haute et couronnement) à la demande de l'utilisateur, 2026-12-16 ; le soubassement tabac et ses cadres restent"
+      },
+      "nom": "tabac et chaux figé (choix de l'utilisateur, 16 déc. 2026) : cadres étroits, soubassement F&B Salon Drab 290, haut Joa's White 226, dessus et plafond Dimity 2008, cimaise 1,18–1,26 m, plinthes marron foncé 60/42/30"
     }
   },
-  "miroirs": [
-    {
-      "id": "miroirs_chambre_1",
-      "mur": "chambre_1_mur2",
-      "largeur": 0.41,
-      "hauteur": 1.4,
-      "bas": 0.4,
-      "cadre": 0.0015,
-      "nombre": 9,
-      "ecart": 0.0,
-      "reference": "Amazon B0FB2LFB3T, lot de 3 miroirs 140 × 41 cm : 3 lots",
-      "continu": true
-    }
-  ],
   "objets_modelises": [
     {
       "id": "tapis_de_course",
@@ -335,22 +518,22 @@
       "glb": "modeles/espalier/espalier.glb",
       "piece": "chambre_1",
       "position": [
-        6.0,
-        -3.181
+        5.35,
+        0.245
       ],
-      "cap": 0,
-      "note": "fixé au mur nord, entre la porte-fenêtre et le mur est ; l'origine du modèle est au pied du mur"
+      "cap": 180,
+      "note": "déplacé le 20 déc. 2026 (demande de l'utilisateur) : contre le mur sud, libéré par le reformer et les miroirs, face vers la pièce ; avant : mur nord entre la porte-fenêtre et le mur est"
     },
     {
       "id": "reformer",
       "glb": "modeles/reformer/reformer.glb",
       "piece": "chambre_1",
       "position": [
-        5.353,
-        -0.27
+        6.357,
+        -1.463
       ],
-      "cap": 180,
-      "note": "couché le long du mur des miroirs, moitié est, à 12 cm de la glace et 10 cm du mur est, extrémité haute côté est"
+      "cap": 90,
+      "note": "20 déc. 2026 (demande de l'utilisateur) : collé au mur est (3 cm), centré sur la longueur de la pièce entre le mur sud et le mur de la porte-fenêtre ; avant : le long du mur des miroirs"
     },
     {
       "id": "rack_halteres",
@@ -700,7 +883,7 @@
       ],
       "cap": 0,
       "leve": 0.07,
-      "note": "ossature des baies du balcon (modeleur 3) : à chaque baie un poteau, une planche de pin verni, un linteau et une jambe de force ; GLB dans le repère du monde"
+      "note": "ossature des baies du balcon (modeleur 3) : à chaque baie un poteau, un montant, un linteau et une jambe de force, tout en chêne sombre comme poutre_balcon (pièces renommées *_ouverture_* le 2026-12-16 : le nom « _baie_ » les faisait traiter comme des images de fenêtre par l'éclairage) ; GLB dans le repère du monde"
     },
     {
       "id": "poutre_entree",
@@ -871,7 +1054,7 @@
     },
     {
       "id": "exterieur_terrain",
-      "glb": "modeles/exterieur/terrain.glb",
+      "glb": "modeles/exterieur/terrain_parcelles.glb",
       "famille": "exterieur",
       "position": [
         0,
@@ -879,31 +1062,470 @@
       ],
       "cap": 0,
       "leve": 0,
-      "note": "terrain, arbres et bâtiments voisins : relief LiDAR HD de l'IGN drapé de la BD ORTHO, découpé sous la maison (outils/lidar_exterieur.py, calage dans projets/maison/exterieur/calage.json)"
+      "note": "terrain, arbres et bâtiments voisins : relief LiDAR HD de l'IGN drapé de la BD ORTHO, découpé sous la maison (outils/lidar_exterieur.py, calage dans projets/maison/exterieur/calage.json)",
+      "_parcelles": "Relief IGN coupé aux parcelles 284, 287 et 303 avec un socle de terre (demande de l'utilisateur, 21/12/2026 : « supprime les terrains qui ne m'appartiennent pas »). L'ancien relief complet (modeles/exterieur/terrain.glb, voisins compris) est en réserve."
     },
     {
-      "id": "toit",
-      "glb": "modeles/toit/toit.glb",
-      "famille": "toit",
+      "id": "ext_maison_facade_nord",
+      "glb": "modeles/exterieur_maison/facade_nord.glb",
+      "famille": "maison_ext",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": 0.07,
+      "face_unique": true,
+      "note": "mur extérieur propre (modeleur 3, n°83), faces tournées vers le dehors, arases comprises ; case « Extérieur de la maison (modèle) »"
+    },
+    {
+      "id": "ext_maison_facade_est",
+      "glb": "modeles/exterieur_maison/facade_est.glb",
+      "famille": "maison_ext",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": 0.07,
+      "face_unique": true,
+      "note": "mur extérieur propre (modeleur 3, n°83), faces tournées vers le dehors, arases comprises ; case « Extérieur de la maison (modèle) »"
+    },
+    {
+      "id": "ext_maison_facade_sud",
+      "glb": "modeles/exterieur_maison/facade_sud.glb",
+      "famille": "maison_ext",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": 0.07,
+      "face_unique": true,
+      "note": "mur extérieur propre (modeleur 3, n°83), faces tournées vers le dehors, arases comprises ; case « Extérieur de la maison (modèle) »"
+    },
+    {
+      "id": "ext_maison_facade_ouest",
+      "glb": "modeles/exterieur_maison/facade_ouest.glb",
+      "famille": "maison_ext",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": 0.07,
+      "face_unique": true,
+      "note": "mur extérieur propre (modeleur 3, n°83), faces tournées vers le dehors, arases comprises ; case « Extérieur de la maison (modèle) »"
+    },
+    {
+      "id": "ext_maison_tour_exterieur",
+      "glb": "modeles/exterieur_maison/tour_exterieur.glb",
+      "famille": "maison_ext",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": 0.07,
+      "face_unique": true,
+      "note": "mur extérieur propre (modeleur 3, n°83), faces tournées vers le dehors, arases comprises ; case « Extérieur de la maison (modèle) »"
+    },
+    {
+      "id": "ext_maison_toit",
+      "glb": "modeles/exterieur_maison/toit.glb",
+      "famille": "maison_ext",
       "position": [
         0,
         0
       ],
       "cap": 0,
       "leve": 0,
-      "note": "toit modélisé (outils/blender/toit.py, modeleur, commande n°20) d'après le LiDAR HD : corps à deux pans 31,4 %, faîtage à 4,79 m, tour conique au sommet à 7,80 m, tuiles canal, chevrons et voliges sous les débords, souche de cheminée ; maillage « arases_murs » = enduit entre le haut des murs extérieurs et le dessous du toit ; écart médian aux points LiDAR 2,7 cm ; case « Toit »"
+      "note": "toiture propre (modeleur 2, outils/blender/exterieur_toit.py, n°83) : repère de la vue, hauteurs au-dessus du plancher du RDC, pose comme l'ancien toit n°20 (leve 0) ; doutes dans modeles/exterieur_maison/DOUTES.md"
     },
     {
-      "id": "arbres_lidar",
-      "glb": "modeles/exterieur/arbres.glb",
-      "famille": "arbres",
+      "id": "ext_maison_toit_tour",
+      "glb": "modeles/exterieur_maison/toit_tour.glb",
+      "famille": "maison_ext",
       "position": [
         0,
         0
       ],
       "cap": 0,
       "leve": 0,
-      "note": "arbres relevés par le LiDAR HD (végétation haute) : position, hauteur et largeur du houppier mesurées, houppier coloré par la photo aérienne ; case « Arbres »"
+      "note": "toiture propre (modeleur 2, outils/blender/exterieur_toit.py, n°83) : repère de la vue, hauteurs au-dessus du plancher du RDC, pose comme l'ancien toit n°20 (leve 0) ; doutes dans modeles/exterieur_maison/DOUTES.md"
+    },
+    {
+      "id": "ext_maison_cheminee",
+      "glb": "modeles/exterieur_maison/cheminee.glb",
+      "famille": "maison_ext",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": 0,
+      "note": "toiture propre (modeleur 2, outils/blender/exterieur_toit.py, n°83) : repère de la vue, hauteurs au-dessus du plancher du RDC, pose comme l'ancien toit n°20 (leve 0) ; doutes dans modeles/exterieur_maison/DOUTES.md"
+    },
+    {
+      "id": "ext_maison_gouttieres",
+      "glb": "modeles/exterieur_maison/gouttieres.glb",
+      "famille": "maison_ext",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": 0,
+      "note": "toiture propre (modeleur 2, outils/blender/exterieur_toit.py, n°83) : repère de la vue, hauteurs au-dessus du plancher du RDC, pose comme l'ancien toit n°20 (leve 0) ; doutes dans modeles/exterieur_maison/DOUTES.md"
+    },
+    {
+      "id": "ext_volets_porte_fenetre_entree",
+      "glb": "modeles/exterieur_maison/volets_porte_fenetre_entree.glb",
+      "famille": "fixes",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": 0.07,
+      "note": "menuiserie extérieure en bois (modeleur 3, exterieur/MENUISERIES.md, n°90) : famille fixes, visible que l'extérieur modélisé soit coché ou non ; double face"
+    },
+    {
+      "id": "ext_volets_porte_fenetre_chambre_1",
+      "glb": "modeles/exterieur_maison/volets_porte_fenetre_chambre_1.glb",
+      "famille": "fixes",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": 0.07,
+      "note": "menuiserie extérieure en bois (modeleur 3, exterieur/MENUISERIES.md, n°90) : famille fixes, visible que l'extérieur modélisé soit coché ou non ; double face"
+    },
+    {
+      "id": "ext_volets_porte_fenetre_chambre_2",
+      "glb": "modeles/exterieur_maison/volets_porte_fenetre_chambre_2.glb",
+      "famille": "fixes",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": 0.07,
+      "note": "menuiserie extérieure en bois (modeleur 3, exterieur/MENUISERIES.md, n°90) : famille fixes, visible que l'extérieur modélisé soit coché ou non ; double face"
+    },
+    {
+      "id": "ext_volets_porte_piece_ouest",
+      "glb": "modeles/exterieur_maison/volets_porte_piece_ouest.glb",
+      "famille": "fixes",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": 0.07,
+      "note": "menuiserie extérieure en bois (modeleur 3, exterieur/MENUISERIES.md, n°90) : famille fixes, visible que l'extérieur modélisé soit coché ou non ; double face"
+    },
+    {
+      "id": "ext_porte_passage_est",
+      "glb": "modeles/exterieur_maison/porte_passage_est.glb",
+      "famille": "fixes",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": 0.07,
+      "note": "menuiserie extérieure en bois (modeleur 3, exterieur/MENUISERIES.md, n°90) : famille fixes, visible que l'extérieur modélisé soit coché ou non ; double face"
+    },
+    {
+      "id": "ext_porte_pied_tour",
+      "glb": "modeles/exterieur_maison/porte_pied_tour.glb",
+      "famille": "fixes",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": 0.07,
+      "note": "menuiserie extérieure en bois (modeleur 3, exterieur/MENUISERIES.md, n°90) : famille fixes, visible que l'extérieur modélisé soit coché ou non ; double face"
+    },
+    {
+      "id": "jardin_scan_1",
+      "glb": "modeles/jardin/jardin_scan_1.glb",
+      "famille": "jardin",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": 0.07,
+      "face_unique": true,
+      "note": "scan du jardin (terrasse nord, pied de la tour), livré par le modeleur 3 en coordonnées de la vue (n°77, découpé sans les murs de la maison au n°78 ; leve 0,07 : objet sans pièce posé à SOL + leve) ; faces tournées vers le dehors ; case « Jardin (scans) » ; le terrain LiDAR est abaissé sous son emprise (realiste.js, terrainSousJardin)"
+    },
+    {
+      "id": "jardin_scan_2",
+      "glb": "modeles/jardin/jardin_scan_2.glb",
+      "famille": "jardin",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": 0.07,
+      "face_unique": true,
+      "note": "scan du jardin (angle sud-est, jardins sud et est), livré par le modeleur 3 en coordonnées de la vue (n°77, découpé sans les murs de la maison au n°78 ; leve 0,07 : objet sans pièce posé à SOL + leve) ; faces tournées vers le dehors ; case « Jardin (scans) » ; le terrain LiDAR est abaissé sous son emprise (realiste.js, terrainSousJardin)"
+    },
+    {
+      "id": "jardin_scan_3",
+      "glb": "modeles/jardin/jardin_scan_3.glb",
+      "famille": "jardin",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": 0.07,
+      "face_unique": true,
+      "note": "grand jardin sud devant la façade sud, reconstruit depuis un nuage de points par le modeleur 3 (n°79) ; zone z ≥ 6,6 (le scan 2 s'arrête là) ; sol en face unique (faces vers le haut) ; végétation en double face (faces du nuage de points en tous sens) ; terrain LiDAR abaissé sous son emprise",
+      "double_face": [
+        "jardin_scan_3_vegetation"
+      ]
+    },
+    {
+      "id": "jardin_scan_4",
+      "glb": "modeles/jardin/jardin_scan_4.glb",
+      "famille": "jardin",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": 0.07,
+      "face_unique": true,
+      "double_face": [
+        "vegetation"
+      ],
+      "facultatif": true,
+      "note": "scan du jardin en cours de traitement (n°80) : déclaré d'avance, ignoré tant que le GLB n'est pas livré ; mailles dont le nom contient « vegetation » en double face ; terrain LiDAR abaissé sous son emprise"
+    },
+    {
+      "id": "jardin_scan_5",
+      "glb": "modeles/jardin/jardin_scan_5.glb",
+      "famille": "jardin",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": 0.07,
+      "face_unique": true,
+      "double_face": [
+        "vegetation"
+      ],
+      "facultatif": true,
+      "note": "scan du jardin en cours de traitement (n°80) : déclaré d'avance, ignoré tant que le GLB n'est pas livré ; mailles dont le nom contient « vegetation » en double face ; terrain LiDAR abaissé sous son emprise"
+    },
+    {
+      "id": "jardin_scan_6",
+      "glb": "modeles/jardin/jardin_scan_6.glb",
+      "famille": "jardin",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": 0.07,
+      "face_unique": true,
+      "double_face": [
+        "vegetation"
+      ],
+      "facultatif": true,
+      "note": "scan du jardin en cours de traitement (n°80) : déclaré d'avance, ignoré tant que le GLB n'est pas livré ; mailles dont le nom contient « vegetation » en double face ; terrain LiDAR abaissé sous son emprise"
+    },
+    {
+      "id": "jardin_scan_6_facades",
+      "glb": "modeles/jardin/jardin_scan_6_facades.glb",
+      "famille": "facades",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": 0.07,
+      "face_unique": true,
+      "facultatif": true,
+      "note": "murs de la maison tirés du scan 6 (n°80), déclarés d'avance ; case « Façades scannées »"
+    },
+    {
+      "id": "jardin_scan_1_facades",
+      "glb": "modeles/jardin/jardin_scan_1_facades.glb",
+      "famille": "facades",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": 0.07,
+      "face_unique": true,
+      "note": "murs de la maison tirés du scan du jardin (modeleur 3, n°78) ; case « Façades scannées », décochée par défaut (on voit dans la maison depuis dehors), masquée aussi avec « Jardin (scans) »"
+    },
+    {
+      "id": "jardin_scan_2_facades",
+      "glb": "modeles/jardin/jardin_scan_2_facades.glb",
+      "famille": "facades",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": 0.07,
+      "face_unique": true,
+      "note": "murs de la maison tirés du scan du jardin (modeleur 3, n°78) ; case « Façades scannées », décochée par défaut (on voit dans la maison depuis dehors), masquée aussi avec « Jardin (scans) »"
+    },
+    {
+      "id": "terrain_terrasse_nord",
+      "glb": "modeles/exterieur_terrain/terrasse_nord.glb",
+      "famille": "jardin",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": 0.07,
+      "face_unique": true,
+      "note": "ensemble extérieur remodélisé « terrasse_nord » (n°84) : famille jardin, pour que le terrain LiDAR soit abaissé dessous"
+    },
+    {
+      "id": "terrain_perron_sud",
+      "glb": "modeles/exterieur_terrain/perron_sud.glb",
+      "famille": "jardin",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": 0.07,
+      "face_unique": true,
+      "note": "ensemble extérieur remodélisé « perron_sud » (n°84) : famille jardin, pour que le terrain LiDAR soit abaissé dessous ; déclaré d'avance (facultatif), apparaît à sa livraison",
+      "facultatif": true
+    },
+    {
+      "id": "terrain_rampe_allee",
+      "glb": "modeles/exterieur_terrain/rampe_allee.glb",
+      "famille": "jardin",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": 0.07,
+      "face_unique": true,
+      "note": "ensemble extérieur remodélisé « rampe_allee » (n°84) : famille jardin, pour que le terrain LiDAR soit abaissé dessous ; déclaré d'avance (facultatif), apparaît à sa livraison",
+      "facultatif": true
+    },
+    {
+      "id": "terrain_stationnement",
+      "glb": "modeles/exterieur_terrain/stationnement.glb",
+      "famille": "jardin",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": 0.07,
+      "face_unique": true,
+      "note": "ensemble extérieur remodélisé « stationnement » (n°84) : famille jardin, pour que le terrain LiDAR soit abaissé dessous ; déclaré d'avance (facultatif), apparaît à sa livraison",
+      "facultatif": true
+    },
+    {
+      "id": "terrain_murs_jardin",
+      "glb": "modeles/exterieur_terrain/murs_jardin.glb",
+      "famille": "jardin",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": 0.07,
+      "face_unique": true,
+      "note": "ensemble extérieur remodélisé « murs_jardin » (n°84) : famille jardin, pour que le terrain LiDAR soit abaissé dessous ; déclaré d'avance (facultatif), apparaît à sa livraison",
+      "facultatif": true
+    },
+    {
+      "id": "terrain_annexe_ouest",
+      "glb": "modeles/exterieur_terrain/annexe_ouest.glb",
+      "famille": "jardin",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": 0.07,
+      "face_unique": true,
+      "facultatif": true,
+      "note": "ensemble extérieur remodélisé « annexe_ouest » (n°85), déclaré d'avance (facultatif) ; famille jardin : terrain LiDAR abaissé dessous"
+    },
+    {
+      "id": "vegetation_sol",
+      "glb": "modeles/vegetation/sol_jardin.glb",
+      "famille": "jardin",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": 0.07,
+      "face_unique": true,
+      "note": "sol continu du jardin (modeleur 2, n°87) : 920 m², herbe rase et litière, raccordé aux surfaces dures ; affiché avec « Jardin : modèle propre »"
+    },
+    {
+      "id": "ceinture_tour",
+      "glb": "modeles/tour/ceinture.glb",
+      "piece": "piece_ronde",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": -1.195,
+      "note": "ceinture de chêne et mur plein en enduit blanc cassé au-dessus de l'ouverture de la tour sur l'entrée (modeleur, commande n°23), à la place du linteau scanné de poteau_et_linteau_tour (retiré des objets gardés)"
+    },
+    {
+      "id": "cumulus_balcon_ouest",
+      "glb": "modeles/cumulus/cumulus.glb",
+      "piece": "balcon_ouest",
+      "position": [
+        -4.32,
+        1.18
+      ],
+      "cap": 90,
+      "leve": 0,
+      "note": "cumulus mural (modeleur 2, commande n°15 ter) : ballon vertical trapu Ø 0,53 suspendu au mur ouest par deux pattes, dessous à 0,449 et haut à 1,215 au-dessus du sol du balcon, axe x −3,992 z 1,18 ; tubes, groupe de sécurité et évacuation jusqu'au sol. Le grand cylindre du scan (modeles/cumulus/cylindre_vertical.glb) n'est pas posé : décision de l'orchestrateur"
+    },
+    {
+      "id": "refend_balcon",
+      "glb": "modeles/refend_balcon/refend_balcon.glb",
+      "piece": "piece_de_vie",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": 0.07,
+      "note": "épaisseur du mur de refend entre balcon_ouest et balcon_est (modeleur 3, commande n°8) : chant du bout sud, arase sous le rampant et corps en retrait de 3 mm derrière les faces cuites du scan (x −0,482 / −0,334), moellons badigeonnés ; GLB dans le repère du monde, comme les boiseries"
+    },
+    {
+      "id": "plancher_etage_tour",
+      "glb": "modeles/tour/plancher_etage_tour.glb",
+      "piece": "piece_ronde",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": -1.195,
+      "note": "plancher plein de l'étage de la tour, en planches, posé sur les poutres basses (dessous à y 4,127, dessus à 4,155) ; modeleur, n°24 octies"
     }
   ],
   "lumieres": [
@@ -1175,7 +1797,11 @@
       ],
       "largeur": 0.404,
       "hauteur": 1.1,
-      "allege": 0.97
+      "allege": 0.97,
+      "ouverte_si": {
+        "doublage_tour": "sans"
+      },
+      "_": "Meurtrière condamnée par le doublage du salon de la tour (n°72) : sa lumière ne passe qu'avec « Sans doublage »."
     },
     {
       "id": "porte_fenetre_chambre_1",
@@ -1329,10 +1955,48 @@
       ],
       "cap": 0,
       "note": "retiré de la vue le 2026-12-07 (demande de l'utilisateur : « enlève-moi le piano ») ; calage d'origine conservé — tabouret rangé sous le clavier, centré : assise (51 cm) 10 cm sous le dessous du clavier (61 cm), glissée de 4 cm sous son avancée ; pied arrière à 2 cm du nez des pédales"
+    },
+    {
+      "id": "toit",
+      "glb": "modeles/toit/toit.glb",
+      "famille": "toit",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": 0,
+      "note": "EN RÉSERVE depuis le n°83 (remplacé par modeles/exterieur_maison/ : toit, toit_tour, cheminée, gouttières, sans l'anneau d'arase de la tour) — toit modélisé (outils/blender/toit.py, modeleur, commande n°20) d'après le LiDAR HD : corps à deux pans 31,4 %, faîtage à 4,79 m, tour conique au sommet à 7,80 m, tuiles canal, chevrons et voliges sous les débords, souche de cheminée ; maillage « arases_murs » = enduit entre le haut des murs extérieurs et le dessous du toit ; écart médian aux points LiDAR 2,7 cm ; case « Toit »"
+    },
+    {
+      "id": "exterieur_terrain_complet",
+      "glb": "modeles/exterieur/terrain.glb",
+      "famille": "exterieur",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": 0,
+      "note": "terrain, arbres et bâtiments voisins : relief LiDAR HD de l'IGN drapé de la BD ORTHO, découpé sous la maison (outils/lidar_exterieur.py, calage dans projets/maison/exterieur/calage.json)",
+      "_reserve": "Relief IGN complet avec voisins, remplacé par terrain_parcelles.glb le 21/12/2026."
+    },
+    {
+      "id": "arbres_lidar",
+      "glb": "modeles/exterieur/arbres.glb",
+      "famille": "arbres",
+      "position": [
+        0,
+        0
+      ],
+      "cap": 0,
+      "leve": 0,
+      "note": "arbres relevés par le LiDAR HD (végétation haute) : position, hauteur et largeur du houppier mesurées, houppier coloré par la photo aérienne ; case « Arbres »",
+      "_reserve": "Retiré le 21/12/2026 : hors des parcelles de l'utilisateur, et pas d'arbres modélisés pour le moment."
     }
   ],
   "options_sols": {
-    "_": "options de sol choisies dans la vue (sélecteur « Sol », window.sol(piece, option), choix gardé dans le navigateur). « pieces » : pièces concernées ; « Actuel » (sol du scan) est toujours proposé. Chaque option : image d'un carreau entier, format [longueur, largeur] en m, épaisseur, joint, rugosité en rendu éclairé, quantités par pièce calculées par forma-archi (pose droite centrée, sans réutilisation des chutes ; avec chute = +10 %). « origine » : coin de carreau commun à toutes les pièces (coordonnées du plan, x et Y = −z) : une seule trame continue à travers les passages, choisie par forma-archi pour limiter les petites coupes (10 coupes < 5 cm sur les 4 pièces, contre 25 en pose centrée pièce par pièce). Pour un nouveau carrelage : ajouter une entrée ici et le produit dans maison.json. « rattachees » : {pièce: pièce principale} : la pièce suit l'option de sa pièce principale et n'a pas d'entrée à elle dans le sélecteur (le dégagement fait partie de l'entrée, demande de l'utilisateur) ; ses quantités sont comptées avec l'entrée.",
+    "_": "options de sol choisies dans la vue (sélecteur « Sol », window.sol(piece, option), choix gardé dans le navigateur). « pieces » : pièces concernées ; « Actuel » (sol du scan) est toujours proposé. Chaque option : image d'un carreau entier, format [longueur, largeur] en m, épaisseur, joint, rugosité en rendu éclairé, quantités par pièce calculées par forma-archi (pose droite centrée, sans réutilisation des chutes ; avec chute = +10 %). « origine » : coin de carreau commun à toutes les pièces (coordonnées du plan, x et Y = −z) : une seule trame continue à travers les passages, choisie par forma-archi pour limiter les petites coupes (10 coupes < 5 cm sur les 4 pièces, contre 25 en pose centrée pièce par pièce). Pour un nouveau carrelage : ajouter une entrée ici et le produit dans maison.json. « rattachees » : {pièce: pièce principale} : la pièce suit l'option de sa pièce principale et n'a pas d'entrée à elle dans le sélecteur (le dégagement fait partie de l'entrée, demande de l'utilisateur) ; ses quantités sont comptées avec l'entrée. « origines » (20 décembre 2026, prioritaire sur « origine ») : coin de carreau par pièce, repris du calepinage de forma-archi (maison.json, origine centre + ajustement optimisé pour les chutes et pour garder au moins 29 cm de carreau le long du mur de la chambre 1 et du mur de l'entrée) ; la vue montre ainsi exactement le plan de pose commandé. Les joints ne se suivent plus d'une pièce à l'autre sous les arches. Quantités des deux Versailles (20 décembre 2026) : recalculées sur ce calepinage optimisé, chutes réutilisées dans la pièce, +10 % de casse (« carreaux_avec_chute »). Mise à jour du 20 décembre 2026 (demande de l'utilisateur : le motif de la salle de bain doit suivre celui de l'entrée) : entrée, dégagement et salle de bain partagent une seule trame (coin de carreau [0,4029 ; 0,4422]), choisie pour garder ≥ 32 cm le long du mur de la chambre 1 et du mur d'entrée ; la cuisine garde sa trame propre (la prolonger ajoutait 11 coupes < 5 cm).",
     "pieces": [
       "piece_de_vie",
       "piece_ouest",
@@ -1359,22 +2023,21 @@
         "rugosite": 0.8,
         "quantites": {
           "piece_de_vie": {
-            "surface_m2": 15.24,
-            "carreaux_entiers": 50,
-            "carreaux_coupes": 52,
-            "petites_coupes": 8,
-            "carreaux": 102,
-            "carreaux_avec_chute": 113,
-            "m2_avec_chute": 16.76,
+            "surface_m2": 15.23,
+            "carreaux_entiers": 48,
+            "carreaux_coupes": 50,
+            "petites_coupes": 9,
+            "carreaux": 81,
+            "carreaux_sans_reutilisation": 98,
+            "carreaux_avec_chute": 90,
+            "m2_avec_chute": 18.23,
             "detail": {
               "entree": {
                 "surface_m2": 14.52,
-                "carreaux": 93,
-                "petites_coupes": 8
+                "petites_coupes": 9
               },
               "degagement": {
                 "surface_m2": 0.72,
-                "carreaux": 9,
                 "petites_coupes": 0
               }
             }
@@ -1382,20 +2045,22 @@
           "piece_ouest": {
             "surface_m2": 12.54,
             "carreaux_entiers": 49,
-            "carreaux_coupes": 32,
+            "carreaux_coupes": 23,
             "petites_coupes": 0,
-            "carreaux": 81,
-            "carreaux_avec_chute": 90,
-            "m2_avec_chute": 13.79
+            "carreaux": 63,
+            "carreaux_sans_reutilisation": 72,
+            "carreaux_avec_chute": 70,
+            "m2_avec_chute": 14.18
           },
           "salle_de_bain": {
             "surface_m2": 5.49,
-            "carreaux_entiers": 16,
+            "carreaux_entiers": 20,
             "carreaux_coupes": 22,
-            "petites_coupes": 2,
-            "carreaux": 38,
-            "carreaux_avec_chute": 42,
-            "m2_avec_chute": 6.04
+            "petites_coupes": 0,
+            "carreaux": 31,
+            "carreaux_sans_reutilisation": 42,
+            "carreaux_avec_chute": 35,
+            "m2_avec_chute": 7.09
           }
         }
       },
@@ -1418,22 +2083,21 @@
         "rugosite": 0.55,
         "quantites": {
           "piece_de_vie": {
-            "surface_m2": 15.24,
-            "carreaux_entiers": 50,
-            "carreaux_coupes": 52,
-            "petites_coupes": 8,
-            "carreaux": 102,
-            "carreaux_avec_chute": 113,
-            "m2_avec_chute": 16.76,
+            "surface_m2": 15.23,
+            "carreaux_entiers": 48,
+            "carreaux_coupes": 50,
+            "petites_coupes": 9,
+            "carreaux": 81,
+            "carreaux_sans_reutilisation": 98,
+            "carreaux_avec_chute": 90,
+            "m2_avec_chute": 18.23,
             "detail": {
               "entree": {
                 "surface_m2": 14.52,
-                "carreaux": 93,
-                "petites_coupes": 8
+                "petites_coupes": 9
               },
               "degagement": {
                 "surface_m2": 0.72,
-                "carreaux": 9,
                 "petites_coupes": 0
               }
             }
@@ -1441,20 +2105,22 @@
           "piece_ouest": {
             "surface_m2": 12.54,
             "carreaux_entiers": 49,
-            "carreaux_coupes": 32,
+            "carreaux_coupes": 23,
             "petites_coupes": 0,
-            "carreaux": 81,
-            "carreaux_avec_chute": 90,
-            "m2_avec_chute": 13.79
+            "carreaux": 63,
+            "carreaux_sans_reutilisation": 72,
+            "carreaux_avec_chute": 70,
+            "m2_avec_chute": 14.18
           },
           "salle_de_bain": {
             "surface_m2": 5.49,
-            "carreaux_entiers": 16,
+            "carreaux_entiers": 20,
             "carreaux_coupes": 22,
-            "petites_coupes": 2,
-            "carreaux": 38,
-            "carreaux_avec_chute": 42,
-            "m2_avec_chute": 6.04
+            "petites_coupes": 0,
+            "carreaux": 31,
+            "carreaux_sans_reutilisation": 42,
+            "carreaux_avec_chute": 35,
+            "m2_avec_chute": 7.09
           }
         }
       },
@@ -1566,6 +2232,1799 @@
       "piece_ouest": "versailles_bois_marbre",
       "salle_de_bain": "versailles_bois"
     },
-    "_par_defaut": "choix de l'utilisateur (2026-12-16) : blanc (Peronda FS Forest Mix) dans l'entrée, le dégagement et la cuisine, marron (FS Forest Natural) dans la salle de bain"
-  }
+    "_par_defaut": "choix de l'utilisateur (2026-12-16) : blanc (Peronda FS Forest Mix) dans l'entrée, le dégagement et la cuisine, marron (FS Forest Natural) dans la salle de bain",
+    "origines": {
+      "piece_de_vie": [
+        0.4029,
+        0.4422
+      ],
+      "piece_ouest": [
+        -1.878,
+        -1.664
+      ],
+      "salle_de_bain": [
+        0.4029,
+        0.4422
+      ],
+      "degagement": [
+        0.4029,
+        0.4422
+      ]
+    }
+  },
+  "variations": {
+    "_": "Menu « Variations » de la vue (panneau à gauche) : des catégories, chacune avec ses options et une option par défaut ; le choix est gardé dans le navigateur (clé maison_variations), window.variation(catégorie, option) le change par script. Types : « sols » (le carrelage par pièce, options et quantités dans options_sols, choisi aussi par window.sol(pièce, option)) ; « murs_peints » : pour chaque pièce de « pieces », les réglages de murs_peints (ou « base » si la pièce n'en a pas) sont complétés par ceux de l'option (« murs_peints » : {pièce : réglages}, fusion profonde ; « par_mur » : un mur différent du reste). « pastille » : deux couleurs [haut, bas] pour l'aperçu du bouton. Pour une nouvelle catégorie (murs d'une autre pièce…), ajouter une entrée ici.",
+    "categories": [
+      {
+        "id": "carrelage",
+        "nom": "Carrelage",
+        "type": "sols"
+      },
+      {
+        "id": "teinte_entree",
+        "nom": "Teinte de l'entrée",
+        "type": "murs_peints",
+        "pieces": [
+          "piece_de_vie",
+          "degagement"
+        ],
+        "defaut": "tabac",
+        "_": "Teinte du soubassement mouluré de l'entrée et du dégagement (demande de l'utilisateur, 20 déc. 2026 : revoir des marrons et des verts) : une option par teinte des familles « Terres » et « Verts » de la palette « peintures », plus une couleur libre. Le reste (cadres étroits, cimaise 1,18–1,26 m, haut Joa's White, plinthes marron foncé 60/42/30, muret blanc) ne change pas. Défaut : Tabac (F&B Salon Drab 290), le choix figé le 16 déc.",
+        "options": [],
+        "palette": "peintures",
+        "familles": [
+          "Terres",
+          "Verts"
+        ],
+        "couleur_libre": true,
+        "modele": {
+          "piece_de_vie": {
+            "moulures": {
+              "couleur": "$c",
+              "couleur_cimaise": "$c"
+            }
+          },
+          "degagement": {
+            "moulures": {
+              "couleur": "$c",
+              "couleur_cimaise": "$c"
+            }
+          }
+        },
+        "modele_haut": [
+          224,
+          208,
+          166
+        ],
+        "modele_info": "Soubassement, cadres et cimaise de l'entrée et du dégagement ; haut, muret et plinthes inchangés."
+      },
+      {
+        "id": "teinte_cuisine",
+        "nom": "Teinte de la cuisine",
+        "type": "murs_peints",
+        "pieces": [
+          "piece_ouest"
+        ],
+        "defaut": "blanc_casse",
+        "_": "Teinte du soubassement mouluré du mur est de la cuisine (n°64) : « Blanc cassé » (tout blanc, plinthe blanche), puis une option par teinte de la palette « peintures », rangées par familles, et une couleur libre (sélecteur, gardée dans le navigateur).",
+        "options": [
+          {
+            "id": "blanc_casse",
+            "nom": "Blanc cassé",
+            "info": "L'actuel : murs blanc cassé 247/235/190, toutes les moulures et la plinthe en blanc.",
+            "pastille": [
+              [
+                247,
+                235,
+                190
+              ],
+              [
+                247,
+                235,
+                190
+              ]
+            ],
+            "murs_peints": {
+              "piece_ouest": {}
+            },
+            "famille": "Blancs & crèmes"
+          }
+        ],
+        "palette": "peintures",
+        "couleur_libre": true,
+        "modele": {
+          "piece_ouest": {
+            "moulures": {
+              "couleur": "$c",
+              "couleur_cimaise": "$c",
+              "couleur_haut": [
+                247,
+                235,
+                190
+              ],
+              "couleur_plinthe": [
+                60,
+                42,
+                30
+              ]
+            }
+          }
+        },
+        "modele_info": "Soubassement, cadres et cimaise du mur est (mitoyen de la salle de bain) ; plinthes marron foncé 60/42/30 (proche de F&B Tanner's Brown 255)."
+      },
+      {
+        "id": "escalier_tour",
+        "nom": "Escalier de la tour",
+        "type": "objets",
+        "defaut": "mur_meurtriere_decale",
+        "_": "Escalier vers l'étage de la tour (modeleur, n°24 octies) : le plancher de l'étage repose sur les poutres basses (objet plancher_etage_tour, permanent) ; chaque option pose son GLB (escalier, garde-corps, même plancher percé de sa trémie) et masque plancher_etage_tour. Les anciens GLB (options 1 à 3, au trait) restent dans modeles/escalier_tour/ mais ne sont plus au menu.",
+        "options": [
+          {
+            "id": "aucun",
+            "nom": "Aucun (actuel)",
+            "info": "La tour telle qu'aujourd'hui, sans escalier vers l'étage.",
+            "pastille": [
+              [
+                239,
+                227,
+                190
+              ],
+              [
+                239,
+                227,
+                190
+              ]
+            ]
+          },
+          {
+            "id": "meunier_entre_poutres",
+            "nom": "Meunier entre les poutres",
+            "info": "Échelle de meunier qui monte entre les deux poutres ; plancher de l'étage sur les poutres basses, percé de sa trémie entre les poutres.",
+            "pastille": [
+              [
+                60,
+                42,
+                30
+              ],
+              [
+                104,
+                66,
+                44
+              ]
+            ],
+            "objets": [
+              {
+                "id": "escalier_tour_meunier",
+                "glb": "modeles/escalier_tour/escalier_tour_meunier_entre_poutres.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  0,
+                  0
+                ],
+                "cap": 0,
+                "leve": -1.195
+              }
+            ],
+            "masquer": [
+              "plancher_etage_tour"
+            ]
+          },
+          {
+            "id": "l_entre_poutres",
+            "nom": "L entre les poutres",
+            "info": "Escalier en L qui monte entre les deux poutres ; plancher de l'étage sur les poutres basses, percé d'une trémie rectangulaire entre les poutres, avec garde-corps.",
+            "pastille": [
+              [
+                60,
+                42,
+                30
+              ],
+              [
+                104,
+                66,
+                44
+              ]
+            ],
+            "objets": [
+              {
+                "id": "escalier_tour_l",
+                "glb": "modeles/escalier_tour/escalier_tour_l_entre_poutres.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  0,
+                  0
+                ],
+                "cap": 0,
+                "leve": -1.195
+              }
+            ],
+            "masquer": [
+              "plancher_etage_tour"
+            ]
+          },
+          {
+            "id": "l_inverse",
+            "nom": "L inversé",
+            "info": "Escalier en L tourné dans l'autre sens ; plancher de l'étage sur les poutres basses, percé d'une trémie plaquée contre le mur sud, avec garde-corps.",
+            "pastille": [
+              [
+                60,
+                42,
+                30
+              ],
+              [
+                104,
+                66,
+                44
+              ]
+            ],
+            "objets": [
+              {
+                "id": "escalier_tour_l_inverse",
+                "glb": "modeles/escalier_tour/escalier_tour_l_inverse.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  0,
+                  0
+                ],
+                "cap": 0,
+                "leve": -1.195
+              }
+            ],
+            "masquer": [
+              "plancher_etage_tour"
+            ]
+          },
+          {
+            "id": "l_contre_poutre_ouest",
+            "nom": "L contre la poutre ouest",
+            "info": "Escalier en L le long de la poutre ouest ; plancher de l'étage sur les poutres basses, percé d'une trémie plaquée contre le mur sud, avec garde-corps.",
+            "pastille": [
+              [
+                60,
+                42,
+                30
+              ],
+              [
+                104,
+                66,
+                44
+              ]
+            ],
+            "objets": [
+              {
+                "id": "escalier_tour_l_contre_poutre_ouest",
+                "glb": "modeles/escalier_tour/escalier_tour_l_contre_poutre_ouest.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  0,
+                  0
+                ],
+                "cap": 0,
+                "leve": -1.195
+              }
+            ],
+            "masquer": [
+              "plancher_etage_tour"
+            ]
+          },
+          {
+            "id": "l_compact",
+            "nom": "L compact",
+            "info": "Escalier en L ramassé, emprise réduite ; plancher de l'étage sur les poutres basses, percé d'une trémie plaquée contre le mur sud, avec garde-corps.",
+            "pastille": [
+              [
+                60,
+                42,
+                30
+              ],
+              [
+                104,
+                66,
+                44
+              ]
+            ],
+            "objets": [
+              {
+                "id": "escalier_tour_l_compact",
+                "glb": "modeles/escalier_tour/escalier_tour_l_compact.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  0,
+                  0
+                ],
+                "cap": 0,
+                "leve": -1.195
+              }
+            ],
+            "masquer": [
+              "plancher_etage_tour"
+            ]
+          },
+          {
+            "id": "courbe_mur_40",
+            "nom": "Courbe le long du mur, 40°",
+            "info": "Escalier courbe qui part au ras du mur à 67°, longe le mur sud (0,89 m) puis tourne vers le nord (rayon 0,60) et finit droit entre les poutres. 15 marches de 19,7 cm, giron 23 cm (26,3 au mur / 19,7 côté intérieur), pente 40,6°, largeur 70 cm. Échappée minimale 2,14 m (verticale) / 1,63 m (perpendiculaire). Emprise 2,27 m², trémie 1,91 m², peu de place au centre (0,49 m).",
+            "pastille": [
+              [
+                60,
+                42,
+                30
+              ],
+              [
+                104,
+                66,
+                44
+              ]
+            ],
+            "objets": [
+              {
+                "id": "escalier_tour_courbe_mur_40",
+                "glb": "modeles/escalier_tour/escalier_tour_courbe_mur_40.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  0,
+                  0
+                ],
+                "cap": 0,
+                "leve": -1.195
+              }
+            ],
+            "masquer": [
+              "plancher_etage_tour"
+            ]
+          },
+          {
+            "id": "courbe_mur_50",
+            "nom": "Courbe le long du mur, 50°",
+            "info": "Escalier courbe qui part au ras du mur à 67°, longe le mur sud (0,97 m) puis tourne vers le nord (rayon 0,60) et finit droit entre les poutres. 14 marches de 21,1 cm, giron 18 cm (20,6 au mur / 15,4 côté intérieur), pente 49,6°, largeur 70 cm. Échappée minimale 2,30 m (verticale) / 1,49 m (perpendiculaire). Emprise 1,66 m², trémie 1,49 m², centre presque libre (1,44 m).",
+            "pastille": [
+              [
+                60,
+                42,
+                30
+              ],
+              [
+                104,
+                66,
+                44
+              ]
+            ],
+            "objets": [
+              {
+                "id": "escalier_tour_courbe_mur_50",
+                "glb": "modeles/escalier_tour/escalier_tour_courbe_mur_50.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  0,
+                  0
+                ],
+                "cap": 0,
+                "leve": -1.195
+              }
+            ],
+            "masquer": [
+              "plancher_etage_tour"
+            ]
+          },
+          {
+            "id": "mur_meurtriere",
+            "nom": "Le long du mur à la meurtrière (au trait)",
+            "info": "Escalier hélicoïdal le long du mur, recalé contre le doublage, de la fenêtre nord jusqu'à l'ouverture sur l'entrée. Coupe la meurtrière (condamnée par le doublage). 15 marches de 19,7 cm, pente 40,6°, largeur 70 cm. Échappée minimale 2,13 m. Emprise 2,51 m², trémie 2,33 m², centre libre 1,81 m. Barreaux côté entrée sous la ceinture.",
+            "pastille": [
+              [
+                60,
+                42,
+                30
+              ],
+              [
+                104,
+                66,
+                44
+              ]
+            ],
+            "objets": [
+              {
+                "id": "escalier_tour_mur_meurtriere",
+                "glb": "modeles/escalier_tour/escalier_tour_mur_meurtriere.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  0,
+                  0
+                ],
+                "cap": 0,
+                "leve": -1.195
+              }
+            ],
+            "masquer": [
+              "plancher_etage_tour"
+            ]
+          },
+          {
+            "id": "mur_meurtriere_decale",
+            "nom": "Le long du mur à la meurtrière, décalé de 75 cm",
+            "info": "Même escalier hélicoïdal recalé contre le doublage, décalé de 0,75 m le long du mur : passe sous l'appui de la meurtrière ; meilleure échappée sous la poutre est (1,92 m perpendiculaire). 15 marches de 19,7 cm, pente 40,6°, largeur 70 cm. Échappée minimale 2,14 m. Emprise 2,52 m², trémie 2,48 m², centre libre 1,76 m. Barreaux côté entrée sous la ceinture. Option par défaut.",
+            "pastille": [
+              [
+                60,
+                42,
+                30
+              ],
+              [
+                104,
+                66,
+                44
+              ]
+            ],
+            "objets": [
+              {
+                "id": "escalier_tour_mur_meurtriere_decale",
+                "glb": "modeles/escalier_tour/escalier_tour_mur_meurtriere_decale.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  0,
+                  0
+                ],
+                "cap": 0,
+                "leve": -1.195
+              }
+            ],
+            "masquer": [
+              "plancher_etage_tour"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "doublage_tour",
+        "nom": "Doublage du salon de la tour",
+        "type": "objets",
+        "defaut": "avec",
+        "_": "Doublage placo du salon de la tour (modeleur 3, n°9) : objet doublage_tour posé par l'option « avec » ; aucune surface du scan masquée (les murs piece_ronde_mur23 à mur38 montent jusqu'à l'étage, le doublage passe devant). La coque de la chambre de l'étage (chambre_tour, modeleur 3) est posée avec le doublage et retirée avec « Sans doublage » (n°73).",
+        "options": [
+          {
+            "id": "avec",
+            "nom": "Avec doublage (pans de placo de 120 cm)",
+            "info": "8 plaques BA13 120 × 300 ; 23,2 m² de parement plus 1,0 m² de tableaux ; épaisseur 11,3 à 21,1 cm ; 1,57 m² de sol perdu sur 25,1 m² (6 %). Pans du sud au nord : 1,023 | 1,20 | 1,20 | 1,023, puis 1,438 sous la fenêtre ouest, puis 0,726 | 1,20 | 0,726. Attention : 7 des 9 escaliers de la tour entrent de 18 à 23 cm dans le doublage contre le mur sud ; seuls les deux « le long du mur à la meurtrière » passent.",
+            "pastille": [
+              [
+                247,
+                235,
+                190
+              ],
+              [
+                247,
+                235,
+                190
+              ]
+            ],
+            "objets": [
+              {
+                "id": "doublage_tour",
+                "glb": "modeles/doublage_tour/doublage_tour.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  0,
+                  0
+                ],
+                "cap": 0,
+                "leve": -1.195,
+                "face_unique": true
+              },
+              {
+                "id": "chambre_tour",
+                "glb": "modeles/chambre_tour/chambre_tour.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  0,
+                  0
+                ],
+                "cap": 0,
+                "leve": -1.195,
+                "face_unique": true,
+                "etage": true
+              },
+              {
+                "id": "chambre_tour_plafond",
+                "glb": "modeles/chambre_tour/chambre_tour_plafond.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  0,
+                  0
+                ],
+                "cap": 0,
+                "leve": -1.195,
+                "face_unique": true,
+                "plafond": true,
+                "etage": true
+              }
+            ]
+          },
+          {
+            "id": "sans",
+            "nom": "Sans doublage (mur actuel)",
+            "info": "Le mur de pierre de la tour tel qu'aujourd'hui, sans doublage.",
+            "pastille": [
+              [
+                150,
+                140,
+                125
+              ],
+              [
+                190,
+                180,
+                160
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "salon_tour",
+        "nom": "Salon de la tour",
+        "type": "objets",
+        "defaut": "canape_3_et_fauteuil",
+        "_": "n°75 : implantations de l'expert déco (deco/tour/implantation_canapes.json), assises « nuage » du modeleur (modeles/canapes_nuage), meuble TV 180 (modeles/tour_salon) ; repère de la vue, leve depuis le sol de la tour (1,195), +0,014 sur le tapis. Le salon B est l'ancien « Nid de la tour » (n°73).",
+        "options": [
+          {
+            "id": "vide",
+            "nom": "Vide",
+            "info": "Le salon de la tour sans mobilier.",
+            "pastille": [
+              [
+                247,
+                235,
+                190
+              ],
+              [
+                247,
+                235,
+                190
+              ]
+            ]
+          },
+          {
+            "id": "canape_3_et_fauteuil",
+            "nom": "Canapé 3 places + fauteuil + meuble TV",
+            "info": "Implantation 1 de l'expert : canapé « nuage » 230 en bouclé camel face au meuble TV 180 adossé au mur sud, fauteuil « nuage » dos à la fenêtre ouest, table Palerme Ø 90 sur tapis Lohals Ø 230, suspension Narrkolv. 4 places ; télé 55 pouces vue à 2,9 m ; 1,07 m entre le canapé et la première marche.",
+            "pastille": [
+              [
+                184,
+                155,
+                131
+              ],
+              [
+                152,
+                90,
+                58
+              ]
+            ],
+            "objets": [
+              {
+                "id": "tour_s1_canape_3_places",
+                "glb": "modeles/canapes_nuage/canape_nuage_230.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  -6.223,
+                  -3.158
+                ],
+                "cap": 10.0,
+                "leve": 0.014
+              },
+              {
+                "id": "tour_s1_fauteuil",
+                "glb": "modeles/canapes_nuage/fauteuil_nuage_120.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  -7.292,
+                  -1.764
+                ],
+                "cap": 90,
+                "leve": 0.014
+              },
+              {
+                "id": "tour_s1_meuble_tv",
+                "glb": "modeles/tour_salon/meuble_tv_180.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  -5.305,
+                  -0.258
+                ],
+                "cap": -170.0,
+                "leve": 0.0,
+                "noeud_visible_si": {
+                  "televiseur": {
+                    "television_tour": "affichee"
+                  }
+                }
+              },
+              {
+                "id": "tour_s1_tapis_rond",
+                "glb": "modeles/tour_salon/tapis_lohals_rond.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  -5.977,
+                  -1.764
+                ],
+                "cap": 0,
+                "leve": 0.0
+              },
+              {
+                "id": "tour_s1_table_basse_ronde",
+                "glb": "modeles/tour_salon/table_palerme.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  -5.977,
+                  -1.764
+                ],
+                "cap": 0,
+                "leve": 0.014
+              },
+              {
+                "id": "tour_s1_suspension",
+                "glb": "modeles/tour_salon/suspension_narrkolv.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  -5.977,
+                  -1.764
+                ],
+                "cap": 0,
+                "leve": 2.1
+              }
+            ]
+          },
+          {
+            "id": "canape_2_et_fauteuil",
+            "nom": "Canapé 2 places + fauteuil + meuble TV",
+            "info": "Implantation 2 de l'expert : canapé « nuage » 190 face au meuble TV, fauteuil à l'ouest avec plus d'aisance, 80 cm libres derrière le canapé côté fenêtre nord. 3 places ; télé vue à 2,7 m.",
+            "pastille": [
+              [
+                184,
+                155,
+                131
+              ],
+              [
+                205,
+                180,
+                140
+              ]
+            ],
+            "objets": [
+              {
+                "id": "tour_s2_canape_2_places",
+                "glb": "modeles/canapes_nuage/canape_nuage_190.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  -5.991,
+                  -2.996
+                ],
+                "cap": 10.0,
+                "leve": 0.014
+              },
+              {
+                "id": "tour_s2_fauteuil",
+                "glb": "modeles/canapes_nuage/fauteuil_nuage_120.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  -7.105,
+                  -1.483
+                ],
+                "cap": 95,
+                "leve": 0.014
+              },
+              {
+                "id": "tour_s2_meuble_tv",
+                "glb": "modeles/tour_salon/meuble_tv_180.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  -5.305,
+                  -0.258
+                ],
+                "cap": -170.0,
+                "leve": 0.0,
+                "noeud_visible_si": {
+                  "televiseur": {
+                    "television_tour": "affichee"
+                  }
+                }
+              },
+              {
+                "id": "tour_s2_tapis_rond",
+                "glb": "modeles/tour_salon/tapis_lohals_rond.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  -5.745,
+                  -1.602
+                ],
+                "cap": 0,
+                "leve": 0.0
+              },
+              {
+                "id": "tour_s2_table_basse_ronde",
+                "glb": "modeles/tour_salon/table_palerme.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  -5.745,
+                  -1.602
+                ],
+                "cap": 0,
+                "leve": 0.014
+              },
+              {
+                "id": "tour_s2_suspension",
+                "glb": "modeles/tour_salon/suspension_narrkolv.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  -5.745,
+                  -1.602
+                ],
+                "cap": 0,
+                "leve": 2.1
+              }
+            ]
+          },
+          {
+            "id": "salon_b",
+            "nom": "Salon B Nid de la tour",
+            "info": "Banquette en arc le long du doublage, table basse ronde en chêne (Palerme), deux fauteuils Kilka, pouf Tolkning, commode Rådmansö, tapis Lohals Ø 230, suspension Narrkolv.",
+            "pastille": [
+              [
+                205,
+                180,
+                140
+              ],
+              [
+                120,
+                90,
+                60
+              ]
+            ],
+            "objets": [
+              {
+                "id": "tour_tapis_rond",
+                "glb": "modeles/tour_salon/tapis_lohals_rond.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  -6.105,
+                  -1.893
+                ],
+                "cap": 0,
+                "leve": 0.0
+              },
+              {
+                "id": "tour_banquette_arc",
+                "glb": "modeles/tour_salon/banquette_arc.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  -6.94,
+                  -1.26
+                ],
+                "cap": 0,
+                "leve": 0.0
+              },
+              {
+                "id": "tour_table_palerme",
+                "glb": "modeles/tour_salon/table_palerme.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  -6.105,
+                  -1.893
+                ],
+                "cap": 0,
+                "leve": 0.014
+              },
+              {
+                "id": "tour_fauteuil_kilka_1",
+                "glb": "modeles/tour_salon/fauteuil_kilka.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  -5.055,
+                  -1.623
+                ],
+                "cap": -85,
+                "leve": 0.014
+              },
+              {
+                "id": "tour_fauteuil_kilka_2",
+                "glb": "modeles/tour_salon/fauteuil_kilka.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  -5.805,
+                  -2.973
+                ],
+                "cap": -35,
+                "leve": 0.014
+              },
+              {
+                "id": "tour_pouf_tolkning",
+                "glb": "modeles/tour_salon/pouf_tolkning.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  -5.155,
+                  -2.373
+                ],
+                "cap": 0,
+                "leve": 0.014
+              },
+              {
+                "id": "tour_commode_radmanso",
+                "glb": "modeles/tour_salon/commode_radmanso.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  -6.77,
+                  -4.234
+                ],
+                "cap": 36.5,
+                "leve": 0.0
+              },
+              {
+                "id": "tour_suspension_narrkolv",
+                "glb": "modeles/tour_salon/suspension_narrkolv.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  -6.105,
+                  -1.893
+                ],
+                "cap": 0,
+                "leve": 2.1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "television_tour",
+        "nom": "Télévision du salon de la tour",
+        "type": "objets",
+        "defaut": "affichee",
+        "_": "n°75 : affiche ou masque le nœud « televiseur » du meuble TV 180 (option « noeud_visible_si » de l'objet).",
+        "options": [
+          {
+            "id": "affichee",
+            "nom": "Télé affichée",
+            "info": "Téléviseur 55 pouces posé sur le meuble TV.",
+            "pastille": [
+              [
+                30,
+                30,
+                30
+              ],
+              [
+                152,
+                90,
+                58
+              ]
+            ]
+          },
+          {
+            "id": "masquee",
+            "nom": "Télé masquée",
+            "info": "Meuble TV seul.",
+            "pastille": [
+              [
+                152,
+                90,
+                58
+              ],
+              [
+                152,
+                90,
+                58
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "chambre_tour_meubles",
+        "nom": "Chambre de la tour",
+        "type": "objets",
+        "defaut": "lit_et_dressing",
+        "_": "n°75 : implantations de l'expert déco (deco/tour/implantation_lit.json), lit bois 180 du modeleur (modeles/tour_chambre/lit_bois_180.glb), chevets Zulma ; chambre à l'étage (leve 2,96 = 4,155). Tous les meubles portent « etage » (masqués avec la case Balcon). La chambre B est l'ancienne « Tête de lit-cloison » (n°73). n°76 : option « Lit bois 180 + grand dressing » (par défaut), dressing du modeleur (modeles/tour_chambre/dressing_tour.glb, coordonnées du monde comme la coque).",
+        "options": [
+          {
+            "id": "vide",
+            "nom": "Vide",
+            "info": "La chambre de la tour sans mobilier.",
+            "pastille": [
+              [
+                247,
+                235,
+                190
+              ],
+              [
+                247,
+                235,
+                190
+              ]
+            ]
+          },
+          {
+            "id": "lit_et_dressing",
+            "nom": "Lit bois 180 + grand dressing",
+            "info": "Implantation de l'expert (deco/tour/implantation_dressing.json) : lit bois 180 tête contre le mur sud, glissé de 40 cm vers l'ouest, deux chevets Zulma ; grand dressing pour deux le long du mur nord devenu aveugle (pans 7 à 10, 60 cm de profondeur, jusqu'au plafond), portes en ligne brisée, glace. Fenêtre ouest laissée libre.",
+            "pastille": [
+              [
+                103,
+                106,
+                73
+              ],
+              [
+                125,
+                80,
+                55
+              ]
+            ],
+            "objets": [
+              {
+                "id": "tour_cD_lit_bois_180",
+                "glb": "modeles/tour_chambre/lit_bois_180.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  -5.963,
+                  -1.771
+                ],
+                "cap": 180.0,
+                "leve": 2.96,
+                "etage": true
+              },
+              {
+                "id": "tour_cD_chevet_1",
+                "glb": "modeles/tour_chambre/chevet_zulma.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  -7.168,
+                  -0.938
+                ],
+                "cap": 180.0,
+                "leve": 2.96,
+                "etage": true
+              },
+              {
+                "id": "tour_cD_chevet_2",
+                "glb": "modeles/tour_chambre/chevet_zulma.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  -4.758,
+                  -0.938
+                ],
+                "cap": 180.0,
+                "leve": 2.96,
+                "etage": true
+              },
+              {
+                "id": "tour_cD_dressing",
+                "glb": "modeles/tour_chambre/dressing_tour.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  0,
+                  0
+                ],
+                "cap": 0,
+                "leve": -1.195,
+                "face_unique": true,
+                "etage": true,
+                "reflet": "glace_dressing",
+                "noeud_visible_si": {
+                  "portes": {
+                    "portes_dressing_tour": "fermees"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "id": "lit_tete_nord",
+            "nom": "Lit bois 180, tête au nord",
+            "info": "Option A de l'expert : tête de lit contre le mur nord devenu aveugle, lit dans l'axe de l'arrivée, deux chevets Zulma ; 1,03 m entre le lit et la trémie, fenêtre ouest dégagée.",
+            "pastille": [
+              [
+                125,
+                80,
+                55
+              ],
+              [
+                240,
+                236,
+                226
+              ]
+            ],
+            "objets": [
+              {
+                "id": "tour_cA_lit_bois_180",
+                "glb": "modeles/tour_chambre/lit_bois_180.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  -5.675,
+                  -3.211
+                ],
+                "cap": 0.0,
+                "leve": 2.96,
+                "etage": true
+              },
+              {
+                "id": "tour_cA_chevet_1",
+                "glb": "modeles/tour_chambre/chevet_zulma.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  -4.47,
+                  -4.043
+                ],
+                "cap": 0.0,
+                "leve": 2.96,
+                "etage": true
+              },
+              {
+                "id": "tour_cA_chevet_2",
+                "glb": "modeles/tour_chambre/chevet_zulma.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  -6.88,
+                  -4.043
+                ],
+                "cap": 0.0,
+                "leve": 2.96,
+                "etage": true
+              }
+            ]
+          },
+          {
+            "id": "lit_tete_sud",
+            "nom": "Lit bois 180, tête au sud",
+            "info": "Option B de l'expert : tête de lit contre le mur sud, lit glissé de 40 cm vers l'ouest, deux chevets Zulma ; 1,31 m entre le lit et la trémie, le lit tourne le dos à l'arrivée.",
+            "pastille": [
+              [
+                125,
+                80,
+                55
+              ],
+              [
+                205,
+                180,
+                140
+              ]
+            ],
+            "objets": [
+              {
+                "id": "tour_cB_lit_bois_180",
+                "glb": "modeles/tour_chambre/lit_bois_180.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  -5.963,
+                  -1.771
+                ],
+                "cap": 180.0,
+                "leve": 2.96,
+                "etage": true
+              },
+              {
+                "id": "tour_cB_chevet_1",
+                "glb": "modeles/tour_chambre/chevet_zulma.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  -7.168,
+                  -0.938
+                ],
+                "cap": 180.0,
+                "leve": 2.96,
+                "etage": true
+              },
+              {
+                "id": "tour_cB_chevet_2",
+                "glb": "modeles/tour_chambre/chevet_zulma.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  -4.758,
+                  -0.938
+                ],
+                "cap": 180.0,
+                "leve": 2.96,
+                "etage": true
+              }
+            ]
+          },
+          {
+            "id": "chambre_b",
+            "nom": "Chambre B tête de lit-cloison",
+            "info": "Cloison vert olive avec liseuses et penderie ouverte derrière, lit Rådmansö 160, deux chevets Zulma, commode Kullen, bureau-coiffeuse, fauteuil Oskarshamn, tapis Lohals 200 × 300, plafonnier Jaxal.",
+            "pastille": [
+              [
+                103,
+                106,
+                73
+              ],
+              [
+                240,
+                236,
+                226
+              ]
+            ],
+            "objets": [
+              {
+                "id": "tour_cloison_tete_lit",
+                "glb": "modeles/chambre_tour/cloison_tete_lit.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  -6.005,
+                  -1.553
+                ],
+                "cap": 180,
+                "leve": 2.96,
+                "etage": true
+              },
+              {
+                "id": "tour_penderie_ouverte",
+                "glb": "modeles/chambre_tour/penderie_ouverte.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  -6.005,
+                  -1.193
+                ],
+                "cap": 0,
+                "leve": 2.96,
+                "etage": true
+              },
+              {
+                "id": "tour_tapis_chambre",
+                "glb": "modeles/tour_chambre/tapis_lohals_200x300.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  -6.005,
+                  -2.723
+                ],
+                "cap": 90,
+                "leve": 2.96,
+                "etage": true
+              },
+              {
+                "id": "tour_lit_radmanso",
+                "glb": "modeles/tour_chambre/lit_radmanso.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  -6.005,
+                  -2.733
+                ],
+                "cap": 180,
+                "leve": 2.974,
+                "etage": true
+              },
+              {
+                "id": "tour_chevet_ouest",
+                "glb": "modeles/tour_chambre/chevet_zulma.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  -7.105,
+                  -1.873
+                ],
+                "cap": 180,
+                "leve": 2.974,
+                "etage": true
+              },
+              {
+                "id": "tour_chevet_est",
+                "glb": "modeles/tour_chambre/chevet_zulma.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  -4.905,
+                  -1.873
+                ],
+                "cap": 180,
+                "leve": 2.974,
+                "etage": true
+              },
+              {
+                "id": "tour_commode_kullen",
+                "glb": "modeles/tour_chambre/commode_kullen.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  -5.928,
+                  0.094
+                ],
+                "cap": 167.6,
+                "leve": 2.96,
+                "etage": true
+              },
+              {
+                "id": "tour_bureau_coiffeuse",
+                "glb": "modeles/tour_chambre/bureau_coiffeuse.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  -7.087,
+                  -4.15
+                ],
+                "cap": 41.7,
+                "leve": 2.96,
+                "etage": true
+              },
+              {
+                "id": "tour_fauteuil_oskarshamn",
+                "glb": "modeles/tour_chambre/fauteuil_oskarshamn.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  -4.846,
+                  -0.208
+                ],
+                "cap": -163.1,
+                "leve": 2.96,
+                "etage": true
+              },
+              {
+                "id": "tour_plafonnier_jaxal",
+                "glb": "modeles/tour_chambre/plafonnier_jaxal.glb",
+                "piece": "piece_ronde",
+                "position": [
+                  -6.005,
+                  -2.733
+                ],
+                "cap": 0,
+                "leve": 5.16,
+                "etage": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "portes_dressing_tour",
+        "nom": "Portes du dressing de la tour",
+        "type": "objets",
+        "defaut": "fermees",
+        "_": "n°76 : affiche ou masque le nœud « portes » du dressing (option « noeud_visible_si » de l'objet).",
+        "options": [
+          {
+            "id": "fermees",
+            "nom": "Portes fermées",
+            "info": "Le dressing avec ses portes.",
+            "pastille": [
+              [
+                103,
+                106,
+                73
+              ],
+              [
+                103,
+                106,
+                73
+              ]
+            ]
+          },
+          {
+            "id": "ouvertes",
+            "nom": "Portes ouvertes (masquées)",
+            "info": "Portes masquées : on voit l'intérieur du dressing (penderies, étagères, tiroirs).",
+            "pastille": [
+              [
+                240,
+                236,
+                226
+              ],
+              [
+                103,
+                106,
+                73
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "jardin_affichage",
+        "nom": "Jardin",
+        "type": "objets",
+        "defaut": "modele_propre",
+        "_": "n°87 : sol continu + végétation + surfaces dures (modèle propre), ou scans bruts du jardin + surfaces dures ; l'abaissement du LiDAR suit ce qui est affiché",
+        "options": [
+          {
+            "id": "modele_propre",
+            "nom": "Modèle propre",
+            "info": "Sol continu du jardin, végétation et surfaces dures remodélisées (terrasse, marches, perron, rampe, stationnement, murs, annexe), sans les scans bruts.",
+            "pastille": [
+              [
+                110,
+                140,
+                70
+              ],
+              [
+                200,
+                190,
+                170
+              ]
+            ],
+            "masquer": [
+              "jardin_scan_1",
+              "jardin_scan_2",
+              "jardin_scan_3",
+              "jardin_scan_4",
+              "jardin_scan_5",
+              "jardin_scan_6"
+            ]
+          },
+          {
+            "id": "scans_bruts",
+            "nom": "Scans bruts",
+            "info": "Les six scans du jardin tels que relevés, avec les surfaces dures remodélisées ; sans le sol continu ni la végétation.",
+            "pastille": [
+              [
+                150,
+                140,
+                120
+              ],
+              [
+                90,
+                110,
+                70
+              ]
+            ],
+            "masquer": [
+              "vegetation_sol",
+              "vegetation_plantes"
+            ]
+          }
+        ]
+      }
+    ],
+    "_n74": "n°74 : « face_unique » garde FrontSide (GLB à faces intérieures seules : on voit dedans depuis dehors) ; « plafond » suit la case Plafonds, « etage » la case Balcon (coque, plafond et meubles de la chambre de la tour)"
+  },
+  "palettes": {
+    "_": "Palettes de peintures communes : référencées par une catégorie de variations (« palette »), qui en tire une option par teinte à partir de son « modele » ($c = la teinte). RVB indicatifs, références de nuancier proches : à confirmer sur nuancier.",
+    "peintures": {
+      "familles": [
+        {
+          "nom": "Blancs & crèmes",
+          "teintes": [
+            {
+              "id": "lime_white",
+              "nom": "Lime White",
+              "rgb": [
+                227,
+                220,
+                199
+              ],
+              "ref": "F&B Lime White 1"
+            },
+            {
+              "id": "pointing",
+              "nom": "Blanc chaud",
+              "rgb": [
+                243,
+                239,
+                227
+              ],
+              "ref": "F&B Pointing 2003"
+            },
+            {
+              "id": "string",
+              "nom": "Crème lin",
+              "rgb": [
+                214,
+                201,
+                170
+              ],
+              "ref": "F&B String 8"
+            }
+          ]
+        },
+        {
+          "nom": "Neutres",
+          "teintes": [
+            {
+              "id": "greige",
+              "nom": "Greige",
+              "rgb": [
+                163,
+                153,
+                140
+              ],
+              "ref": "proche de F&B Elephant's Breath 229"
+            },
+            {
+              "id": "taupe",
+              "nom": "Taupe",
+              "rgb": [
+                125,
+                117,
+                107
+              ],
+              "ref": "proche de F&B Mole's Breath 276"
+            },
+            {
+              "id": "lin",
+              "nom": "Lin",
+              "rgb": [
+                190,
+                182,
+                163
+              ],
+              "ref": "proche de F&B Hardwick White 5"
+            }
+          ]
+        },
+        {
+          "nom": "Terres",
+          "teintes": [
+            {
+              "id": "tabac",
+              "nom": "Tabac",
+              "rgb": [
+                112,
+                101,
+                86
+              ],
+              "ref": "F&B Salon Drab 290 (comme l'entrée)"
+            },
+            {
+              "id": "tabac_clair",
+              "nom": "Tabac clair",
+              "rgb": [
+                146,
+                132,
+                113
+              ],
+              "ref": "proche de F&B Charleston Gray 243"
+            },
+            {
+              "id": "argile",
+              "nom": "Argile",
+              "rgb": [
+                193,
+                178,
+                162
+              ],
+              "ref": "F&B Jitney 293"
+            },
+            {
+              "id": "terracotta",
+              "nom": "Terracotta",
+              "rgb": [
+                191,
+                123,
+                105
+              ],
+              "ref": "proche de F&B Red Earth 64"
+            },
+            {
+              "id": "ocre",
+              "nom": "Ocre",
+              "rgb": [
+                184,
+                128,
+                72
+              ],
+              "ref": "ocre rouge, à choisir sur nuancier (Ressource, Little Greene)"
+            },
+            {
+              "id": "caramel",
+              "nom": "Caramel",
+              "rgb": [
+                158,
+                110,
+                72
+              ],
+              "ref": "à choisir sur nuancier (Little Greene, Ressource)"
+            },
+            {
+              "id": "noisette",
+              "nom": "Noisette",
+              "rgb": [
+                140,
+                112,
+                84
+              ],
+              "ref": "à choisir sur nuancier (Farrow & Ball, Little Greene, Ressource)"
+            },
+            {
+              "id": "bronze",
+              "nom": "Bronze",
+              "rgb": [
+                124,
+                104,
+                70
+              ],
+              "ref": "à choisir sur nuancier (Farrow & Ball, Little Greene, Ressource)"
+            },
+            {
+              "id": "brun_moka",
+              "nom": "Brun moka",
+              "rgb": [
+                98,
+                80,
+                66
+              ],
+              "ref": "à choisir sur nuancier (Farrow & Ball, Little Greene, Ressource)"
+            },
+            {
+              "id": "brun_chocolat",
+              "nom": "Brun chocolat",
+              "rgb": [
+                74,
+                56,
+                46
+              ],
+              "ref": "à choisir sur nuancier (Farrow & Ball, Little Greene, Ressource)"
+            }
+          ]
+        },
+        {
+          "nom": "Verts",
+          "teintes": [
+            {
+              "id": "sauge",
+              "nom": "Sauge",
+              "rgb": [
+                117,
+                134,
+                108
+              ],
+              "ref": "F&B Calke Green 34"
+            },
+            {
+              "id": "vert_olive",
+              "nom": "Vert olive",
+              "rgb": [
+                108,
+                104,
+                58
+              ],
+              "ref": "celui de la chambre 2, proche de F&B Bancha 298"
+            },
+            {
+              "id": "vert_de_gris",
+              "nom": "Vert-de-gris",
+              "rgb": [
+                152,
+                160,
+                148
+              ],
+              "ref": "proche de F&B Pigeon 25"
+            },
+            {
+              "id": "vert_bouteille",
+              "nom": "Vert bouteille",
+              "rgb": [
+                42,
+                66,
+                52
+              ],
+              "ref": "proche de F&B Studio Green 93"
+            },
+            {
+              "id": "lichen",
+              "nom": "Lichen",
+              "rgb": [
+                156,
+                159,
+                137
+              ],
+              "ref": "F&B Lichen 19"
+            },
+            {
+              "id": "vert_kaki",
+              "nom": "Vert kaki",
+              "rgb": [
+                118,
+                114,
+                82
+              ],
+              "ref": "à choisir sur nuancier (Farrow & Ball, Little Greene, Ressource)"
+            },
+            {
+              "id": "vert_mousse",
+              "nom": "Vert mousse",
+              "rgb": [
+                96,
+                104,
+                70
+              ],
+              "ref": "à choisir sur nuancier (Farrow & Ball, Little Greene, Ressource)"
+            },
+            {
+              "id": "vert_sapin",
+              "nom": "Vert sapin",
+              "rgb": [
+                58,
+                78,
+                64
+              ],
+              "ref": "à choisir sur nuancier (Farrow & Ball, Little Greene, Ressource)"
+            }
+          ]
+        },
+        {
+          "nom": "Bleus",
+          "teintes": [
+            {
+              "id": "bleu_gris",
+              "nom": "Bleu-gris doux",
+              "rgb": [
+                132,
+                147,
+                150
+              ],
+              "ref": "proche de F&B Oval Room Blue 85"
+            },
+            {
+              "id": "bleu_canard",
+              "nom": "Bleu canard",
+              "rgb": [
+                22,
+                92,
+                100
+              ],
+              "ref": "proche de F&B Vardo 288"
+            },
+            {
+              "id": "bleu_ardoise",
+              "nom": "Bleu ardoise",
+              "rgb": [
+                82,
+                94,
+                98
+              ],
+              "ref": "proche de F&B Inchyra Blue 289"
+            },
+            {
+              "id": "bleu_petrole",
+              "nom": "Bleu pétrole",
+              "rgb": [
+                38,
+                58,
+                72
+              ],
+              "ref": "proche de F&B Hague Blue 30"
+            }
+          ]
+        },
+        {
+          "nom": "Roses & rouges",
+          "teintes": [
+            {
+              "id": "vieux_rose",
+              "nom": "Vieux rose",
+              "rgb": [
+                178,
+                128,
+                120
+              ],
+              "ref": "proche de F&B Sulking Room Pink 295"
+            },
+            {
+              "id": "rose_poudre",
+              "nom": "Rose poudré",
+              "rgb": [
+                222,
+                192,
+                178
+              ],
+              "ref": "proche de F&B Setting Plaster 231"
+            },
+            {
+              "id": "sang_de_boeuf",
+              "nom": "Sang-de-bœuf",
+              "rgb": [
+                139,
+                77,
+                79
+              ],
+              "ref": "F&B Eating Room Red 43"
+            },
+            {
+              "id": "bordeaux",
+              "nom": "Bordeaux",
+              "rgb": [
+                96,
+                42,
+                50
+              ],
+              "ref": "proche de F&B Brinjal 222"
+            }
+          ]
+        },
+        {
+          "nom": "Jaunes",
+          "teintes": [
+            {
+              "id": "jaune_paille",
+              "nom": "Jaune paille",
+              "rgb": [
+                230,
+                208,
+                150
+              ],
+              "ref": "proche de F&B Sudbury Yellow 51"
+            },
+            {
+              "id": "moutarde",
+              "nom": "Moutarde",
+              "rgb": [
+                196,
+                154,
+                58
+              ],
+              "ref": "proche de F&B India Yellow 66"
+            }
+          ]
+        },
+        {
+          "nom": "Foncés",
+          "teintes": [
+            {
+              "id": "anthracite",
+              "nom": "Anthracite",
+              "rgb": [
+                62,
+                64,
+                66
+              ],
+              "ref": "proche de F&B Down Pipe 26"
+            },
+            {
+              "id": "chocolat",
+              "nom": "Brun chocolat",
+              "rgb": [
+                74,
+                52,
+                42
+              ],
+              "ref": "proche de F&B Mahogany 36"
+            },
+            {
+              "id": "noir_bleute",
+              "nom": "Noir bleuté",
+              "rgb": [
+                38,
+                42,
+                52
+              ],
+              "ref": "proche de F&B Railings 31"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "objets_masques": [
+    "dome_balcon",
+    "chauffe_eau_balcon"
+  ],
+  "_objets_masques": "objets du scan retirés de la vue (n°65, demande de l'utilisateur : « clean » l'étage) sans vider les balcons, pour que la cuisson de leurs murs garde l'image du scan (cloisons de bois comprises)",
+  "miroirs_retires": [
+    {
+      "id": "miroirs_chambre_1",
+      "mur": "chambre_1_mur2",
+      "largeur": 0.41,
+      "hauteur": 1.4,
+      "bas": 0.4,
+      "cadre": 0.0015,
+      "nombre": 9,
+      "ecart": 0.0,
+      "reference": "Amazon B0FB2LFB3T, lot de 3 miroirs 140 × 41 cm : 3 lots",
+      "continu": true
+    }
+  ],
+  "_miroirs_retires": "miroirs de la salle de sport retirés « pour le moment » (demande de l'utilisateur, 20 déc. 2026) : la clé est renommée, la vue ne les pose plus ; renommer en « miroirs » pour les remettre",
+  "surfaces_masquees": [
+    "piece_ronde_plafond"
+  ],
+  "_surfaces_masquees": "surfaces de la vue cachées en permanence : piece_ronde_plafond (ancien plafond de la tour à 4,706, qui n'existe pas en vrai), remplacé par plancher_etage_tour posé sur les poutres basses (n°24 octies)",
+  "raccords_terrain": [
+    {
+      "zone": [
+        8.0,
+        14.5,
+        5.5,
+        17.5
+      ],
+      "largeur": 3.5,
+      "_": "n°81 : bord est du scan 3 (bas du jardin) ; le LiDAR y remonte de 0,2 à 1 m (talus ou haie pris pour le sol) : raccord en pente douce depuis le bord du scan sur 3,5 m, jamais plus haut que le bord"
+    }
+  ],
+  "vegetation": [
+    "modeles/vegetation/vegetation.json",
+    "modeles/vegetation/vegetation_pelouse.json",
+    "modeles/vegetation/vegetation_arbustes.json",
+    "modeles/vegetation/vegetation_lierre.json"
+  ],
+  "_vegetation": "n°87 : fichiers de végétation chargés par realiste.js (InstancedMesh par maillage), chacun facultatif ; ajouter ici tout nouveau vegetation_*.json (le navigateur ne peut pas lister le dossier)",
+  "vegetation_distance_facteur": 2,
+  "_vegetation_distance_facteur": "n°92 : distance_max des plantes × 2 (pelouse 60 à 90 m, fondu à partir de 70 %) : à × 1, l'herbe du fond du jardin s'effaçait en vol (photos n92_*), sans gain mesurable aux 4 vues de contrôle (aucune tuile coupée à moins de 45 m)"
 }
