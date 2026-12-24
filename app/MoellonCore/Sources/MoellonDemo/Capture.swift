@@ -116,6 +116,30 @@ public struct LCG {
 
 /// Parcours de caméra réalistes.
 public enum DemoPaths {
+    /// Visite continue : du portail à la terrasse, tour de la maison, puis les pièces.
+    public static func walk(_ n: Int = 96) -> [M4] {
+        let w: [(V3, V3)] = [
+            (V3(0.2, 1.9, 14.2), V3(0, 1.8, 0)), (V3(0.4, 1.75, 10.5), V3(0, 1.7, 0)), (V3(-1.5, 1.7, 8.6), V3(-2.4, 1.4, 3)), (V3(-5.6, 1.7, 8.0), V3(-3.0, 1.5, 3)),
+            (V3(-7.9, 1.7, 4.4), V3(-4, 1.7, 0.5)), (V3(-7.9, 1.7, 0.6), V3(-4, 1.7, -0.6)), (V3(-6.4, 1.7, -2.6), V3(-4, 1.7, -3.6)), (V3(-5.6, 1.7, -5.4), V3(-3, 1.8, -2.6)), (V3(-2.0, 1.7, -7.8), V3(-1, 1.8, -3)),
+            (V3(3.0, 1.7, -7.8), V3(2, 1.8, -3)), (V3(7.2, 1.7, -5.6), V3(3, 1.8, -2)), (V3(6.9, 1.7, -1.8), V3(3, 1.7, 0.2)), (V3(6.5, 1.7, 1.4), V3(3, 1.7, 1.6)), (V3(7.2, 1.7, 5.4), V3(3, 1.6, 2)),
+            (V3(4.4, 1.7, 8.2), V3(2, 1.6, 3)), (V3(1.2, 1.65, 7.0), V3(0, 1.4, 2)), (V3(0, 1.6, 4.8), V3(-0.4, 1.3, 1)), (V3(-0.3, 1.55, 2.9), V3(-3.4, 1.1, -0.5)),
+            (V3(-1.0, 1.55, 1.9), V3(-4.2, 0.8, -1.8)), (V3(-1.5, 1.55, 0.4), V3(-4.0, 0.8, -3.2)), (V3(-1.4, 1.55, -1.4), V3(-3.6, 0.9, 0.8)), (V3(-2.2, 1.55, -1.2), V3(-1.8, 0.8, 2.6)),
+            (V3(-1.6, 1.55, 0.6), V3(1.6, 1.0, 2.0)), (V3(-0.3, 1.55, 1.7), V3(3.0, 1.0, 2.0)), (V3(1.7, 1.55, 1.9), V3(4.2, 0.9, 2.6)), (V3(1.8, 1.55, 1.3), V3(3.2, 0.9, -1.8)),
+            (V3(1.7, 1.55, 0.0), V3(3.6, 0.7, -2.6)), (V3(2.2, 1.55, -0.8), V3(4.4, 0.8, -2.0))]
+        let p = CameraPath(poses: w.map { .lookAt(eye: $0.0, target: $0.1) })
+        // Parcours à pas réguliers.
+        let fine = (0...2000).map { p.pose(at: Float($0) / 2000) }
+        var s = [Float(0)]
+        for i in 1..<fine.count { s.append(s[i - 1] + length(fine[i].t - fine[i - 1].t) + 0.8 * KeyframeSelector.angle(fine[i], fine[i - 1])) }
+        var out = [M4](), j = 0
+        for k in 0..<n {
+            let t = s.last! * Float(k) / Float(n - 1)
+            while j < s.count - 1 && s[j] < t { j += 1 }
+            let q = fine[j]
+            out.append(.lookAt(eye: q.t, target: q.t - q.z))
+        }
+        return out
+    }
     /// Tour de chaque pièce, regard au sol, à l'horizontale puis au plafond, comme on le ferait en vrai.
     public static func interior(_ per: Int = 10) -> [M4] {
         var out = [M4]()

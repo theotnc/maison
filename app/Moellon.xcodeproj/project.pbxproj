@@ -1,0 +1,265 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = { };
+	objectVersion = 77;
+	objects = {
+
+		4D4F454C0000000000000003 /* MoellonCore in Frameworks */ = { isa = PBXBuildFile; productRef = 4D4F454C000000000000000C; };
+		4D4F454C0000000000000007 /* MoellonCore in Frameworks */ = { isa = PBXBuildFile; productRef = 4D4F454C000000000000000D; };
+		4D4F454C000000000000000E = { isa = PBXContainerItemProxy; containerPortal = 4D4F454C000000000000000F; proxyType = 1; remoteGlobalIDString = 4D4F454C0000000000000010; remoteInfo = Moellon; };
+		4D4F454C0000000000000011 = { isa = PBXTargetDependency; target = 4D4F454C0000000000000010; targetProxy = 4D4F454C000000000000000E; };
+		4D4F454C0000000000000012 = { isa = PBXContainerItemProxy; containerPortal = 4D4F454C000000000000000F; proxyType = 1; remoteGlobalIDString = 4D4F454C0000000000000010; remoteInfo = Moellon; };
+		4D4F454C0000000000000013 = { isa = PBXTargetDependency; target = 4D4F454C0000000000000010; targetProxy = 4D4F454C0000000000000012; };
+		4D4F454C0000000000000014 /* Moellon.app */ = { isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Moellon.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4D4F454C0000000000000015 = { isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MoellonTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		4D4F454C0000000000000016 = { isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MoellonUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		4D4F454C0000000000000017 /* Info.plist */ = { isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = Info.plist; path = Config/Info.plist; sourceTree = "<group>"; };
+		4D4F454C0000000000000018 /* Moellon */ = { isa = PBXFileSystemSynchronizedRootGroup; explicitFolders = ( Ressources/Exemple.moellon, ); path = Moellon; sourceTree = "<group>"; };
+		4D4F454C0000000000000019 /* MoellonTests */ = { isa = PBXFileSystemSynchronizedRootGroup; path = MoellonTests; sourceTree = "<group>"; };
+		4D4F454C000000000000001A /* MoellonUITests */ = { isa = PBXFileSystemSynchronizedRootGroup; path = MoellonUITests; sourceTree = "<group>"; };
+		4D4F454C000000000000001B /* Products */ = { isa = PBXGroup; children = ( 4D4F454C0000000000000014, 4D4F454C0000000000000015, 4D4F454C0000000000000016, ); name = Products; sourceTree = "<group>"; };
+		4D4F454C000000000000001C = { isa = PBXGroup; children = ( 4D4F454C0000000000000018, 4D4F454C0000000000000019, 4D4F454C000000000000001A, 4D4F454C0000000000000017, 4D4F454C000000000000001B, ); sourceTree = "<group>"; };
+		4D4F454C0000000000000001 = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = ( ); runOnlyForDeploymentPostprocessing = 0; };
+		4D4F454C0000000000000002 = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = ( 4D4F454C0000000000000003, ); runOnlyForDeploymentPostprocessing = 0; };
+		4D4F454C0000000000000004 = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = ( ); runOnlyForDeploymentPostprocessing = 0; };
+		4D4F454C0000000000000005 = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = ( ); runOnlyForDeploymentPostprocessing = 0; };
+		4D4F454C0000000000000006 = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = ( 4D4F454C0000000000000007, ); runOnlyForDeploymentPostprocessing = 0; };
+		4D4F454C0000000000000008 = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = ( ); runOnlyForDeploymentPostprocessing = 0; };
+		4D4F454C0000000000000009 = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = ( ); runOnlyForDeploymentPostprocessing = 0; };
+		4D4F454C000000000000000A = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (  ); runOnlyForDeploymentPostprocessing = 0; };
+		4D4F454C000000000000000B = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = ( ); runOnlyForDeploymentPostprocessing = 0; };
+		4D4F454C0000000000000010 /* Moellon */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4D4F454C000000000000001D;
+			buildPhases = ( 4D4F454C0000000000000001, 4D4F454C0000000000000002, 4D4F454C0000000000000004, );
+			buildRules = ( );
+			dependencies = (  );
+			fileSystemSynchronizedGroups = ( 4D4F454C0000000000000018, );
+			name = Moellon;
+			packageProductDependencies = ( 4D4F454C000000000000000C, );
+			productName = Moellon;
+			productReference = 4D4F454C0000000000000014;
+			productType = "com.apple.product-type.application";
+		};
+		4D4F454C000000000000001E /* MoellonTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4D4F454C000000000000001F;
+			buildPhases = ( 4D4F454C0000000000000005, 4D4F454C0000000000000006, 4D4F454C0000000000000008, );
+			buildRules = ( );
+			dependencies = ( 4D4F454C0000000000000011, );
+			fileSystemSynchronizedGroups = ( 4D4F454C0000000000000019, );
+			name = MoellonTests;
+			packageProductDependencies = ( 4D4F454C000000000000000D, );
+			productName = MoellonTests;
+			productReference = 4D4F454C0000000000000015;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		4D4F454C0000000000000020 /* MoellonUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4D4F454C0000000000000021;
+			buildPhases = ( 4D4F454C0000000000000009, 4D4F454C000000000000000A, 4D4F454C000000000000000B, );
+			buildRules = ( );
+			dependencies = ( 4D4F454C0000000000000013, );
+			fileSystemSynchronizedGroups = ( 4D4F454C000000000000001A, );
+			name = MoellonUITests;
+			packageProductDependencies = (  );
+			productName = MoellonUITests;
+			productReference = 4D4F454C0000000000000016;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		4D4F454C000000000000000F /* Project object */ = {
+			isa = PBXProject;
+			attributes = { BuildIndependentTargetsInParallel = 1; LastSwiftUpdateCheck = 2600; LastUpgradeCheck = 2600; TargetAttributes = { 4D4F454C000000000000001E = { TestTargetID = 4D4F454C0000000000000010; }; 4D4F454C0000000000000020 = { TestTargetID = 4D4F454C0000000000000010; }; }; };
+			buildConfigurationList = 4D4F454C0000000000000022;
+			developmentRegion = fr;
+			hasScannedForEncodings = 0;
+			knownRegions = ( fr, en, Base, );
+			mainGroup = 4D4F454C000000000000001C;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = ( 4D4F454C0000000000000023, );
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 4D4F454C000000000000001B;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = ( 4D4F454C0000000000000010, 4D4F454C000000000000001E, 4D4F454C0000000000000020, );
+		};
+		4D4F454C0000000000000023 /* XCLocalSwiftPackageReference "MoellonCore" */ = { isa = XCLocalSwiftPackageReference; relativePath = MoellonCore; };
+		4D4F454C000000000000000C /* MoellonCore */ = { isa = XCSwiftPackageProductDependency; productName = MoellonCore; };
+		4D4F454C000000000000000D /* MoellonCore */ = { isa = XCSwiftPackageProductDependency; productName = MoellonCore; };
+		4D4F454C0000000000000024 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 2;
+			};
+			name = Debug;
+		};
+		4D4F454C0000000000000025 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 2;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		4D4F454C0000000000000026 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Config/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = fr.moellon.scan;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+			};
+			name = Debug;
+		};
+		4D4F454C0000000000000027 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Config/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = fr.moellon.scan;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+			};
+			name = Release;
+		};
+		4D4F454C0000000000000028 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = fr.moellon.scan.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Moellon.app/Moellon";
+			};
+			name = Debug;
+		};
+		4D4F454C0000000000000029 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = fr.moellon.scan.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Moellon.app/Moellon";
+			};
+			name = Release;
+		};
+		4D4F454C000000000000002A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = fr.moellon.scan.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = Moellon;
+			};
+			name = Debug;
+		};
+		4D4F454C000000000000002B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = fr.moellon.scan.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = Moellon;
+			};
+			name = Release;
+		};
+		4D4F454C0000000000000022 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4D4F454C0000000000000024,
+				4D4F454C0000000000000025,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4D4F454C000000000000001D = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4D4F454C0000000000000026,
+				4D4F454C0000000000000027,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4D4F454C000000000000001F = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4D4F454C0000000000000028,
+				4D4F454C0000000000000029,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4D4F454C0000000000000021 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4D4F454C000000000000002A,
+				4D4F454C000000000000002B,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+	};
+	rootObject = 4D4F454C000000000000000F /* Project object */;
+}

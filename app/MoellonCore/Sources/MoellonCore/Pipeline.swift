@@ -35,13 +35,25 @@ public struct ProcessingReport: Codable, Sendable {
     public var texturePages = 0
     public var texturedFraction = 0.0
     public var seconds: [String: Double] = [:]
+    /// Vrai si une surface photogrammétrique a complété le LiDAR.
+    public var completed = false
+    public init() {}
+    public init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        framesUsed = try c.decode(Int.self, forKey: .framesUsed); voxel = try c.decode(Float.self, forKey: .voxel)
+        rawTriangles = try c.decode(Int.self, forKey: .rawTriangles); triangles = try c.decode(Int.self, forKey: .triangles)
+        texturePages = try c.decode(Int.self, forKey: .texturePages); texturedFraction = try c.decode(Double.self, forKey: .texturedFraction)
+        seconds = try c.decodeIfPresent([String: Double].self, forKey: .seconds) ?? [:]
+        completed = try c.decodeIfPresent(Bool.self, forKey: .completed) ?? false      // absent des premiers fichiers
+    }
 }
 
 public enum PipelineError: Error, Equatable { case noFrames, noSurface }
 
 /// Traitement complet : profondeurs → surface → simplification → textures → catégories.
 public enum Pipeline {
-    public static func run(_ src: FrameSource, labels: SurfaceLabels = SurfaceLabels(), options: ProcessingOptions,
+    /// `complement` : surface photogrammétrique déjà recalée, utilisée là où le LiDAR n'a rien vu.
+    public static func run(_ src: FrameSource, labels: SurfaceLabels = SurfaceLabels(), complement: Mesh? = nil, options: ProcessingOptions,
                            progress: Progression = Progression()) throws -> (model: ScanModel, pages: [ImageRGBA], report: ProcessingReport) {
         var rep = ProcessingReport()
         var clock = Date()
@@ -75,6 +87,11 @@ public enum Pipeline {
         try progress.update(0.4)
         mesh.fillHoles(maxPerimeter: options.holePerimeter)
         mesh.smooth(iterations: options.smoothing)
+        // Un complément mal recalé abîmerait le modèle : on vérifie d'abord qu'il coïncide avec le LiDAR.
+        if let c = complement, let gap = mesh.gap(to: c), gap < 0.15 {
+            let n = mesh.triangles.count
+            mesh.complete(with: c); rep.completed = mesh.triangles.count > n
+        }
         lap("surface")
 
         try progress.step("simplification", from: 0.38, to: 0.50)

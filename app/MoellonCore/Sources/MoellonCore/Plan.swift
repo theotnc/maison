@@ -64,6 +64,34 @@ public struct FloorPlan: Sendable {
 }
 
 public enum PlanBuilder {
+    /// Un plan par niveau, ou une coupe à 1,10 m du sol si le scan n'a pas d'intérieur.
+    public static func plans(_ m: ScanModel, rooms: [RoomPlanData], title: String, levels: [Level]) -> [(name: String, plan: FloorPlan, level: Level?)] {
+        var out = [(name: String, plan: FloorPlan, level: Level?)]()
+        for (i, l) in levels.enumerated() {
+            var p = FloorPlan()
+            p.title = "\(title) — niveau \(i)"
+            p.section = section(m, y: l.y + 1.1, around: l)
+            p.rooms = rooms.filter { abs($0.floorY - l.y) < 1.2 }
+            if !p.isEmpty { out.append(("niveau_\(i)", p, l)) }
+        }
+        if out.isEmpty {
+            var p = FloorPlan()
+            p.title = title; p.rooms = rooms
+            p.section = section(m, y: groundLevel(m) + 1.1)
+            if !p.isEmpty { out.append(("coupe_exterieure", p, nil)) }
+        }
+        return out
+    }
+    /// Hauteur médiane du sol.
+    static func groundLevel(_ m: ScanModel) -> Float {
+        var y = [(Float, Float)]()
+        for i in m.triangles.indices where m.category[i] == Category.terrain.rawValue || m.category[i] == Category.sol.rawValue { y.append((m.mesh1c(i).y, m.mesh1(i).1)) }
+        y.sort { $0.0 < $1.0 }
+        let half = y.reduce(Float(0)) { $0 + $1.1 } / 2
+        var s: Float = 0
+        for (v, a) in y { s += a; if s >= half { return v } }
+        return m.bounds.min.y
+    }
     /// Coupe horizontale du modèle à la hauteur `y`.
     public static func section(_ m: ScanModel, y: Float, excluding: Set<Category> = [.vegetation, .terrain], minLength: Float = 0.12, tolerance: Float = 0.012) -> [[V2]] {
         var seg = [(V2, V2)]()

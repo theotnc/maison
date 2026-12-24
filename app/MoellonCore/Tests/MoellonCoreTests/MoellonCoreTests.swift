@@ -188,6 +188,137 @@ final class ExportTests: XCTestCase {
     }
 }
 
+final class CaptureTests: XCTestCase {
+    func testDeclenchementDesPhotos() {
+        var s = KeyframeSelector(rules: .init(preset: .interieur)); var n = 0
+        // 4 m en 8 s à 60 images/s : une photo tous les 20 cm environ.
+        for i in 0..<480 {
+            let t = Double(i) / 60, p = M4.translation(V3(Float(t) * 0.5, 1.5, 0))
+            if s.consider(pose: p, time: t) == .candidate, s.accept(sharpness: 1, pose: p, time: t) { n += 1 }
+        }
+        XCTAssertEqual(n, 20, accuracy: 2)
+        // Rotation trop rapide : aucune photo, alerte.
+        var f = KeyframeSelector(rules: .init(preset: .interieur)); var alert = 0, taken = 0
+        for i in 0..<120 {
+            let t = Double(i) / 60
+            switch f.consider(pose: .rotationY(Float(t) * 2.5), time: t) { case .tropVite: alert += 1; case .candidate: if i > 20 { taken += 1 }; case .attendre: break }
+        }
+        XCTAssertGreaterThan(alert, 90); XCTAssertEqual(taken, 0)
+    }
+    func testImageFloueRefusee() {
+        var s = KeyframeSelector(rules: .init(distance: 0.2, angle: 0.2))
+        for i in 0..<10 { XCTAssertTrue(s.accept(sharpness: 1, pose: .translation(V3(Float(i) * 0.21, 0, 0)), time: Double(i))) }
+        XCTAssertFalse(s.accept(sharpness: 0.3, pose: .translation(V3(9 * 0.21 + 0.22, 0, 0)), time: 10))
+        XCTAssertTrue(s.accept(sharpness: 0.3, pose: .translation(V3(9 * 0.21 + 0.45, 0, 0)), time: 11))
+    }
+    func testNettete() {
+        var a = [UInt8](repeating: 0, count: 200 * 200), b = a
+        for y in 0..<200 { for x in 0..<200 { a[y * 200 + x] = (x / 5 + y / 5) % 2 == 0 ? 40 : 200; b[y * 200 + x] = UInt8(120 + 40 * sin(Float(x) / 14)) } }
+        XCTAssertGreaterThan(sharpness(luma: a, width: 200, height: 200, bytesPerRow: 200), 5 * sharpness(luma: b, width: 200, height: 200, bytesPerRow: 200))
+    }
+    func testCouverture() {
+        let c = CoverageMap(), k = Intrinsics(fx: 80, fy: 80, cx: 50, cy: 50, width: 100, height: 100)
+        let d = DepthMap(width: 100, height: 100, z: [Float](repeating: 2, count: 10000), confidence: [UInt8](repeating: 2, count: 10000))
+        c.add(d, pose: .identity, intrinsics: k, maxDepth: 5)
+        XCTAssertGreaterThan(c.value(at: V3(0.3, 0.2, -2)), 0)
+        XCTAssertEqual(c.value(at: V3(0.3, 0.2, -1)), 0); XCTAssertEqual(c.value(at: V3(2, 0.2, -2)), 0)
+        XCTAssertEqual(c.area, 6.25, accuracy: 3)
+    }
+    func testNord() {
+        // Appareil tenu en paysage, caméra vers l'est magnétique ; -Z d'ARKit pointe vers 30°.
+        var a = NorthEstimator(), b = NorthEstimator()
+        // Colonnes = axes de l'appareil dans le repère (X nord, Y ouest, Z haut) : z appareil = ouest.
+        let x = V3(0, 0, -1), z = V3(0, 1, 0), y = cross(z, x)
+        let col = [x.x, y.x, z.x, x.y, y.y, z.y, x.z, y.z, z.z], row = [x.x, x.y, x.z, y.x, y.y, y.z, z.x, z.y, z.z]
+        let g = V3(dot(V3(0, 0, -1), x), dot(V3(0, 0, -1), y), dot(V3(0, 0, -1), z))
+        let t: Float = 60 * .pi / 180, f = V3(sin(t), 0, -cos(t))        // est = 30° + 60°
+        for _ in 0..<40 { a.add(rotation: col, gravity: g, cameraForward: f); b.add(rotation: row, gravity: g, cameraForward: f) }
+        XCTAssertEqual(a.azimuth ?? -1, 30, accuracy: 0.1); XCTAssertEqual(b.azimuth ?? -1, 30, accuracy: 0.1)
+        XCTAssertNil(NorthEstimator().azimuth)
+    }
+    func testRepereDeTravail() {
+        // Une boîte tournée de 20° et surélevée revient à plat, sol à zéro, axes alignés ; le nord suit.
+        var m = GeometryTests.model()
+        let t = M4.translation(V3(3, 0.7, -2)) * M4.rotationY(20 * .pi / 180)
+        for i in m.positions.indices { m.positions[i] = t.point(m.positions[i] * 4) }
+        for i in m.normals.indices { m.normals[i] = t.direction(m.normals[i]) }
+        for i in m.triangles.indices { let n = m.mesh1(i).0; m.category[i] = n.y > 0.9 ? 8 : (abs(n.y) < 0.1 ? 1 : 0) }
+        let w = Semantics.workingFrame(m), r = m.transformed(by: w)
+        XCTAssertEqual(r.bounds.size.x, 4, accuracy: 1e-3); XCTAssertEqual(r.bounds.size.z, 4, accuracy: 1e-3)
+        XCTAssertEqual(r.bounds.center.x, 0, accuracy: 1e-3); XCTAssertEqual(r.bounds.max.y, 0, accuracy: 1e-3)
+        XCTAssertEqual(Semantics.mainAngle(r), 0, accuracy: 1e-3)
+        let i = ScanInfo(name: "", date: Date(), preset: .jardin, device: "", northAzimuth: 50), d = V3(0.6, 0, 0.8)
+        var j = i; j.northAzimuth = Semantics.azimuth(50, after: w)
+        XCTAssertEqual(i.azimuth(of: d)!, j.azimuth(of: w.direction(d))!, accuracy: 0.01)
+        var room = RoomPlanData(); room.walls = [.init(a: V2(0, 0), b: V2(3, 0), base: 0, height: 2.5)]; room.items = [.init(name: "", center: V3(1, 0, 1), size: V3(1, 1, 1), yaw: 0.2)]
+        let q = room.transformed(by: w)
+        XCTAssertEqual(length(q.walls[0].b - q.walls[0].a), 3, accuracy: 1e-4)
+        let dir = M4.rotationY(q.items[0].yaw).x, exp = w.direction(M4.rotationY(0.2).x)
+        XCTAssertLessThan(length(dir - exp), 1e-4)
+    }
+    func testTrajectoiresVideo() {
+        let b = Bounds(min: V3(-5, 0, -4), max: V3(5, 5, 4))
+        for (path, n) in [(CameraPath.orbite(b, fovY: 0.9, aspect: 1.78), 8), (.survol(b, fovY: 0.9, aspect: 0.56), 8)] {
+            var last: V3?
+            for i in 0...240 {
+                let p = path.pose(at: Float(i) / 240)
+                if let l = last { XCTAssertLessThan(length(p.t - l), 1.5) }
+                last = p.t
+                XCTAssertEqual(length(p.x), 1, accuracy: 1e-3); XCTAssertGreaterThan(p.t.y, 0.5)
+                XCTAssertEqual(p.x.y, 0, accuracy: 0.02)     // horizon droit
+            }
+            XCTAssertGreaterThan(path.poses.count, n)
+        }
+        // Tout le bâti est dans le cadre de l'orbite.
+        let k = Intrinsics(fx: 1000, fy: 1000, cx: 960, cy: 540, width: 1920, height: 1080), fov = 2 * atan(Float(0.54))
+        let o = CameraPath.orbite(b, fovY: fov, aspect: 16 / 9)
+        for i in 0..<20 { for x: Float in [-5, 5] { for y: Float in [0, 5] { for z: Float in [-4, 4] {
+            let u = Keyframe(id: 0, time: 0, pose: o.pose(at: Float(i) / 20), intrinsics: k, depthWidth: 1, depthHeight: 1).project(V3(x, y, z))!
+            XCTAssertTrue(u.x > 0 && u.x < 1920 && u.y > 0 && u.y < 1080, "\(u)")
+        } } } }
+        let f = DemoPaths.interior(8).enumerated().map { Keyframe(id: $0.offset, time: 0, pose: $0.element, intrinsics: k, depthWidth: 1, depthHeight: 1) }
+        let v = CameraPath.visite(f)!
+        for i in 1...300 { XCTAssertLessThan(length(v.pose(at: Float(i) / 300).t - v.pose(at: Float(i - 1) / 300).t), 0.4) }
+        XCTAssertNil(CameraPath.visite([]))
+    }
+    func testProjetSurDisque() throws {
+        let u = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString); defer { try? FileManager.default.removeItem(at: u) }
+        let f = ProjectFolder(u); try FileManager.default.createDirectory(at: f.images, withIntermediateDirectories: true)
+        let k = Intrinsics(fx: 1, fy: 1, cx: 1, cy: 1, width: 4, height: 4)
+        var a = Keyframe(id: 0, time: 0, pose: .identity, intrinsics: k, depthWidth: 2, depthHeight: 2); let b = Keyframe(id: 1, time: 1, pose: .identity, intrinsics: k, depthWidth: 2, depthHeight: 2)
+        try f.write(frames: [a, b])
+        // Pose corrigée ajoutée à la suite, puis coupure en pleine écriture.
+        a.pose = .translation(V3(1, 0, 0))
+        let h = try FileHandle(forWritingTo: f.frames); h.seekToEndOfFile(); h.write(try ProjectFolder.line(a)); h.write(Data("{\"id\":2,\"ti".utf8)); try h.close()
+        try DepthMap(width: 2, height: 2, z: [1, 2, 3, 4], confidence: [2, 2, 2, 2]).encoded().write(to: f.depth(1))
+        let s = DiskSource(folder: f, transform: .translation(V3(0, 1, 0))) { _, _ in nil }
+        XCTAssertEqual(s.frames.map { $0.id }, [0, 1]); XCTAssertEqual(s.frames[0].pose.t, V3(1, 1, 0))
+        XCTAssertNil(s.depth(0)); XCTAssertEqual(s.depth(1)!.z[2], 3, accuracy: 1e-3)
+        // Changement de repère : la mesure suit et garde sa longueur, le nord aussi.
+        var r = ProjectRecord(info: ScanInfo(name: "x", date: Date(), preset: .jardin, device: "", northAzimuth: 10, annotations: [Annotation(kind: .mesure, points: [V3(0, 0, 0), V3(2, 0, 0)], text: "")]))
+        r.move(to: .translation(V3(1, 2, 3)) * .rotationY(0.5)); try f.write(r); r = try f.readRecord()
+        XCTAssertEqual(r.info.annotations[0].distance!, 2, accuracy: 1e-5)
+        r.move(to: .identity)
+        XCTAssertLessThan(length(r.info.annotations[0].points[1] - V3(2, 0, 0)), 1e-5); XCTAssertEqual(r.info.northAzimuth!, 10, accuracy: 1e-3)
+    }
+    func testComplementHorsDePortee() {
+        // Un plan proche, plus une surface photogrammétrique plus grande : seule la partie nouvelle est ajoutée.
+        func plan(_ n: Int) -> Mesh {
+            var m = Mesh()
+            for j in 0...n { for i in 0...n { m.positions.append(V3(Float(i) * 0.1, 0, Float(j) * 0.1)) } }
+            let w = UInt32(n + 1)
+            for j in 0..<UInt32(n) { for i in 0..<UInt32(n) { let a = j * w + i; m.triangles += [Tri(a, a + w, a + 1), Tri(a + 1, a + w, a + w + 1)] } }
+            return m
+        }
+        var a = plan(20)
+        XCTAssertLessThan(a.gap(to: plan(50))!, 1e-4)
+        var bad = plan(50); for i in bad.positions.indices { bad.positions[i].y += 0.4 }
+        XCTAssertEqual(a.gap(to: bad)!, 0.4, accuracy: 1e-3)
+        a.complete(with: plan(50))
+        XCTAssertEqual(a.area, 25, accuracy: 1.5)
+    }
+}
+
 final class PipelineTests: XCTestCase {
     /// Chaîne complète sur l'intérieur simulé, en petites images.
     func testMaisonSimulee() throws {

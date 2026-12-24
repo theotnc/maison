@@ -97,5 +97,40 @@ case "exports":
     try chrono("pack") { try ClaudePack(info: info, model: m, pages: pages, source: c, encoder: PNGEncoder(), options: ClaudePackOptions(size: .compact, request: "Préparer un plan de rénovation.")).write(to: d.appendingPathComponent("pack")) }
     try chrono("zip") { try ZipWriter.directory(d.appendingPathComponent("pack"), to: d.appendingPathComponent("pack.zip"), root: "demo") }
     try chrono("jeu de données") { try DatasetExport.write(to: d.appendingPathComponent("jeu"), source: c, model: m, rawPhoto: { $0 % 20 == 0 ? nil : Data([1]) }, encoder: PNGEncoder()) }
-default: print("commandes : apercu, essai, exports")
+case "demo":
+    // Projet d'exemple livré avec l'app, au même format qu'un vrai scan : moellon-cli demo <essai> <destination>
+    let m0 = ScanModel(encoded: try Data(contentsOf: out.appendingPathComponent("modele.mln")))!
+    let raw = try m0.textures.enumerated().map { i, t in ImageRGBA(width: t.width, height: t.height, px: [UInt8](try Data(contentsOf: out.appendingPathComponent("page\(i).rgba")))) }
+    let dir = ProjectFolder(URL(fileURLWithPath: args[2]))
+    try? FileManager.default.removeItem(at: dir.url)
+    try FileManager.default.createDirectory(at: dir.images, withIntermediateDirectories: true)
+    var m = chrono("allègement") { m0.simplifiedKeepingTexture(to: 220_000) }
+    m.textures = try raw.map { let t = $0.reduced(maxDimension: 2560); return EncodedTexture(width: t.width, height: t.height, data: try PNGEncoder().jpeg(t, quality: 0.80), ext: "jpg") }
+    try m.encoded().write(to: dir.model)
+    var o = CaptureOptions(); o.width = 1024; o.height = 768; o.depthWidth = 128; o.depthHeight = 96; o.maxDepth = 5; o.depthNoise = 0.004
+    let c = SimulatedCapture(scene: DemoScene(), poses: DemoPaths.walk(), options: o)
+    c.cacheDirectory = out.appendingPathComponent("cache")
+    try chrono("photos") {
+        parallelRanges(c.frames.count, grain: 1) { a, _ in _ = c.color(a, maxDimension: 64) }
+        for (i, f) in c.frames.enumerated() {
+            try PNGEncoder().jpeg(c.color(i, maxDimension: 1024)!, quality: 0.80).write(to: dir.photo(f.id))
+            try c.depth(i)!.encoded().write(to: dir.depth(f.id))
+        }
+    }
+    try dir.write(frames: c.frames)
+    var room = RoomPlanData()
+    let q = [V2(-4.58, -3.58), V2(0.85, -3.58), V2(0.85, 3.58), V2(-4.58, 3.58)]
+    for i in 0..<4 { room.walls.append(.init(a: q[i], b: q[(i + 1) % 4], base: 0, height: 2.7)) }
+    room.openings = [.init(kind: .fenetre, a: V2(-3.9, 3.58), b: V2(-2.7, 3.58), sill: 0.9, height: 1.25), .init(kind: .porte, a: V2(-0.55, 3.58), b: V2(0.55, 3.58), sill: 0, height: 2.2)]
+    room.items = [.init(name: "canape", center: V3(-4.0, 0.4, -2.15), size: V3(1.1, 0.85, 2.3), yaw: 0)]
+    var rep = try JSONDecoder().decode(ProcessingReport.self, from: try Data(contentsOf: out.appendingPathComponent("rapport.json")))
+    rep.triangles = m.triangles.count; rep.framesUsed = c.frames.count
+    let info = ScanInfo(name: "Maison d'exemple", date: Date(timeIntervalSince1970: 1_790_000_000), preset: .facade, device: "Scan simulé", report: rep, northAzimuth: 12,
+                        annotations: [Annotation(kind: .mesure, points: [V3(-0.55, 0.05, 4.0), V3(0.55, 0.05, 4.0)], text: ""), Annotation(kind: .note, points: [V3(2.7, 5.9, -0.5)], text: "")],
+                        rooms: [room], levels: Semantics.levels(m))
+    try dir.write(ProjectRecord(id: UUID(uuidString: "00000000-0000-4000-8000-000000000001")!, info: info, state: .traite, frameCount: c.frames.count, coveredArea: m.areaByCategory().values.reduce(0, +), example: true))
+    let v = SoftRenderer(width: 1200, height: 900)
+    try PNGEncoder().jpeg(v.render(m0, pages: raw, camera: .perspective(pose: .lookAt(eye: V3(-9.5, 6.2, 7.5), target: V3(0.3, 1.0, 0.4)), k: Intrinsics(fx: 820, fy: 820, cx: 600, cy: 450, width: 1200, height: 900))).image, quality: 0.85).write(to: dir.thumbnail)
+    print(m.triangles.count, "triangles")
+default: print("commandes : apercu, essai, leger, exports, demo")
 }

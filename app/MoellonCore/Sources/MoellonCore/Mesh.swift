@@ -236,6 +236,36 @@ public struct Mesh: Sendable {
     }
 }
 
+extension Mesh {
+    /// Écart médian entre cette surface et `other`, mesuré là où les deux existent.
+    public func gap(to other: Mesh) -> Float? {
+        guard !positions.isEmpty, !other.triangles.isEmpty else { return nil }
+        let b = BVH(positions: other.positions, triangles: other.triangles)
+        var d = stride(from: 0, to: positions.count, by: max(1, positions.count / 4000)).map { b.distance(to: positions[$0], maxDistance: 1) }
+        d.sort()
+        return d[d.count / 2]
+    }
+    /// Ajoute les parties de `other` situées à plus de `tolerance` de cette surface.
+    public mutating func complete(with other: Mesh, tolerance: Float = 0.12) {
+        guard !triangles.isEmpty, !other.triangles.isEmpty else { return }
+        let bvh = BVH(positions: positions, triangles: triangles)
+        var far = [Bool](repeating: false, count: other.positions.count)
+        far.withUnsafeMutableBufferPointer { b in
+            let o = SharedPtr(b.baseAddress!)
+            parallelRanges(other.positions.count, grain: 512) { s, e in
+                for i in s..<e { o[i] = bvh.distance(to: other.positions[i], maxDistance: tolerance * 1.01) > tolerance }
+            }
+        }
+        var add = Mesh(positions: other.positions, triangles: other.triangles.filter { far[Int($0.x)] && far[Int($0.y)] && far[Int($0.z)] })
+        add.compact()
+        add.removeSmallComponents(minArea: 0.5, minExtent: 0.8)
+        let base = UInt32(positions.count)
+        positions += add.positions
+        if !normals.isEmpty { normals += [V3](repeating: V3(0, 1, 0), count: add.positions.count) }
+        triangles += add.triangles.map { Tri($0.x + base, $0.y + base, $0.z + base) }
+    }
+}
+
 public struct UnionFind {
     private var p: [Int32]
     public init(_ n: Int) { p = (0..<Int32(n)).map { $0 } }

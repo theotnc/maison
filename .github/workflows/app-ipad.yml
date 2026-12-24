@@ -10,40 +10,30 @@ concurrency:
   group: app-ipad-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  sonde:
+  compilation:
+    name: Compilation iPad (${{ matrix.os }})
     strategy:
       fail-fast: false
-      matrix:
-        os: [macos-26-intel, macos-15-intel, macos-26]
+      matrix: { os: [macos-26, macos-26-intel] }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - name: Metal dans le simulateur
+      - name: Compilation pour iPad, sans signature
         run: |
-          xcodebuild -version; sysctl -n hw.ncpu hw.memsize machdep.cpu.brand_string
-          cat > /tmp/m.swift <<'S'
-          import Metal
-          import Foundation
-          let d = MTLCreateSystemDefaultDevice()
-          print("METAL", d?.name ?? "aucun")
-          if let d { print("famille", d.supportsFamily(.apple2), d.supportsFamily(.common3), d.supportsFamily(.metal3), d.maxBufferLength)
-            let lib = try? d.makeLibrary(source: "#include <metal_stdlib>\nusing namespace metal; kernel void k(device float *a [[buffer(0)]], uint i [[thread_position_in_grid]]) { a[i] = i; }", options: nil)
-            let p = try! d.makeComputePipelineState(function: lib!.makeFunction(name: "k")!)
-            let b = d.makeBuffer(length: 64)!; let q = d.makeCommandQueue()!, c = q.makeCommandBuffer()!, e = c.makeComputeCommandEncoder()!
-            e.setComputePipelineState(p); e.setBuffer(b, offset: 0, index: 0); e.dispatchThreads(MTLSize(width: 16, height: 1, depth: 1), threadsPerThreadgroup: MTLSize(width: 1, height: 1, depth: 1)); e.endEncoding(); c.commit(); c.waitUntilCompleted()
-            print("calcul", b.contents().load(fromByteOffset: 60, as: Float.self))
-          }
-          S
-          A=$(uname -m)
-          swiftc /tmp/m.swift -o /tmp/mac && /tmp/mac || true
-          xcrun --sdk iphonesimulator swiftc -target $A-apple-ios17.0-simulator /tmp/m.swift -o /tmp/sim
-          xcrun simctl list devices available | grep -i ipad || true
-          U=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k,v in d.items() for x in v if 'iPad Pro' in x['name'] and '13' in x['name']][-1])")
-          time xcrun simctl boot $U && time xcrun simctl bootstatus $U -b | tail -2
-          xcrun simctl spawn $U /tmp/sim || true
-      - name: Moteur sur macOS
-        if: matrix.os == 'macos-26-intel'
+          set -o pipefail; cd app; xcodebuild -version
+          xcodebuild -project Moellon.xcodeproj -scheme Moellon -destination 'generic/platform=iOS' -configuration Release -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO build > /tmp/build.log 2>&1 || R=1
+          grep -E "(error|warning): " /tmp/build.log | grep -v "Metadata extraction" | sort -u | sed 's|/Users/runner/work/maison/maison/||' | head -120
+          exit ${R:-0}
+      - name: Contenu de l'app
+        if: matrix.os == 'macos-26'
         run: |
-          cd app/MoellonCore
-          time swift test -c release -Xswiftc -enable-testing 2>&1 | grep -E "error|failed|Executed|warning" | tail -20
+          cd /tmp/dd/Build/Products/Release-iphoneos/Moellon.app; du -sh .; ls; ls Exemple.moellon | head; plutil -p Info.plist | grep -E "MinimumOS|DTSDK|Device|Icon" | head
+      - name: Textes à traduire
+        if: matrix.os == 'macos-26'
+        run: |
+          cd app; xcodebuild -exportLocalizations -project Moellon.xcodeproj -localizationPath /tmp/loc -exportLanguage en CODE_SIGNING_ALLOWED=NO > /tmp/loc.log 2>&1 || tail -30 /tmp/loc.log
+          find /tmp/loc -name "*.xliff" | head
+      - uses: actions/upload-artifact@v4
+        if: matrix.os == 'macos-26'
+        with: { name: traductions, path: /tmp/loc, if-no-files-found: ignore }

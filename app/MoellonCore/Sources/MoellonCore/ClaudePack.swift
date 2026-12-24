@@ -189,35 +189,17 @@ public final class ClaudePack {
     // MARK: Plans
 
     private func writePlans(_ levels: [Level]) throws {
-        var n = 0
         func plan(_ file: String, _ p: FloorPlan, _ desc: String, _ ann: [Annotation]) throws {
             guard !p.isEmpty else { return }
-            n += 1
             try write("plans/\(file).svg", Data(PlanBuilder.svg(p, annotations: ann).utf8), desc + " (vectoriel, millimètres réels)")
             try write("plans/\(file).dxf", Data(PlanBuilder.dxf(p).utf8), desc + " (DXF, mètres, X = x et Y = -z)")
         }
-        for (i, l) in levels.enumerated() {
-            var p = FloorPlan()
-            p.title = "\(info.name) — niveau \(i)"
-            p.section = PlanBuilder.section(model, y: l.y + 1.1, around: l)
-            p.rooms = info.rooms.filter { abs($0.floorY - l.y) < 1.2 }
-            try plan("niveau_\(i)", p, "Plan du niveau \(i), coupe à 1,10 m du sol" + (p.rooms.isEmpty ? "" : ", murs et ouvertures relevés"), info.annotations.filter { a in a.points.contains { $0.y > l.y - 0.3 && $0.y < l.y + 2.5 } })
+        for (name, p, l) in PlanBuilder.plans(model, rooms: info.rooms, title: info.name, levels: levels) {
+            if let l = l {
+                try plan(name, p, "Plan du \(name.replacingOccurrences(of: "_", with: " ")), coupe à 1,10 m du sol" + (p.rooms.isEmpty ? "" : ", murs et ouvertures relevés"),
+                         info.annotations.filter { a in a.points.contains { $0.y > l.y - 0.3 && $0.y < l.y + 2.5 } })
+            } else { try plan(name, p, "Coupe horizontale à 1,10 m du sol", info.annotations) }
         }
-        if n == 0 {
-            var p = FloorPlan()
-            p.title = info.name; p.rooms = info.rooms
-            p.section = PlanBuilder.section(model, y: groundY() + 1.1)
-            try plan("coupe_exterieure", p, "Coupe horizontale à 1,10 m du sol", info.annotations)
-        }
-    }
-    private func groundY() -> Float {
-        var y = [(Float, Float)]()
-        for i in model.triangles.indices where model.category[i] == Category.terrain.rawValue || model.category[i] == Category.sol.rawValue { y.append((model.mesh1c(i).y, model.mesh1(i).1)) }
-        y.sort { $0.0 < $1.0 }
-        let half = y.reduce(Float(0)) { $0 + $1.1 } / 2
-        var s: Float = 0
-        for (v, a) in y { s += a; if s >= half { return v } }
-        return model.bounds.min.y
     }
 
     // MARK: Photos
