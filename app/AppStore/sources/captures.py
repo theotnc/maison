@@ -6,11 +6,12 @@ ICI = os.path.dirname(os.path.abspath(__file__)); SORTIE = os.path.join(ICI, "..
 T = [  # fichier, fond, titre et sous-titre par langue
     ("scan", "nuit", ("Marchez, la maison apparaît", "Les hachures montrent en direct ce qu'il reste à scanner."), ("Walk, and the house appears", "Hatching shows live what is left to scan.")),
     ("modele", "ocre", ("Maison et jardin, à l'échelle", "Textures photo, sol à zéro, nord indiqué."), ("House and garden, to scale", "Photo textures, floor at zero, north marked.")),
+    ("visite", "nuit", ("Entrez, comme si vous y étiez", "Une visite à hauteur d'yeux, pièce par pièce."), ("Step inside", "Walk through at eye level, room by room.")),
     ("mesure", "clair", ("Mesurez du bout du doigt", "Distances et notes restent accrochées au modèle."), ("Measure with a fingertip", "Distances and notes stay pinned to the model.")),
-    ("coupe", "nuit", ("Soulevez le toit", "Coupez à n'importe quelle hauteur pour voir l'intérieur."), ("Lift off the roof", "Cut at any height to look inside.")),
+    ("coupe", "ocre", ("Soulevez le toit", "Coupez à n'importe quelle hauteur pour voir l'intérieur."), ("Lift off the roof", "Cut at any height to look inside.")),
     ("plan", "clair", ("Un plan coté de chaque niveau", "À exporter en SVG ou DXF, à l'échelle."), ("A dimensioned plan of every level", "Export to SVG or DXF, to scale.")),
-    ("export", "ocre", ("FBX, OBJ, GLB, USDZ : tout est inclus", "Et un pack prêt à partager avec Claude."), ("FBX, OBJ, GLB, USDZ: all included", "Plus a pack ready to share with Claude.")),
-    ("video", "nuit", ("Un film en 4K, sans montage", "Orbite, survol ou visite sur vos pas."), ("A 4K film, no editing needed", "Orbit, flyover or a walk in your own steps.")),
+    ("export", "nuit", ("FBX, OBJ, GLB, USDZ : tout est inclus", "Et un pack prêt à partager avec Claude."), ("FBX, OBJ, GLB, USDZ: all included", "Plus a pack ready to share with Claude.")),
+    ("video", "ocre", ("Un film en 4K, sans montage", "Orbite, survol ou visite sur vos pas."), ("A 4K film, no editing needed", "Orbit, flyover or a walk in your own steps.")),
     ("nature", "clair", ("Murs, sols, toit, végétation : triés", "Chaque type de surface devient un objet séparé à l'export."), ("Walls, floors, roof, plants: sorted", "Each surface type exports as a separate object.")),
 ]
 FOND = {"nuit": ("linear-gradient(170deg,#24404A,#0F1B21)", "#F6F1E6", "#A9C3C9"), "ocre": ("linear-gradient(170deg,#F2B45F,#D07C28)", "#1B1206", "#46300F"), "clair": ("linear-gradient(170deg,#F4F1EA,#DDD6C8)", "#1D2A31", "#56636A")}

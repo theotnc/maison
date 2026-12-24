@@ -189,7 +189,9 @@ struct AnnotationsOverlay: View {
         guard !pts.contains(nil) else { return }
         let s = pts.compactMap { $0 }
         let mid = a.points.reduce(V3(0, 0, 0), +) / Float(a.points.count)
-        g.opacity = c.hidden(mid) ? 0.35 : 1
+        let cache = c.hidden(mid)
+        if cache && c.camera.walking { return }      // en visite, seuls les repères visibles comptent
+        g.opacity = cache ? 0.35 : 1
         if s.count == 2 {
             var p = Path(); p.move(to: s[0]); p.addLine(to: s[1])
             g.stroke(p, with: .color(.black.opacity(0.45)), style: StrokeStyle(lineWidth: 5, lineCap: .round))
