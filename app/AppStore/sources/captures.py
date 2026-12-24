@@ -11,7 +11,7 @@ T = [  # fichier, fond, titre et sous-titre par langue
     ("plan", "clair", ("Un plan coté de chaque niveau", "À exporter en SVG ou DXF, à l'échelle."), ("A dimensioned plan of every level", "Export to SVG or DXF, to scale.")),
     ("export", "ocre", ("FBX, OBJ, GLB, USDZ : tout est inclus", "Et un pack prêt à partager avec Claude."), ("FBX, OBJ, GLB, USDZ: all included", "Plus a pack ready to share with Claude.")),
     ("video", "nuit", ("Un film en 4K, sans montage", "Orbite, survol ou visite sur vos pas."), ("A 4K film, no editing needed", "Orbit, flyover or a walk in your own steps.")),
-    ("bibliotheque", "clair", ("Vos scans restent chez vous", "Aucun compte, aucun envoi, aucune donnée collectée."), ("Your scans stay with you", "No account, no upload, no data collected.")),
+    ("nature", "clair", ("Murs, sols, toit, végétation : triés", "Chaque type de surface devient un objet séparé à l'export."), ("Walls, floors, roof, plants: sorted", "Each surface type exports as a separate object.")),
 ]
 FOND = {"nuit": ("linear-gradient(170deg,#24404A,#0F1B21)", "#F6F1E6", "#A9C3C9"), "ocre": ("linear-gradient(170deg,#F2B45F,#D07C28)", "#1B1206", "#46300F"), "clair": ("linear-gradient(170deg,#F4F1EA,#DDD6C8)", "#1D2A31", "#56636A")}
 CSS = """*{margin:0;box-sizing:border-box}body{width:1376px;height:1032px;overflow:hidden;font-family:'Inter Display','Inter',sans-serif;background:%s;text-align:center}
@@ -25,7 +25,10 @@ def main(dossiers):
         for n, (f, fond, *t) in enumerate(T, 1):
             src = os.path.join(d, f + ".png")
             if not os.path.exists(src): print("absent", src); continue
-            w, h = Image.open(src).size; assert w > h, f"{src} n'est pas en paysage"
+            im = Image.open(src).convert("RGB")
+            if im.height > im.width:  # le simulateur enregistre l'écran tenu en portrait
+                im = im.rotate(90, expand=True)
+            src = os.path.join(tempfile.gettempdir(), f"{langue}-{f}-droite.png"); im.save(src)
             titre, sous = t[l]; page = os.path.join(tempfile.gettempdir(), f"{langue}-{f}.html")
             open(page, "w").write(f'<meta charset="utf-8"><style>{CSS % FOND[fond]}</style><h1>{html.escape(titre)}</h1><p>{html.escape(sous)}</p><div class="i"><img src="file://{os.path.abspath(src)}"></div>')
             o = f"{SORTIE}/{langue}/{n:02d}-{f}.png"; travaux.append((o, subprocess.Popen(["node", ICI + "/rendre.js", page, o, "1376", "1032", "non", "2"])))

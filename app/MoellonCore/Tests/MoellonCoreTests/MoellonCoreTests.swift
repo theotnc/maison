@@ -175,7 +175,7 @@ final class ExportTests: XCTestCase {
         func lieu(murs h: Float) -> ScanModel {
             var m = Mesh()
             func quad(_ o: V3, _ u: V3, _ v: V3) {
-                let n = 12
+                let n = 60   // mailles de 4 à 8 cm, comme un vrai scan
                 let base = UInt32(m.positions.count)
                 for j in 0...n { for i in 0...n { m.positions.append(o + u * (Float(i) / Float(n)) + v * (Float(j) / Float(n))) } }
                 for j in 0..<n { for i in 0..<n {
@@ -186,13 +186,14 @@ final class ExportTests: XCTestCase {
             quad(V3(0, 0, 4), V3(5, 0, 0), V3(0, 0, -4))                       // sol, vers le haut
             quad(V3(0, 0, 0), V3(5, 0, 0), V3(0, h, 0)); quad(V3(5, 0, 4), V3(-5, 0, 0), V3(0, h, 0))
             quad(V3(0, 0, 4), V3(0, 0, -4), V3(0, h, 0)); quad(V3(5, 0, 0), V3(0, 0, 4), V3(0, h, 0))
-            var s = ScanModel(positions: m.positions, triangles: m.triangles)
+            var s = ScanModel(); s.positions = m.positions; s.triangles = m.triangles
             s.category = Semantics.classify(m, colors: [], labels: SurfaceLabels())
             return s
         }
         let piece = Semantics.levels(lieu(murs: 2.6))
         XCTAssertEqual(piece.count, 1)
-        XCTAssertEqual(piece.first?.area ?? 0, 20, accuracy: 0.6)
+        // Le rang de mailles collé aux murs compte comme mur : la surface est un peu sous-estimée.
+        XCTAssertEqual(piece.first?.area ?? 0, 20, accuracy: 1.5)
         XCTAssertNil(piece.first?.ceiling ?? nil)
         XCTAssertTrue(Semantics.levels(lieu(murs: 1.5)).isEmpty)
     }
