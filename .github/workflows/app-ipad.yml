@@ -1,0 +1,19 @@
+name: App iPad
+on:
+  push:
+    paths: ["app/**", ".github/workflows/app-ipad.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: app-ipad-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  sonde:
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - run: |
+          sw_vers; sysctl -n machdep.cpu.brand_string hw.memsize hw.ncpu
+          ls -d /Applications/Xcode*.app; xcodebuild -version; swift --version
+          xcrun simctl list devices available | grep -i ipad
+          xcodebuild -showsdks | grep -i ios
