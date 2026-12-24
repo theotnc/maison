@@ -41,9 +41,24 @@ extension Mesh {
     public mutating func simplify(targetTriangles: Int, maxError: Float = .greatestFiniteMagnitude, maxEdge: Float = .greatestFiniteMagnitude,
                                   progress: ((Double) throws -> Void)? = nil) rethrows {
         guard triangles.count > targetTriangles, targetTriangles > 0 else { return }
+        let r = try collapse(targetTriangles, maxError, maxEdge, keepVertices: false, progress)
+        positions = r.positions; normals = []; triangles = r.triangles
+        compact()
+    }
+
+    /// Variante qui ne déplace aucun sommet et laisse les bords (donc les coutures de texture) intacts.
+    /// Renvoie les triangles restants et leur indice d'origine.
+    func simplifyTracked(targetTriangles: Int) -> [(Tri, Int32)] {
+        let r = collapse(targetTriangles, .greatestFiniteMagnitude, .greatestFiniteMagnitude, keepVertices: true, nil)
+        return Array(zip(r.triangles, r.faces))
+    }
+
+    private func collapse(_ targetTriangles: Int, _ maxError: Float, _ maxEdge: Float, keepVertices: Bool,
+                          _ progress: ((Double) throws -> Void)?) rethrows -> (positions: [V3], triangles: [Tri], faces: [Int32]) {
         let start = triangles.count
         let nv = positions.count
         var tv = triangles
+        var faceID = (0..<Int32(triangles.count)).map { $0 }
         var pos = positions.map { SIMD3<Double>(Double($0.x), Double($0.y), Double($0.z)) }
         var q = [Quadric](repeating: Quadric(), count: nv)
         var alive = [Bool](repeating: true, count: tv.count)
@@ -95,8 +110,8 @@ extension Mesh {
             if count <= targetTriangles { break }
             // Compactage puis reconstruction des références à chaque passe.
             var w = 0
-            for i in 0..<tv.count where alive[i] { tv[w] = tv[i]; normal[w] = normal[i]; w += 1 }
-            tv.removeLast(tv.count - w); normal.removeLast(normal.count - w)
+            for i in 0..<tv.count where alive[i] { tv[w] = tv[i]; normal[w] = normal[i]; faceID[w] = faceID[i]; w += 1 }
+            tv.removeLast(tv.count - w); normal.removeLast(normal.count - w); faceID.removeLast(faceID.count - w)
             alive = [Bool](repeating: true, count: w)
             rebuildRefs()
             for i in 0..<nv { dirty[i] = false }
@@ -107,12 +122,21 @@ extension Mesh {
                 if !alive[i] { continue }
                 for j in 0..<3 {
                     let t = tv[i]
-                    let a = Int(j == 0 ? t.x : j == 1 ? t.y : t.z), b = Int(j == 0 ? t.y : j == 1 ? t.z : t.x)
-                    if dirty[a] || dirty[b] || border[a] != border[b] { continue }
+                    var a = Int(j == 0 ? t.x : j == 1 ? t.y : t.z), b = Int(j == 0 ? t.y : j == 1 ? t.z : t.x)
+                    if dirty[a] || dirty[b] { continue }
                     let k = q[a] + q[b]
                     var p = (pos[a] + pos[b]) * 0.5
                     var err: Double
-                    if !border[a], let o = k.optimum(), dt(o - p, o - p) < 4 * dt(pos[a] - pos[b], pos[a] - pos[b]) {
+                    if keepVertices {
+                        // Le sommet `a` survit à sa place ; un sommet de bord ne disparaît jamais.
+                        if border[a] && border[b] { continue }
+                        if border[b] || !border[a] && k.error(pos[b]) < k.error(pos[a]) { swap(&a, &b) }
+                        p = pos[a]; err = k.error(p)
+                    } else if border[a] != border[b] {
+                        // Un sommet intérieur peut rejoindre un bord, jamais l'inverse.
+                        if border[b] { swap(&a, &b) }
+                        p = pos[a]; err = k.error(p)
+                    } else if !border[a], let o = k.optimum(), dt(o - p, o - p) < 4 * dt(pos[a] - pos[b], pos[a] - pos[b]) {
                         p = o; err = k.error(o)
                     } else {
                         let ea = k.error(pos[a]), eb = k.error(pos[b]), em = k.error(p)
@@ -143,6 +167,8 @@ extension Mesh {
                     }
                     if flips(a, b) || flips(b, a) { continue }
                     if shared > 4 { continue }
+                    // Deux sommets de bord reliés par une arête intérieure : les réunir pincerait la surface.
+                    if border[a] && border[b] && shared > 2 { continue }
                     // Condition de lien : évite de coller deux nappes entre elles.
                     var common = 0
                     for r in Int(refStart[a])..<Int(refStart[a + 1]) where alive[Int(refs[r])] {
@@ -155,7 +181,7 @@ extension Mesh {
                         }
                     }
                     // Chaque voisin commun est vu deux fois autour d'une arête intérieure.
-                    if common > (border[a] ? 3 : 4) { continue }
+                    if common > (shared <= 2 ? 2 : 4) { continue }
                     pos[a] = p; q[a] = k
                     dirty[a] = true; dirty[b] = true
                     for v in [a, b] {
@@ -183,9 +209,7 @@ extension Mesh {
             try progress?(1 - Double(count - targetTriangles) / Double(max(1, start - targetTriangles)))
             if threshold >= cap && Double(before - count) < Double(before) * 0.01 { break }
         }
-        positions = pos.map { V3(Float($0.x), Float($0.y), Float($0.z)) }
-        normals = []
-        triangles = tv.indices.filter { alive[$0] }.map { tv[$0] }
-        compact()
+        let rest = tv.indices.filter { alive[$0] }
+        return (pos.map { V3(Float($0.x), Float($0.y), Float($0.z)) }, rest.map { tv[$0] }, rest.map { faceID[$0] })
     }
 }

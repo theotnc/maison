@@ -7,6 +7,21 @@ func chrono<T>(_ n: String, _ f: () throws -> T) rethrows -> T {
     let t = Date(); let r = try f()
     print(String(format: "%@ %.2f s", n, Date().timeIntervalSince(t))); return r
 }
+/// PNG non compressé : l'extension JPEG vient de l'encodeur de la plateforme, absent sous Linux.
+struct PNGEncoder: ImageEncoder {
+    func jpeg(_ image: ImageRGBA, quality: Double) throws -> Data { try pil(PNGWriter.rgba(image), quality) }
+    func png(_ image: ImageRGBA) throws -> Data { PNGWriter.rgba(image) }
+    func resizedJPEG(_ data: Data, maxDimension: Int, quality: Double) throws -> Data { throw CocoaError(.featureUnsupported) }
+    /// Conversion par Pillow, uniquement pour cet outil de vérification.
+    private func pil(_ d: Data, _ q: Double) throws -> Data {
+        let a = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString), b = a.appendingPathExtension("jpg")
+        try d.write(to: a); defer { try? FileManager.default.removeItem(at: a); try? FileManager.default.removeItem(at: b) }
+        let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+        p.arguments = ["python3", "-c", "import sys;from PIL import Image;Image.open(sys.argv[1]).convert('RGB').save(sys.argv[2],quality=int(sys.argv[3]))", a.path, b.path, String(Int(q * 100))]
+        try p.run(); p.waitUntilExit()
+        return try Data(contentsOf: b)
+    }
+}
 let args = Array(CommandLine.arguments.dropFirst())
 let out = URL(fileURLWithPath: args.count > 1 ? args[1] : "/tmp/moellon")
 try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
@@ -36,6 +51,10 @@ case "essai":
     e.sort(); print("écart à la réalité (mm) médian", e[e.count / 2] * 1000, "95 %", e[e.count * 95 / 100] * 1000, "max", e.last! * 1000)
     print("niveaux", Semantics.levels(m), "angle", Semantics.mainAngle(m))
     print("aires", m.areaByCategory().map { "\($0.key.key) \(Int($0.value))" }.sorted())
+    var saved = m; saved.textures = try pages.map { EncodedTexture(width: $0.width, height: $0.height, data: try PNGEncoder().jpeg($0, quality: 0.88), ext: "jpg") }
+    try saved.encoded().write(to: out.appendingPathComponent("modele.mln"))
+    for (i, g) in pages.enumerated() { try Data(g.px).write(to: out.appendingPathComponent("page\(i).rgba")) }
+    try JSONEncoder().encode(rep).write(to: out.appendingPathComponent("rapport.json"))
     let r = SoftRenderer(width: 1400, height: 1000)
     let k = Intrinsics(fx: 1000, fy: 1000, cx: 700, cy: 500, width: 1400, height: 1000)
     let views: [(String, SoftRenderer.Camera, SoftRenderer.Mode, Bounds?)] = [
@@ -47,5 +66,36 @@ case "essai":
         ("plan", .ortho(origin: V3(0, 5, 0), right: V3(1, 0, 0), up: V3(0, 0, -1), pixelsPerMeter: 90), .texture, Bounds(min: V3(-50, -5, -50), max: V3(50, 1.5, 50)))]
     try chrono("vues") { for v in views { try PNGWriter.rgba(r.render(m, pages: pages, camera: v.1, mode: v.2, clip: v.3).image).write(to: out.appendingPathComponent("\(v.0).png")) } }
     for (i, g) in pages.enumerated() { try PNGWriter.rgba(g.reduced(maxDimension: 1024)).write(to: out.appendingPathComponent("page\(i).png")) }
-default: print("commandes : apercu, essai")
+case "leger":
+    let m = ScanModel(encoded: try Data(contentsOf: out.appendingPathComponent("modele.mln")))!
+    let l = chrono("allègement") { m.lightweight(to: 40_000) }
+    print(l.triangles.count, l.positions.count)
+    try Exporter.ply(l, name: "l").write(to: out.appendingPathComponent("leger.ply"))
+case "exports":
+    // Repart du modèle enregistré par « essai » et écrit tous les formats.
+    let m = ScanModel(encoded: try Data(contentsOf: out.appendingPathComponent("modele.mln")))!
+    let pages = try m.textures.enumerated().map { i, t in ImageRGBA(width: t.width, height: t.height, px: [UInt8](try Data(contentsOf: out.appendingPathComponent("page\(i).rgba")))) }
+    let d = out.appendingPathComponent("exports"); try? FileManager.default.removeItem(at: d)
+    try FileManager.default.createDirectory(at: d.appendingPathComponent("obj/textures"), withIntermediateDirectories: true)
+    try chrono("glb") { try Exporter.glb(m, name: "demo").write(to: d.appendingPathComponent("demo.glb")) }
+    try chrono("fbx") { try Exporter.fbx(m, name: "demo").write(to: d.appendingPathComponent("demo.fbx")) }
+    try chrono("obj") { for (n, x) in Exporter.obj(m, name: "demo") { try x.write(to: d.appendingPathComponent("obj/" + n)) } }
+    try chrono("ply") { try Exporter.ply(m, name: "demo").write(to: d.appendingPathComponent("demo.ply")) }
+    try chrono("usdz") { try Exporter.usdz(m, name: "demo", to: d.appendingPathComponent("demo.usdz")) }
+    var o = CaptureOptions(); o.maxDepth = 9; o.depthNoise = 0.004; o.poseNoise = 0.002; o.exposureJitter = 0.18
+    let c = SimulatedCapture(scene: DemoScene(), poses: DemoPaths.exterior() + DemoPaths.interior(), options: o)
+    c.cacheDirectory = out.appendingPathComponent("cache")
+    var room = RoomPlanData()
+    let q = [V2(-4.58, -3.58), V2(0.85, -3.58), V2(0.85, 3.58), V2(-4.58, 3.58)]
+    for i in 0..<4 { room.walls.append(.init(a: q[i], b: q[(i + 1) % 4], base: 0, height: 2.7)) }
+    room.openings = [.init(kind: .fenetre, a: V2(-3.9, 3.58), b: V2(-2.7, 3.58), sill: 0.9, height: 1.25), .init(kind: .porte, a: V2(-0.55, 3.58), b: V2(0.55, 3.58), sill: 0, height: 2.2)]
+    room.items = [.init(name: "canapé", center: V3(-4.0, 0.4, -2.15), size: V3(1.1, 0.85, 2.3), yaw: 0)]
+    let rep = try JSONDecoder().decode(ProcessingReport.self, from: try Data(contentsOf: out.appendingPathComponent("rapport.json")))
+    let info = ScanInfo(name: "Maison de démonstration", date: Date(timeIntervalSince1970: 1_790_000_000), preset: .facade, device: "iPad Pro (simulé)", report: rep, northAzimuth: 12,
+                        annotations: [Annotation(kind: .mesure, points: [V3(-0.55, 0.05, 4.0), V3(0.55, 0.05, 4.0)], text: "Largeur de la porte"),
+                                      Annotation(kind: .note, points: [V3(2.7, 5.9, -0.5)], text: "Souche à reprendre")], rooms: [room], levels: Semantics.levels(m))
+    try chrono("pack") { try ClaudePack(info: info, model: m, pages: pages, source: c, encoder: PNGEncoder(), options: ClaudePackOptions(size: .compact, request: "Préparer un plan de rénovation.")).write(to: d.appendingPathComponent("pack")) }
+    try chrono("zip") { try ZipWriter.directory(d.appendingPathComponent("pack"), to: d.appendingPathComponent("pack.zip"), root: "demo") }
+    try chrono("jeu de données") { try DatasetExport.write(to: d.appendingPathComponent("jeu"), source: c, model: m, rawPhoto: { $0 % 20 == 0 ? nil : Data([1]) }, encoder: PNGEncoder()) }
+default: print("commandes : apercu, essai, exports")
 }

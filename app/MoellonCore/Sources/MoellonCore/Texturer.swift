@@ -412,7 +412,9 @@ public final class Texturer: @unchecked Sendable {
         var off = [V3](repeating: V3(0, 0, 0), count: nSeen), fixed = [Bool](repeating: false, count: nSeen)
         for i in 0..<nSeen where cnt[Int(orig[i])] > 1 {
             let d = sum[Int(orig[i])] / cnt[Int(orig[i])] - vcol[i]
-            off[i] = pointwiseMax(V3(repeating: -70), pointwiseMin(V3(repeating: 70), d)); fixed[i] = true
+            // Écart trop fort : ce n'est pas une différence d'exposition mais un bord d'objet mal aligné.
+            if abs(d.x) + abs(d.y) + abs(d.z) > 75 { continue }
+            off[i] = d; fixed[i] = true
         }
         var acc = [V3](repeating: V3(0, 0, 0), count: nSeen), deg = [Float](repeating: 0, count: nSeen)
         for _ in 0..<60 {

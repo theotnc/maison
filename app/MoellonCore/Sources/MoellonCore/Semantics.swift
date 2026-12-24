@@ -57,13 +57,11 @@ public enum Semantics {
         }
         let flat = (0..<nf).map { length(avg[$0]) / max(wsum[$0], 1e-9) }
         let bvh = BVH(positions: m.positions, triangles: m.triangles)
-        var cover = [Float](repeating: -1, count: nf)   // hauteur libre au-dessus, -1 si ciel ouvert
+        var cover = [Float](repeating: -1, count: nf)   // hauteur libre au-dessus, -1 à l'extérieur
         cover.withUnsafeMutableBufferPointer { b in
             let o = SharedPtr(b.baseAddress!)
             parallelRanges(nf, grain: 1024) { s, e in
-                for i in s..<e where fn[i].y > 0.5 {
-                    if let h = bvh.raycast(origin: m.centroid(i) + V3(0, 0.05, 0), direction: V3(0, 1, 0), maxDistance: 7) { o[i] = h.distance }
-                }
+                for i in s..<e where fn[i].y > 0.5 { o[i] = Semantics.clearance(bvh, m.centroid(i)) }
             }
         }
         // Vote des étiquettes ARKit par cases de 12 cm.
@@ -75,10 +73,11 @@ public enum Semantics {
         var out = [UInt8](repeating: 0, count: nf)
         for i in 0..<nf {
             let p = m.centroid(i), n = fn[i], t = m.triangles[i]
-            var green = false
+            var green = false, vivid = false
             if !colors.isEmpty {
                 let s = [t.x, t.y, t.z].reduce(SIMD3<Float>(0, 0, 0)) { $0 + SIMD3<Float>(Float(colors[Int($1)].x), Float(colors[Int($1)].y), Float(colors[Int($1)].z)) }
                 green = s.y > s.x * 1.06 && s.y > s.z * 1.18
+                vivid = s.y > s.x * 1.14 && s.y > s.z * 1.30
             }
             var votes = [Int](repeating: 0, count: 8)
             if !grid.isEmpty {
@@ -93,7 +92,7 @@ public enum Semantics {
             // Une étiquette incompatible avec l'orientation est écartée.
             if cat == .sol && n.y < 0.6 || cat == .plafond && n.y > -0.4 || (cat == .mur || cat == .fenetre || cat == .porte) && abs(n.y) > 0.6 { cat = .autre }
             let open = n.y > 0.5 && cover[i] < 0
-            if green && flat[i] < 0.93 && (n.y < 0.9 || h > 0.25) { cat = .vegetation }
+            if (green && flat[i] < 0.93 || vivid && flat[i] < 0.99) && (n.y < 0.6 || h > 0.3) { cat = .vegetation }
             else if cat == .autre || cat == .sol {
                 if n.y > 0.8 {
                     if h > 2.0 && open { cat = .toiture }
@@ -119,6 +118,17 @@ public enum Semantics {
             out = nxt
         }
         return out
+    }
+
+    private static let skyRays: [V3] = (0..<8).map { let a = Float($0) / 8 * 2 * .pi; return normalize(V3(cos(a), 0.62, sin(a))) }
+    /// Hauteur libre au-dessus d'un point s'il est à l'intérieur, -1 sinon. Un débord de toit ou un arbre
+    /// ne suffit pas : le ciel reste visible de côté.
+    static func clearance(_ bvh: BVH, _ p: V3) -> Float {
+        let o = p + V3(0, 0.05, 0)
+        guard let h = bvh.raycast(origin: o, direction: V3(0, 1, 0), maxDistance: 7) else { return -1 }
+        var miss = 0
+        for d in skyRays where bvh.raycast(origin: o, direction: d, maxDistance: 25, any: true) == nil { miss += 1; if miss > 2 { return -1 } }
+        return h.distance
     }
 
     private static func groundHeight(_ m: Mesh, _ fn: [V3], _ fa: [Float]) -> Float {
@@ -161,13 +171,13 @@ public enum Semantics {
     public static func levels(_ m: ScanModel) -> [Level] {
         var hist = [Int: Float](), ceil = [(Float, Float, V2)]()
         let mesh = m.mesh
-        var ups = [(V3, Float)]()
         for i in m.triangles.indices {
             let c = m.category[i], (n, a) = mesh.faceNormalArea(i), p = mesh.centroid(i)
             if c == Category.sol.rawValue && n.y > 0.8 { hist[Int((p.y / 0.05).rounded(.down)), default: 0] += a }
             if c == Category.plafond.rawValue { ceil.append((p.y, a, V2(p.x, p.z))) }
-            if n.y > 0.7 && c != Category.toiture.rawValue && c != Category.terrain.rawValue && c != Category.vegetation.rawValue { ups.append((p, a)) }
         }
+        if hist.isEmpty { return [] }
+        let bvh = BVH(positions: m.positions, triangles: m.triangles)
         var out = [Level]()
         var h = hist
         while let (k, _) = h.max(by: { $0.value + (h[$0.key + 1] ?? 0) < $1.value + (h[$1.key + 1] ?? 0) }) {
@@ -180,18 +190,19 @@ public enum Semantics {
             let half = tops.reduce(Float(0)) { $0 + $1.1 } / 2
             var s: Float = 0, c: Float?
             for t in tops { s += t.1; if s >= half { c = t.0 - y; break } }
-            out.append(Level(y: y, area: footprint(m, y: y), ceiling: c))
+            out.append(Level(y: y, area: footprint(m, y: y, bvh), ceiling: c))
         }
         return out.sorted { $0.y < $1.y }
     }
     /// Aire intérieure : cases de 5 cm couvertes par un sol ou un meuble de ce niveau.
-    private static func footprint(_ m: ScanModel, y: Float) -> Float {
+    private static func footprint(_ m: ScanModel, y: Float, _ bvh: BVH) -> Float {
         let ex: Set<UInt8> = [Category.toiture.rawValue, Category.terrain.rawValue, Category.vegetation.rawValue]
         var cells = Set<SIMD2<Int32>>()
         for i in m.triangles.indices where !ex.contains(m.category[i]) {
             let t = m.triangles[i], a = m.positions[Int(t.x)], b = m.positions[Int(t.y)], c = m.positions[Int(t.z)]
             let cy = (a.y + b.y + c.y) / 3
             guard cy > y - 0.12, cy < y + 1.3, normalize(cross(b - a, c - a)).y > 0.7 else { continue }
+            if m.category[i] != Category.sol.rawValue && clearance(bvh, (a + b + c) / 3) < 0 { continue }
             Raster.fill(V2(a.x, a.z) * 20 + V2(20000, 20000), V2(b.x, b.z) * 20 + V2(20000, 20000), V2(c.x, c.z) * 20 + V2(20000, 20000), grow: 0, clip: (0, 0, 40000, 40000)) { x, z, _, _, _ in
                 cells.insert(SIMD2(Int32(x), Int32(z)))
             }

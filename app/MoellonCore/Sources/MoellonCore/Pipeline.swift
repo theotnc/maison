@@ -69,6 +69,7 @@ public enum Pipeline {
         }
         rep.voxel = fusion.voxel; rep.rawTriangles = mesh.triangles.count
         guard !mesh.triangles.isEmpty else { throw PipelineError.noSurface }
+        mesh.makeManifold()
         mesh.removeSmallComponents(minArea: 0.03, minExtent: 0.25)
         guard !mesh.triangles.isEmpty else { throw PipelineError.noSurface }
         try progress.update(0.4)

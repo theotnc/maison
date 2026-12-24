@@ -68,6 +68,60 @@ public struct Mesh: Sendable {
         return (out, Int(n))
     }
 
+    /// Sépare les nappes collées : une arête partagée par plus de deux triangles, ou un sommet reliant
+    /// deux surfaces distinctes, est dédoublé. Nécessaire à une simplification saine.
+    public mutating func makeManifold() {
+        let nt = triangles.count
+        guard nt > 0 else { return }
+        // Demi-arêtes triées : (min, max) puis sens.
+        var he = [(UInt64, Int32)](); he.reserveCapacity(nt * 3)
+        for (i, t) in triangles.enumerated() {
+            for (k, (a, b)) in [(t.x, t.y), (t.y, t.z), (t.z, t.x)].enumerated() {
+                he.append((UInt64(min(a, b)) << 33 | UInt64(max(a, b)) << 1 | (a < b ? 0 : 1), Int32(i * 3 + k)))
+            }
+        }
+        he.sort { $0.0 != $1.0 ? $0.0 < $1.0 : $0.1 < $1.1 }
+        // Coins de triangles réunis en éventails autour de chaque sommet.
+        var uf = UnionFind(nt * 3)
+        func join(_ p: Int32, _ q: Int32) {
+            let f = Int(p) / 3, g = Int(q) / 3, k = Int(p) % 3, l = Int(q) % 3
+            uf.union(f * 3 + k, g * 3 + (l + 1) % 3)
+            uf.union(f * 3 + (k + 1) % 3, g * 3 + l)
+        }
+        var i = 0
+        while i < he.count {
+            var j = i, m = i
+            while j < he.count && he[j].0 >> 1 == he[i].0 >> 1 { if he[j].0 & 1 == 0 { m = j + 1 }; j += 1 }
+            var fw = Array(he[i..<m].map { $0.1 }), bw = Array(he[m..<j].map { $0.1 })
+            if fw.count == 1 && bw.count == 1 { join(fw[0], bw[0]) }
+            else {
+                // Appariement qui garde les surfaces les plus lisses.
+                while !fw.isEmpty && !bw.isEmpty {
+                    var best = (0, 0, -Float.greatestFiniteMagnitude)
+                    for (x, p) in fw.enumerated() { for (y, q) in bw.enumerated() {
+                        let d = dot(faceNormalArea(Int(p) / 3).0, faceNormalArea(Int(q) / 3).0)
+                        if d > best.2 { best = (x, y, d) }
+                    } }
+                    join(fw.remove(at: best.0), bw.remove(at: best.1))
+                }
+            }
+            i = j
+        }
+        let hasN = normals.count == positions.count
+        var owner = [Int32](repeating: -1, count: positions.count), dup = [Int: UInt32]()
+        for f in 0..<nt {
+            for k in 0..<3 {
+                let c = f * 3 + k, r = uf.find(c), v = Int(triangles[f][k])
+                if owner[v] < 0 { owner[v] = Int32(r) }
+                if owner[v] == Int32(r) { continue }
+                if let d = dup[r] { triangles[f][k] = d; continue }
+                let d = UInt32(positions.count)
+                positions.append(positions[v]); if hasN { normals.append(normals[v]) }
+                dup[r] = d; triangles[f][k] = d
+            }
+        }
+    }
+
     /// Supprime les îlots flottants : garde les morceaux assez étendus.
     public mutating func removeSmallComponents(minArea: Float, minExtent: Float) {
         let (lab, n) = components()

@@ -72,6 +72,11 @@ public protocol ImageEncoder: Sendable {
     func png(_ image: ImageRGBA) throws -> Data
     /// Image déjà encodée, éventuellement réduite. `nil` si le fichier est illisible.
     func resizedJPEG(_ data: Data, maxDimension: Int, quality: Double) throws -> Data
+    /// PNG 16 bits en niveaux de gris.
+    func gray16(_ v: [UInt16], width: Int, height: Int) throws -> Data
+}
+extension ImageEncoder {
+    public func gray16(_ v: [UInt16], width: Int, height: Int) throws -> Data { PNGWriter.gray16(v, width: width, height: height) }
 }
 
 /// PNG sans compression : suffisant pour les tests et indépendant de la plateforme.
