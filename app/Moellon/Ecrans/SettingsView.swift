@@ -23,7 +23,7 @@ struct SettingsView: View {
                     Picker("Unités", selection: $unite) { Text("Mètres").tag(Unite.metrique); Text("Pieds et pouces").tag(Unite.imperial) }
                 }
                 Section {
-                    LabeledContent("Fichiers exportés", value: poids.formatted(.byteCount(style: .file)))
+                    LabeledContent("Fichiers exportés", value: poids.formatted(.byteCount(style: .file, spellsOutZero: false)))
                     Button("Effacer les fichiers exportés", role: .destructive) { try? FileManager.default.removeItem(at: ExportService.directory); poids = 0 }.disabled(poids == 0)
                 } header: { Text("Stockage") } footer: { Text("Vos scans ne sont pas touchés. Les exports se retrouvent aussi dans Fichiers › Moellon.") }
                 Section {

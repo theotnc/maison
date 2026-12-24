@@ -197,6 +197,34 @@ final class ExportTests: XCTestCase {
         XCTAssertNil(piece.first?.ceiling ?? nil)
         XCTAssertTrue(Semantics.levels(lieu(murs: 1.5)).isEmpty)
     }
+    /// Une surface photographiée ne doit garder aucune hachure, même loin ou vue en biais.
+    func testCouvertureSansTrou() {
+        for (w, h) in [(128, 96), (256, 192)] { for angle in [Float(0), 1.15] {
+            let k = Intrinsics(fx: Float(w) * 0.78, fy: Float(w) * 0.78, cx: Float(w) / 2, cy: Float(h) / 2, width: w, height: h)
+            // Mur vertical passant à 3 m devant la caméra, tourné de `angle`.
+            let n = V3(sin(angle), 0, cos(angle)), o = V3(0, 0, -3)
+            var z = [Float](repeating: 0, count: w * h)
+            for y in 0..<h { for x in 0..<w {
+                let d = V3((Float(x) + 0.5 - k.cx) / k.fx, -(Float(y) + 0.5 - k.cy) / k.fy, -1), t = dot(o, n) / dot(d, n)
+                z[y * w + x] = t > 0 && t < 5 ? t : 0
+            } }
+            let c = CoverageMap()
+            c.add(DepthMap(width: w, height: h, z: z, confidence: [UInt8](repeating: 2, count: w * h)), pose: .identity, intrinsics: k, maxDepth: 5)
+            var vus = 0, total = 0
+            let u = V3(cos(angle), 0, -sin(angle))
+            for i in -300...300 { for j in -100...100 {
+                let p = o + u * (Float(i) * 0.02) + V3(0, Float(j) * 0.02, 0)
+                guard p.z < -0.3, p.z > -4.8, abs(p.x / p.z) < 0.55, abs(p.y / p.z) < 0.40 else { continue }
+                total += 1; if c.value(at: p) > 0 { vus += 1 }
+            } }
+            XCTAssertGreaterThan(total, 1000)
+            XCTAssertEqual(vus, total, "\(w) px, angle \(angle)")
+        } }
+        // L'autre face d'un mur de 20 cm reste à scanner.
+        let c = CoverageMap(), k = Intrinsics(fx: 200, fy: 200, cx: 128, cy: 96, width: 256, height: 192)
+        c.add(DepthMap(width: 256, height: 192, z: [Float](repeating: 2, count: 256 * 192), confidence: [UInt8](repeating: 2, count: 256 * 192)), pose: .identity, intrinsics: k, maxDepth: 5)
+        XCTAssertEqual(c.value(at: V3(0.03, 0.03, -2.22)), 0)
+    }
     func testSurfaceDUnePiece() {
         var r = RoomPlanData()
         let q = [V2(0, 0), V2(4, 0), V2(4, 3), V2(0, 3)]

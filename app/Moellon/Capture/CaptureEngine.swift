@@ -1,4 +1,4 @@
-import ARKit
+@preconcurrency import ARKit
 import CoreImage
 import CoreMotion
 import Observation

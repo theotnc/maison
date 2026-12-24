@@ -56,7 +56,8 @@ final class Library {
         let found = await Task.detached(priority: .userInitiated) { () -> [(ProjectFolder, ProjectRecord)] in
             let fm = FileManager.default
             try? fm.createDirectory(at: root, withIntermediateDirectories: true)
-            if !UserDefaults.standard.bool(forKey: "exempleInstalle") {
+            // Les parcours de test repartent toujours d'un exemple neuf.
+            if !UserDefaults.standard.bool(forKey: "exempleInstalle") || CommandLine.arguments.contains("-essaiUI") {
                 Library.installExample(in: root)
                 UserDefaults.standard.set(true, forKey: "exempleInstalle")
             }

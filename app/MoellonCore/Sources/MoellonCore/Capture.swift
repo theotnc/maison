@@ -76,11 +76,28 @@ public final class CoverageMap: @unchecked Sendable {
     public func add(_ d: DepthMap, pose: M4, intrinsics full: Intrinsics, maxDepth: Float) {
         let k = full.scaled(toWidth: d.width, height: d.height)
         var keys = Set<SIMD3<Int32>>()
-        for y in stride(from: 1, to: d.height, by: 3) { for x in stride(from: 1, to: d.width, by: 3) {
+        let step = 2
+        func point(_ x: Int, _ y: Int) -> V3? {
+            guard x < d.width, y < d.height else { return nil }
             let i = y * d.width + x, z = d.z[i]
-            guard z > 0.1, z < maxDepth, d.confidence[i] > 0 else { continue }
-            keys.insert(key(pose.point(V3((Float(x) + 0.5 - k.cx) / k.fx * z, -(Float(y) + 0.5 - k.cy) / k.fy * z, -z))))
-        } }
+            guard z > 0.1, z < maxDepth, d.confidence[i] > 0 else { return nil }
+            return pose.point(V3((Float(x) + 0.5 - k.cx) / k.fx * z, -(Float(y) + 0.5 - k.cy) / k.fy * z, -z))
+        }
+        var row = (0..<d.width / step + 1).map { point($0 * step, 0) }
+        for y in stride(from: 0, to: d.height, by: step) {
+            let below = (0..<row.count).map { point($0 * step, y + step) }
+            for x in row.indices {
+                guard let p = row[x] else { continue }
+                keys.insert(key(p))
+                // Au loin ou en biais, deux mesures voisines s'écartent de plus d'une case : on relie celles d'une même surface.
+                for q in [x + 1 < row.count ? row[x + 1] : nil, below[x], x + 1 < row.count ? below[x + 1] : nil] {
+                    guard let q else { continue }
+                    let l = length(q - p), n = Int(l / (cell * 0.6))
+                    if n > 0 && l < 0.4 { for j in 1...n { keys.insert(key(p + (q - p) * (Float(j) / Float(n + 1)))) } }
+                }
+            }
+            row = below
+        }
         lock.lock(); for c in keys { cells[c] = min(250, (cells[c] ?? 0) + 1) }; lock.unlock()
     }
     /// Vue de dessus : cases de 20 cm couvertes, pour la carte affichée pendant le scan.
