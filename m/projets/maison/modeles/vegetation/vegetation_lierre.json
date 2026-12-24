@@ -1,0 +1,118 @@
+{
+ "_": "Lierre (tour, mur ouest), arbuste contre la façade nord et souches S1 à S4 (modeleur 3, outils/blender/vegetation_lierre.py, n° 22). Même format et même pose que vegetation.json (voir son en-tête) ; le lierre est posé tel quel (coordonnées de la vue, une instance à l'origine).",
+ "pose": {
+  "position": [
+   0,
+   0
+  ],
+  "cap": 0,
+  "leve": 0.07,
+  "famille": "jardin"
+ },
+ "modeles": {
+  "lierre": {
+   "glb": "lierre.glb",
+   "double_face": true,
+   "ombre_portee": true,
+   "ombre_recue": true,
+   "distance_max": 0,
+   "vent": 0.0
+  },
+  "arbuste_facade_nord": {
+   "glb": "arbuste_facade_nord.glb",
+   "double_face": true,
+   "ombre_portee": true,
+   "ombre_recue": true,
+   "distance_max": 0,
+   "vent": 0.02
+  },
+  "souche_S1": {
+   "glb": "souche_S1.glb",
+   "double_face": false,
+   "ombre_portee": true,
+   "ombre_recue": true,
+   "distance_max": 0,
+   "vent": 0.0
+  },
+  "souche_S2": {
+   "glb": "souche_S2.glb",
+   "double_face": false,
+   "ombre_portee": true,
+   "ombre_recue": true,
+   "distance_max": 0,
+   "vent": 0.0
+  },
+  "souche_S3": {
+   "glb": "souche_S3.glb",
+   "double_face": false,
+   "ombre_portee": true,
+   "ombre_recue": true,
+   "distance_max": 0,
+   "vent": 0.0
+  },
+  "souche_S4": {
+   "glb": "souche_S4.glb",
+   "double_face": false,
+   "ombre_portee": true,
+   "ombre_recue": true,
+   "distance_max": 0,
+   "vent": 0.0
+  }
+ },
+ "instances": {
+  "lierre": [
+   [
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0
+   ]
+  ],
+  "arbuste_facade_nord": [
+   [
+    2.65,
+    -0.089,
+    -3.55,
+    1.0,
+    0.0
+   ]
+  ],
+  "souche_S1": [
+   [
+    -8.37,
+    -1.562,
+    -18.53,
+    1.0,
+    3.955
+   ]
+  ],
+  "souche_S2": [
+   [
+    -5.12,
+    -0.873,
+    -18.29,
+    1.0,
+    1.154
+   ]
+  ],
+  "souche_S3": [
+   [
+    -5.45,
+    -0.91,
+    -14.6,
+    1.0,
+    5.427
+   ]
+  ],
+  "souche_S4": [
+   [
+    -1.62,
+    -1.645,
+    11.18,
+    1.0,
+    3.835
+   ]
+  ]
+ }
+}

@@ -1,0 +1,15 @@
+{
+ "_": "Végétation du jardin (modeleur 2, VEGETATION.md), sans arbres. Format pour le chargement dans realiste.js :\n- pose : identique pour tout le fichier (sol et instances), comme les autres objets du jardin : sans pièce, position [0, 0], cap 0, leve 0,07, famille « jardin ». Le repère des données est celui des GLB du jardin : x vers l'est, y vers le haut, z vers le sud ; la vue ajoute SOL (−0,07) + leve (0,07), soit 0.\n- sol : GLB du sol continu (face unique, deux matières : herbe rase et litière).\n- modeles : un GLB par modèle de plante, origine au pied de la plante (au sol, au centre), y vers le haut. Clés de chaque modèle :\n    glb : chemin relatif à ce dossier ;\n    double_face : true pour les feuillages en cartes (à poser en THREE.DoubleSide, alphaTest 0,5, pas de tri de transparence) ;\n    ombre_portee : la plante porte une ombre (castShadow) ; ombre_recue : elle en reçoit (receiveShadow) ;\n    distance_max : en mètres, au-delà la vue peut ne plus l'afficher (0 = toujours) ;\n    vent : amplitude du balancement en mètres au sommet (0 = aucun ; l'effet est libre, proportionnel à la hauteur dans le modèle).\n- instances : pour chaque modèle, une liste [x, y, z, echelle, rotation], où (x, y, z) est le pied de la plante dans le repère ci-dessus (y = hauteur du sol à cet endroit), echelle un facteur uniforme, rotation un angle en radians autour de l'axe vertical (sens trigonométrique vu de dessus, comme rotation.y de three.js). Matrice : translation(x, y, z) · rotationY(rotation) · échelle(echelle), dans le repère du sol. Un THREE.InstancedMesh par maillage de chaque modèle.\n- le lierre des murs est un modèle comme les autres : plaque verticale dont la face regarde +z du modèle avant rotation.\nLes listes sont produites par outils/blender/vegetation_instances.py ; le sol par outils/blender/vegetation_sol_calcul.py et vegetation_sol.py.",
+ "pose": {
+  "position": [
+   0,
+   0
+  ],
+  "cap": 0,
+  "leve": 0.07,
+  "famille": "jardin"
+ },
+ "sol": "sol_jardin.glb",
+ "modeles": {},
+ "instances": {}
+}
