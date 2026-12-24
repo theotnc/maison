@@ -1,5 +1,5 @@
 extension ClaudePack {
-    /// Aide de lecture livrée dans chaque dossier. Teste : MoellonCore/Tests/pack_test.py
+    /// Aide de lecture livrée dans chaque dossier. Vérifiée par Tests/pack_test.py.
     static let python = #"""
 """Lecture d'un dossier Moellon. Dépendance : numpy (Pillow en option pour les altitudes).
 
@@ -93,7 +93,7 @@ class Scan:
             q = np.cross(s, e1)
             v = q @ d * f
             r = (e2 * q).sum(1) * f
-        ok = (np.abs(det) > 1e-12) & (u >= 0) & (v >= 0) & (u + v <= 1) & (r > 1e-4)
+            ok = (np.abs(det) > 1e-12) & (u >= 0) & (v >= 0) & (u + v <= 1) & (r > 1e-4)
         r = np.sort(r[ok])
         return r if tous else (float(r[0]) if len(r) else float("inf"))
 

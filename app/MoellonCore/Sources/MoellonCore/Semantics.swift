@@ -117,7 +117,28 @@ public enum Semantics {
             }
             out = nxt
         }
+        absorb(&out, nb, fa)
         return out
+    }
+    /// Les îlots trop petits pour leur catégorie prennent celle qui les entoure (tuiles dans un arbre, herbe sur un mur).
+    private static func absorb(_ c: inout [UInt8], _ nb: [Int32], _ area: [Float]) {
+        for _ in 0..<2 {
+            var seen = [Bool](repeating: false, count: c.count)
+            for s in c.indices where !seen[s] {
+                var part = [s], k = 0, a: Float = 0, around = [Float](repeating: 0, count: Category.allCases.count)
+                seen[s] = true
+                while k < part.count {
+                    let i = part[k]; k += 1; a += area[i]
+                    for e in 0..<3 {
+                        let o = Int(nb[i * 3 + e]); if o < 0 { continue }
+                        if c[o] != c[s] { around[Int(c[o])] += area[o].squareRoot() } else if !seen[o] { seen[o] = true; part.append(o) }
+                    }
+                }
+                let lim: Float
+                switch Category(rawValue: c[s])! { case .toiture: lim = 2.5; case .terrain, .sol: lim = 0.4; case .vegetation: lim = 0.12; case .autre: lim = 0.02; default: lim = 0.1 }
+                if a < lim, let b = around.indices.max(by: { around[$0] < around[$1] }), around[b] > 0 { for i in part { c[i] = UInt8(b) } }
+            }
+        }
     }
 
     private static let skyRays: [V3] = (0..<8).map { let a = Float($0) / 8 * 2 * .pi; return normalize(V3(cos(a), 0.62, sin(a))) }

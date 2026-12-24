@@ -1,7 +1,9 @@
 name: App iPad
 on:
   push:
+    branches: ["claude/**"]
     paths: ["app/**", ".github/workflows/app-ipad.yml"]
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
@@ -12,12 +14,36 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26, macos-15, macos-26-intel, macos-15-intel]
+        os: [macos-26-intel, macos-15-intel, macos-26]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
-      - run: |
-          sw_vers; sysctl -n machdep.cpu.brand_string hw.memsize hw.ncpu
-          ls -d /Applications/Xcode*.app; xcodebuild -version; swift --version
-          xcrun simctl list devices available | grep -i ipad
-          xcodebuild -showsdks | grep -i ios
+      - uses: actions/checkout@v4
+      - name: Metal dans le simulateur
+        run: |
+          xcodebuild -version; sysctl -n hw.ncpu hw.memsize machdep.cpu.brand_string
+          cat > /tmp/m.swift <<'S'
+          import Metal
+          import Foundation
+          let d = MTLCreateSystemDefaultDevice()
+          print("METAL", d?.name ?? "aucun")
+          if let d { print("famille", d.supportsFamily(.apple2), d.supportsFamily(.common3), d.supportsFamily(.metal3), d.maxBufferLength)
+            let lib = try? d.makeLibrary(source: "#include <metal_stdlib>\nusing namespace metal; kernel void k(device float *a [[buffer(0)]], uint i [[thread_position_in_grid]]) { a[i] = i; }", options: nil)
+            let p = try! d.makeComputePipelineState(function: lib!.makeFunction(name: "k")!)
+            let b = d.makeBuffer(length: 64)!; let q = d.makeCommandQueue()!, c = q.makeCommandBuffer()!, e = c.makeComputeCommandEncoder()!
+            e.setComputePipelineState(p); e.setBuffer(b, offset: 0, index: 0); e.dispatchThreads(MTLSize(width: 16, height: 1, depth: 1), threadsPerThreadgroup: MTLSize(width: 1, height: 1, depth: 1)); e.endEncoding(); c.commit(); c.waitUntilCompleted()
+            print("calcul", b.contents().load(fromByteOffset: 60, as: Float.self))
+          }
+          S
+          A=$(uname -m)
+          swiftc /tmp/m.swift -o /tmp/mac && /tmp/mac || true
+          xcrun --sdk iphonesimulator swiftc -target $A-apple-ios17.0-simulator /tmp/m.swift -o /tmp/sim
+          xcrun simctl list devices available | grep -i ipad || true
+          U=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k,v in d.items() for x in v if 'iPad Pro' in x['name'] and '13' in x['name']][-1])")
+          time xcrun simctl boot $U && time xcrun simctl bootstatus $U -b | tail -2
+          xcrun simctl spawn $U /tmp/sim || true
+      - name: Moteur sur macOS
+        if: matrix.os == 'macos-26-intel'
+        run: |
+          cd app/MoellonCore
+          time swift test -c release -Xswiftc -enable-testing 2>&1 | grep -E "error|failed|Executed|warning" | tail -20

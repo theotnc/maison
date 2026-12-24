@@ -152,6 +152,17 @@ public enum DemoPaths {
             let a = Float(i) / Float(m) * 2 * .pi
             out.append(.lookAt(eye: V3(cos(a) * 9.2, 1.6, 2 + sin(a) * 10), target: V3(cos(a) * 14, 0.7, 2 + sin(a) * 15)))
             out.append(.lookAt(eye: V3(cos(a) * 10.4, 5.2, 2 + sin(a) * 11.4), target: V3(cos(a) * 6, 0.4, 2 + sin(a) * 7)))
+            // Vues prises à la perche au-dessus des haies et par-delà la clôture.
+            out.append(.lookAt(eye: V3(cos(a) * 11.5, 4.4, 2 + sin(a) * 12.5), target: V3(cos(a) * 13.5, 0.2, 2 + sin(a) * 14.5)))
+            let k = 1 / max(abs(cos(a)) / 14.6, abs(sin(a)) / 14.4)
+            out.append(.lookAt(eye: V3(cos(a) * k, 2.2, 1.8 + sin(a) * k), target: V3(cos(a) * k * 0.7, 0.4, 1.8 + sin(a) * k * 0.7)))
+        }
+        // Tour de chaque arbre, sous le houppier puis au-dessus.
+        for (t, h) in [(V3(-7.3, 0, 9.6), Float(2.6)), (V3(7.7, 0, 10.9), 2.3), (V3(-8.0, 0, -5.4), 2.8), (V3(8.9, 0, 1.6), 2.0)] {
+            for (y, r, n) in [(Float(1.6), Float(3.1), 10), (h + 2.6, 2.6, 8)] { for j in 0..<n {
+                let a = Float(j) / Float(n) * 2 * .pi + y
+                out.append(.lookAt(eye: t + V3(cos(a) * r, y, sin(a) * r), target: t + V3(0, h, 0)))
+            } }
         }
         return out
     }

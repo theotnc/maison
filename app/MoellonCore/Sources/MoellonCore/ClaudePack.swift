@@ -222,25 +222,53 @@ public final class ClaudePack {
 
     // MARK: Photos
 
-    /// Choisit des vues réparties dans l'espace et les directions.
-    static func spread(_ frames: [Keyframe], count: Int) -> [Int] {
+    /// Choisit les vues qui montrent le plus de choses utiles et encore jamais vues : le bâti compte
+    /// plus que la pelouse, et une vue proche plus qu'une vue lointaine.
+    static func select(_ frames: [Keyframe], model: ScanModel, bvh: BVH, count: Int) -> [Int] {
         let ok = frames.indices.filter { frames[$0].usable }
         guard ok.count > count else { return ok }
-        func dist(_ a: Int, _ b: Int) -> Float { length(frames[a].pose.t - frames[b].pose.t) + 1.4 * length(frames[a].pose.z - frames[b].pose.z) }
-        var sel = [ok.max { frames[$0].sharpness < frames[$1].sharpness }!]
-        var d = ok.map { dist($0, sel[0]) }
-        while sel.count < count {
-            let k = d.indices.max { d[$0] * (0.5 + 0.5 * frames[ok[$0]].sharpness) < d[$1] * (0.5 + 0.5 * frames[ok[$1]].sharpness) }!
-            sel.append(ok[k])
-            for i in d.indices { d[i] = min(d[i], dist(ok[i], ok[k])) }
+        let weight: [Float] = Category.allCases.map { c in
+            switch c { case .terrain: return 0.25; case .vegetation: return 0.35; case .sol, .plafond: return 0.5; case .porte, .fenetre: return 1.6; default: return 1 }
+        }
+        var seen = [[(SIMD4<Int32>, Float)]](repeating: [], count: ok.count)
+        seen.withUnsafeMutableBufferPointer { b in
+            let o = SharedPtr(b.baseAddress!)
+            parallelRanges(ok.count, grain: 4) { s, e in
+                for n in s..<e {
+                    let f = frames[ok[n]], k = f.intrinsics
+                    var l = [(SIMD4<Int32>, Float)]()
+                    for j in 0..<9 { for i in 0..<12 {
+                        let u = (Float(i) + 0.5) / 12 * Float(k.width), v = (Float(j) + 0.5) / 9 * Float(k.height)
+                        let d = normalize(f.pose.direction(V3((u - k.cx) / k.fx, -(v - k.cy) / k.fy, -1)))
+                        guard let h = bvh.raycast(origin: f.pose.t, direction: d, maxDistance: 25) else { continue }
+                        let q = (h.point / 0.8).rounded(.down)
+                        let side = abs(d.y) > 0.7 ? 4 : Int32(((atan2(d.z, d.x) / (.pi / 2)).rounded(.down)) + 2) % 4
+                        let c = model.category.isEmpty ? 0 : Int(model.category[h.triangle])
+                        l.append((SIMD4(Int32(q.x), Int32(q.y), Int32(q.z), Int32(side)), weight[min(c, weight.count - 1)] * min(1, 9 / max(1, h.distance)) * (0.5 + 0.5 * f.sharpness)))
+                    } }
+                    o[n] = l
+                }
+            }
+        }
+        var best = [SIMD4<Int32>: Float](), sel = [Int](), left = Set(seen.indices)
+        while sel.count < count, !left.isEmpty {
+            var top = (-1, Float(-1))
+            for n in left.sorted() {
+                var g: Float = 0
+                for (c, w) in seen[n] { g += max(0, w - (best[c] ?? 0)) }
+                if g > top.1 { top = (n, g) }
+            }
+            if top.1 <= 0 { break }
+            for (c, w) in seen[top.0] { best[c] = max(best[c] ?? 0, w) }
+            left.remove(top.0); sel.append(ok[top.0])
         }
         return sel.sorted()
     }
 
     private func writePhotos() throws {
         guard let src = source, !src.frames.isEmpty else { return }
-        let ids = ClaudePack.spread(src.frames, count: options.photos)
         let bvh = BVH(positions: model.positions, triangles: model.triangles)
+        let ids = ClaudePack.select(src.frames, model: model, bvh: bvh, count: options.photos)
         var cams = [[String: Any]]()
         let cols = 6, tw = 256
         let rows = (ids.count + cols - 1) / cols
