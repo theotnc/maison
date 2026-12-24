@@ -9,31 +9,85 @@ permissions:
 concurrency:
   group: app-ipad-${{ github.ref }}
   cancel-in-progress: true
+env:
+  PROJET: -project Moellon.xcodeproj -scheme Moellon
 jobs:
-  compilation:
-    name: Compilation iPad (${{ matrix.os }})
-    strategy:
-      fail-fast: false
-      matrix: { os: [macos-26, macos-26-intel] }
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
+  appareil:
+    name: Compilation pour iPad
+    runs-on: macos-26
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - name: Compilation pour iPad, sans signature
+        with: { sparse-checkout: "app\n.github" }
+      - name: Compilation sans signature
         run: |
-          set -o pipefail; cd app; xcodebuild -version
-          xcodebuild -project Moellon.xcodeproj -scheme Moellon -destination 'generic/platform=iOS' -configuration Release -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO build > /tmp/build.log 2>&1 || R=1
-          grep -E "(error|warning): " /tmp/build.log | grep -v "Metadata extraction" | sort -u | sed 's|/Users/runner/work/maison/maison/||' | head -120
+          cd app; xcodebuild -version
+          xcodebuild $PROJET -destination 'generic/platform=iOS' -configuration Release -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO build > /tmp/build.log 2>&1 || R=1
+          grep -E "(error|warning): " /tmp/build.log | grep -v "Metadata extraction" | sort -u | sed "s|$GITHUB_WORKSPACE/||" | head -150
           exit ${R:-0}
       - name: Contenu de l'app
-        if: matrix.os == 'macos-26'
         run: |
-          cd /tmp/dd/Build/Products/Release-iphoneos/Moellon.app; du -sh .; ls; ls Exemple.moellon | head; plutil -p Info.plist | grep -E "MinimumOS|DTSDK|Device|Icon" | head
+          cd /tmp/dd/Build/Products/Release-iphoneos/Moellon.app; du -sh .; ls; ls Exemple.moellon; plutil -p Info.plist | grep -E "MinimumOS|DTSDK|Device|Icon"
       - name: Textes à traduire
-        if: matrix.os == 'macos-26'
         run: |
           cd app; xcodebuild -exportLocalizations -project Moellon.xcodeproj -localizationPath /tmp/loc -exportLanguage en CODE_SIGNING_ALLOWED=NO > /tmp/loc.log 2>&1 || tail -30 /tmp/loc.log
-          find /tmp/loc -name "*.xliff" | head
+          find /tmp/loc -name "*.xliff"
       - uses: actions/upload-artifact@v4
-        if: matrix.os == 'macos-26'
         with: { name: traductions, path: /tmp/loc, if-no-files-found: ignore }
+
+  moteur:
+    name: Tests du moteur
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: app/MoellonCore }
+      - run: |
+          set -o pipefail; cd app/MoellonCore
+          swift test -c release -Xswiftc -enable-testing 2>&1 | grep -E "error|failed|Executed|passed \(" | tail -60
+
+  simulateur:
+    name: Tests et captures (${{ matrix.langue }})
+    runs-on: macos-26
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix: { langue: [fr, en] }
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: "app\n.github" }
+      - name: Démarrage du simulateur
+        run: |
+          U=$(xcrun simctl list devices available | grep -E "iPad Pro 13-inch" | head -1 | grep -oE "[0-9A-F-]{36}"); echo "SIM=$U" >> $GITHUB_ENV
+          xcrun simctl boot $U; mkdir -p /tmp/sorties /tmp/captures; chmod 777 /tmp/sorties /tmp/captures
+      - name: Compilation des tests
+        run: |
+          cd app
+          xcodebuild $PROJET -destination "id=$SIM" -configuration Release -derivedDataPath /tmp/dd ENABLE_TESTABILITY=YES ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO build-for-testing > /tmp/build.log 2>&1 || R=1
+          grep -E "(error|warning): " /tmp/build.log | grep -v "Metadata extraction" | sort -u | sed "s|$GITHUB_WORKSPACE/||" | head -80
+          exit ${R:-0}
+      - name: Tests de l'app
+        if: matrix.langue == 'fr'
+        run: |
+          cd app; xcrun simctl bootstatus $SIM > /dev/null
+          TEST_RUNNER_SORTIES=/tmp/sorties xcodebuild $PROJET -destination "id=$SIM" -configuration Release -derivedDataPath /tmp/dd -parallel-testing-enabled NO -only-testing:MoellonTests -resultBundlePath /tmp/unitaires.xcresult test-without-building > /tmp/t1.log 2>&1 || R=1
+          grep -E "error:|Test Case|EXPORT|Executed|crash|Fatal" /tmp/t1.log | tail -80
+          xcrun xcresulttool export attachments --path /tmp/unitaires.xcresult --output-path /tmp/sorties/pieces > /dev/null || true
+          exit ${R:-0}
+      - name: Parcours de l'app et captures
+        if: always()
+        run: |
+          cd app; xcrun simctl bootstatus $SIM > /dev/null
+          xcrun simctl status_bar $SIM override --time "2026-06-21T09:41:00.000+02:00" --batteryState charged --batteryLevel 100 --wifiBars 3 || true
+          TEST_RUNNER_CAPTURES=/tmp/captures TEST_RUNNER_LANGUE=${{ matrix.langue }} xcodebuild $PROJET -destination "id=$SIM" -configuration Release -derivedDataPath /tmp/dd -parallel-testing-enabled NO -only-testing:MoellonUITests -resultBundlePath /tmp/ui.xcresult test-without-building > /tmp/t2.log 2>&1 || R=1
+          grep -E "error:|Test Case|Executed|crash|Fatal" /tmp/t2.log | tail -50; ls -la /tmp/captures
+          exit ${R:-0}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "captures-${{ matrix.langue }}", path: /tmp/captures, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.langue == 'fr'
+        with: { name: sorties, path: /tmp/sorties, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: "journaux-${{ matrix.langue }}", path: "/tmp/*.log" }

@@ -1,5 +1,6 @@
 import ARKit
 import MetalKit
+import SwiftUI
 import MoellonCore
 
 /// Affiche la caméra et, par-dessus, ce qui reste à scanner.

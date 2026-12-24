@@ -1,4 +1,5 @@
 import ARKit
+import CoreImage
 import CoreMotion
 import Observation
 import UIKit
@@ -58,7 +59,7 @@ final class MeshChunk {
 
 /// Pilote la session ARKit : choisit les images clés, les enregistre avec leur profondeur et suit la couverture.
 @Observable
-final class CaptureEngine: NSObject, ARSessionDelegate {
+final class CaptureEngine: NSObject, ARSessionDelegate, @unchecked Sendable {
     enum Phase: Equatable { case attente, preparation, scan, pause, enregistrement, termine }
 
     // État affiché, modifié sur le fil principal.
@@ -69,7 +70,8 @@ final class CaptureEngine: NSObject, ARSessionDelegate {
     private(set) var started: Date?
     private(set) var elapsed: TimeInterval = 0
     private(set) var map: [SIMD2<Int32>] = []
-    private(set) var position = V3(0, 0, 0), heading: Float = 0
+    private(set) var position = V3(0, 0, 0)
+    private(set) var heading: Float = 0
     /// Premier numéro d'image de cette séance.
     private(set) var firstID = 0
     /// Éclair discret à chaque photo prise.
@@ -92,7 +94,8 @@ final class CaptureEngine: NSObject, ARSessionDelegate {
     @ObservationIgnored private var meshAnchors: [UUID: ARMeshAnchor] = [:]
     @ObservationIgnored private var currentAnchor: (id: UUID, pose: M4, count: Int)?
     @ObservationIgnored private var north = NorthEstimator()
-    @ObservationIgnored private var lastUI: TimeInterval = 0, lastMap: TimeInterval = 0
+    @ObservationIgnored private var lastUI: TimeInterval = 0
+    @ObservationIgnored private var lastMap: TimeInterval = 0
     @ObservationIgnored private var shownGuidance: (Guidance?, TimeInterval) = (nil, 0)
     @ObservationIgnored private var frameFile: FileHandle?
     // Protégés par `lock`.
