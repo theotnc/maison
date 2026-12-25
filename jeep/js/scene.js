@@ -25,9 +25,9 @@ export class Scene {
     if (brut < 400) this.moy = (this.moy || 16) * .9 + brut * .1; this.lent = this.moy > 42; const vise = this.lent ? Math.min(1, this.ratio) : this.ratio; if (vise !== this.reel) { this.reel = vise; this.rendu.setPixelRatio(vise); }
     if (this.ombre && (!anim || !this.lent || (this.nb = (this.nb || 0) + 1) % 6 === 0)) { this.rendu.shadowMap.needsUpdate = true; this.ombre = false; } this.sale = false; this.peindre();
   }
-  /** L'œil s'habitue à la pénombre de l'habitacle ; sous la voiture, une lampe d'atelier suit la caméra. */
+  /** L'œil s'habitue à la pénombre de l'habitacle ; sous la voiture et en vue transparente, une lampe d'atelier suit la caméra. */
   exposer() {
-    const p = this.cam.position, d = Math.max(.75 - p.x, p.x - 3.25, Math.abs(p.z) - .7, .55 - p.y, p.y - 1.56), k = Math.min(1, Math.max(0, .5 - d * 8)), e = k * k * (3 - 2 * k), v = Math.min(1, Math.max(0, (.34 - p.y) / .32)), b = v * v * (3 - 2 * v) * (1 - e);
+    const p = this.cam.position, d = Math.max(.75 - p.x, p.x - 3.25, Math.abs(p.z) - .7, .55 - p.y, p.y - 1.56), k = Math.min(1, Math.max(0, .5 - d * 8)), e = k * k * (3 - 2 * k), v = Math.min(1, Math.max(0, (.34 - p.y) / .32)), b = Math.max(v * v * (3 - 2 * v) * (1 - e), this.fouille?.() ? .8 : 0);
     communs.uRebond.value = .17 * e + .17 * b; this.rendu.toneMappingExposure = 1.05 * (1 + e * (this.decor.nom === 'studio' ? 2.2 : 1) + b * .25); this.decor.dessous(b, p, this.ctrl.target);
   }
   peindre() { const haut = this.cam.position.y > this.sol.position.y + .02; this.exposer(); this.decor.ombre.visible = haut && !this.sansSol; this.decor.contact.material.opacity = Math.max(0, communs.uOcc.value * 2 - 1); this.decor.contact.visible = haut && !!this.decor.pretContact && this.decor.contact.material.opacity > 0; this.decor.fond.visible = haut; this.scene.background = haut ? null : this.decor.fosse; this.rendu.render(this.scene, this.cam); this.apres?.(); }

@@ -22,12 +22,12 @@ def build():
     yy = np.linspace(-1, 1, 25)
     fr = [(-620 + 34 * abs(t) ** 2, t * float(seam_y(-600))) for t in yy]; re = [(486 + 52 * t * t, t * float(seam_y(530))) for t in yy[::-1]]
     pg = P(fr + re).buffer(-2.5); ex = [([(-600, s * 210), (480, s * 292)], 14) for s in (-1, 1)] + [([(-600, s * 236), (480, s * 318)], 14) for s in (-1, 1)] + [([(-560, s * (float(seam_y(-560)) - d)), (500, s * (float(seam_y(500)) - d))], 22) for s in (-1, 1) for d in (14, 34)]
-    outer = panel(hood, pg, 34, 5, 18, 1, ex)
+    outer = panel(hood, pg, 34, 5, 14, 1, ex)
     # doublure de capot : caisson nervuré
     inn = pg.buffer(-22)
     wins = union(rect(-520, -560, -210, -60, 40), rect(-520, 60, -210, 560, 40), rect(-120, -600, 160, -60, 40), rect(-120, 60, 160, 600, 40), rect(230, -640, 420, 640, 40))
-    def hin(p): q = hood(p); q[:, 2] -= 24; return q
-    inner = panel(hin, inn.difference(wins), 40, 4, 12, 1, thick=0)
+    def hin(p): q = hood(p); q[:, 2] -= 19; return q
+    inner = panel(hin, inn.difference(wins), 40, 4, 8, 1, thick=0)
     part('capot', 'Capot', 'OUV', {EXT: outer, 'peinture_int': flip(inner)}, (-200, 0, 900), fig='SXJ-510', it=1, en='Hood', mv=dict(t='rot', o=[505, 0, 1118], a=[0, 1, 0], d=52, n='Ouvrir le capot'))
     for s, e in ((1, 'd'), (-1, 'g')):
         g = join(extrude(P([(470, 1092), (560, 1096), (590, 1070), (575, 1040), (548, 1040), (540, 1068), (470, 1076)]), 4, .5, 'y', (0, s * 690 - 2, 0)), box(400, s * 690 - 18, 1078, 480, s * 690 + 18, 1082, 1), cyl((556, s * 690 - 14, 1056), (556, s * 690 + 14, 1056), 7))

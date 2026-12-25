@@ -41,15 +41,21 @@ function tetes() {
 export class Vehicule {
   constructor() { this.groupe = new THREE.Group(); this.M = creerMateriaux(); this.parts = new Map(); this.boulons = []; this.e = 0; this.eSys = {}; this.masques = new Set(); this.sysOff = new Set(); this.isoles = null; this.fantomes = null; this.rayonx = false; this.sel = null; this.ouvertures = new Map(); this.theta = 0; this.route = 0; this.garder = false; this.coupe = false; this.lifts = []; this.dep = new Map(); this.cartersFantomes = false; }
 
-  async charger(base, progres) {
-    const [geo, meta] = await Promise.all([chargerGeometrie(base + 'modele/', progres), fetch(base + 'modele/pieces.json').then(r => r.json())]);
+  #maillages(P, prims) { for (const [mat, bg] of prims) { const m = new THREE.Mesh(bg, this.M[mat] || this.M.acier); m.userData = { id: P.id, mat }; m.castShadow = !/verre/.test(mat); m.receiveShadow = true; m.updateMatrix(); m.matrixAutoUpdate = false; P.grp.add(m); P.mesh.push(m); } }
+  /** Remplace les maillages par l'autre niveau de détail, sans toucher à l'état de la vue. */
+  async detailler(leger, progres) {
+    const geo = await chargerGeometrie(this.base + 'modele/', progres, leger); this.leger = leger;
+    for (const P of this.parts.values()) { const g = geo.get(P.id); if (!g) continue; for (const m of P.mesh) { P.grp.remove(m); m.geometry.dispose(); } P.mesh.length = 0; this.#maillages(P, g.prims); P.mode = ''; } this.maj();
+  }
+
+  async charger(base, progres, leger = false) {
+    this.base = base; this.leger = leger; const [geo, meta] = await Promise.all([chargerGeometrie(base + 'modele/', progres, leger), fetch(base + 'modele/pieces.json').then(r => r.json())]);
     this.fantome = fantome(); this.mSel = {}; this.mFond = {}; this.mFin = {};
     for (const k in this.M) { const m = this.M[k], s = this.mSel[k] = copie(m); s.emissive = new THREE.Color('#ff3b1f'); s.emissiveIntensity = .55; if (s.transparent) s.opacity = Math.max(.5, s.opacity); const f = this.mFond[k] = copie(m); f.transparent = true; f.userData.op = m.transparent ? m.opacity : 1; }
     for (const p of meta.pieces) {
       const g = geo.get(p.id); if (!g) continue; const grp = new THREE.Group(); grp.matrixAutoUpdate = false; grp.name = p.id; const mesh = [];
-      for (const [mat, bg] of g.prims) { const m = new THREE.Mesh(bg, this.M[mat] || this.M.acier); m.userData = { id: p.id, mat }; m.castShadow = !/verre/.test(mat); m.receiveShadow = true; m.updateMatrix(); m.matrixAutoUpdate = false; grp.add(m); mesh.push(m); }
       const pd = (PARTIC.find(([r]) => r.test(p.id)) || [])[1] || DECAL[p.asm] || [0, 0, 0], bb = g.bb.length === 6 && g.bb;
-      const P = { ...p, grp, mesh, bb, out: V(p.out || [0, 0, 0]), dec: V(pd), D: new THREE.Matrix4(), mode: 'n', b: [], hab: HABITABLE.has(p.asm) };
+      const P = { ...p, grp, mesh, bb, out: V(p.out || [0, 0, 0]), dec: V(pd), D: new THREE.Matrix4(), mode: 'n', b: [], hab: HABITABLE.has(p.asm) }; this.#maillages(P, g.prims);
       if (p.cin) { const c = p.cin; P.cin = { ...c, o: c.o && V(c.o), a: c.a && U(c.a), u: c.u && U(c.u), w: c.w && U(c.w), R: c.R / 1000, l: c.l / 1000, h: c.h / 1000, pist: c.m === 'p' && c.R !== undefined }; }
       if (p.mv) P.mv = p.mv.t === 'rot' ? { ...p.mv, o: V(p.mv.o), a: U(p.mv.a) } : { ...p.mv, v: V(p.mv.v) };
       this.parts.set(p.id, P); this.groupe.add(grp);

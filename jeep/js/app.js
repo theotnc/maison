@@ -16,10 +16,10 @@ class App {
   async demarrer(init) {
     this.sc = new Scene($('vue')); this.veh = new Vehicule(); this.db = new Donnees(this.veh);
     const s = { ...memo.lire(), ...init }; this.nomDecor = DECORS[s.decor] ? s.decor : 'exterieur'; const decor = this.sc.preparer(this.nomDecor, this.nuit).catch(e => console.warn('décor', e));
-    await this.veh.charger(BASE, (n, t) => { const x = Math.min(1, n / (t || OCT)); $('attente-txt').textContent = `${(n / 1e6).toFixed(1).replace('.', ',')} Mo sur ${((t || OCT) / 1e6).toFixed(1).replace('.', ',')}`; $('attente-barre').style.width = x * 100 + '%'; });
+    await this.veh.charger(BASE, (n, t) => { const x = Math.min(1, n / (t || OCT)); $('attente-txt').textContent = `${(n / 1e6).toFixed(1).replace('.', ',')} Mo sur ${((t || OCT) / 1e6).toFixed(1).replace('.', ',')}`; $('attente-barre').style.width = x * 100 + '%'; }, typeof s.leger === 'boolean' ? s.leger : matchMedia('(pointer: coarse)').matches);
     await this.db.charger(BASE); this.lect = new Lecteur(this.veh); this.ia = new Assistant(this); this.sc.scene.add(this.veh.groupe); this.sc.auClic = () => { if (this.lect.joue || this.lect.etapes.length) this.etat.libre = true; };
     await decor; if (this.veh.solAO) await this.sc.decor.contactSol(this.veh.solAO);
-    this.interface(); this.veh.maj(); this.sc.salir(true); this.sc.ticks.push(dt => this.tic(dt)); this.sc.apres = () => this.etiquette(); this.sc.cadrer(this.veh.boite(this.veh.parts.keys()), VUES['Trois quarts avant'], { marge: .84, d: .001 });
+    this.sc.fouille = () => this.veh.rayonx || !!this.veh.fantomes || !!this.veh.coupe; this.interface(); this.veh.maj(); this.sc.salir(true); this.sc.ticks.push(dt => this.tic(dt)); this.sc.apres = () => this.etiquette(); this.sc.cadrer(this.veh.boite(this.veh.parts.keys()), VUES['Trois quarts avant'], { marge: .84, d: .001 });
     this.restaurer(s, init); $('attente').remove(); this.pret = true;
     addEventListener('hashchange', () => this.ancre()); if (!init?.cam) this.ancre(); hot?.snapshot?.(() => this.photo());
   }
@@ -49,7 +49,7 @@ class App {
     for (const k in DECORS) $('cfg-decor').append(h('option', { value: k }, DECORS[k])); $('cfg-decor').value = this.nomDecor; $('cfg-decor').onchange = e => { this.nomDecor = e.target.value; memo.ecrire({ decor: this.nomDecor }); this.sc.changerDecor(this.nomDecor, this.nuit); };
     const B = [['vue', 'Vues', () => this.menuVues()], ['rayon', 'Rayons X', b => { this.veh.rayonx = !this.veh.rayonx; this.maj(); return this.veh.rayonx; }], ['coupe', 'Coupe', b => this.menuCoupe()], ['mesure', 'Mesurer', b => this.mesurer()], ['marche', 'En marche', b => this.enMarche()], ['porte', 'Ouvrants', b => this.ouvrants()], ['zero', 'Remettre à zéro', () => this.zero()]];
     this.btn = {}; for (const [i, n, f] of B) { const b = this.btn[i] = h('button', { title: n, 'aria-label': n, 'aria-pressed': i === 'zero' ? null : 'false', on: { click: () => { const r = f(b); if (i !== 'zero') b.setAttribute('aria-pressed', String(!!r)); } } }, icone(i), h('span', null, n)); $('outils').append(b); }
-    $('menu-vues').append(...Object.entries(VUES).map(([n, d]) => h('button', { on: { click: () => { this.fermerVues(); this.sc.cadrer(this.veh.boite(this.etat.sel && this.veh.isoles ? this.veh.isoles : this.veh.parts.keys()), d, { marge: .9 }); } } }, n)));
+    $('menu-vues').append(...Object.entries(VUES).map(([n, d]) => h('button', { on: { click: () => { this.fermerVues(); this.sc.cadrer(this.veh.boite(this.etat.sel && this.veh.isoles ? this.veh.isoles : this.veh.parts.keys()), d, { marge: .9 }); } } }, n)), h('button', { id: 'b-detail', on: { click: () => this.detail() } }, this.veh.leger ? 'Passer en détail maximal' : 'Passer en détail allégé'));
     $('b-desosser').append(icone('lire'), h('span', null, 'Tout désosser')); $('b-desosser').onclick = () => this.desosser(); $('eclate').oninput = e => this.eclater(e.target.value / 100);
     $('b-prec').append(icone('prec')); $('b-suiv').append(icone('suiv')); $('b-jouer').append(icone('pause')); $('b-prec').onclick = () => this.pas(-1); $('b-suiv').onclick = () => this.pas(1); $('b-jouer').onclick = () => this.jouer(); $('b-fin').onclick = () => this.quitterFilm();
     $('temps').oninput = e => { this.lect.joue = false; this.lect.aller(e.target.value / 1000 * this.lect.duree); this.etat.libre = false; this.film(true); this.maj(); }; $('b-vitesse').onclick = () => { const v = this.lect.vitesse = { 1: 2, 2: 4, 4: .5, .5: 1 }[this.lect.vitesse]; $('b-vitesse').textContent = String(v).replace('.', ',') + '×'; };
@@ -64,6 +64,13 @@ class App {
   }
   bulle(t, e) { const b = $('bulle'); b.hidden = !t; if (!t) return; b.textContent = t; const r = this.sc.hote.getBoundingClientRect(), x = e.clientX - r.left; b.style.left = Math.min(x, r.width - 230) + 'px'; b.style.top = e.clientY - r.top + 'px'; }
   annonce(t, s) { const a = $('annonce'); a.hidden = !t; a.replaceChildren(); if (t) a.append(h('b', null, t), s || ''); }
+  /** Bascule entre le maillage complet et sa version allégée (téléphones, petites cartes graphiques). */
+  async detail() {
+    if (this.charge) return; this.charge = true; const v = this.veh, l = !v.leger, b = $('b-detail'); this.fermerVues();
+    try { await v.detailler(l, (n, t) => this.annonce(l ? 'Détail allégé' : 'Détail maximal', `Chargement, ${Math.round(100 * n / (t || n))} %`)); memo.ecrire({ leger: l }); this.annonce(''); this.sc.salir(true); }
+    catch (e) { console.warn(e); this.annonce('Chargement interrompu', 'Le détail affiché ne change pas. Réessayez.'); setTimeout(() => this.annonce(''), 4000); }
+    b.textContent = v.leger ? 'Passer en détail maximal' : 'Passer en détail allégé'; this.charge = false;
+  }
   fermerVues() { $('menu-vues').hidden = true; this.btn.vue.setAttribute('aria-pressed', 'false'); }
   menuVues() { const m = $('menu-vues'); m.hidden = !m.hidden; if (!m.hidden) this.fermerCoupe(); return !m.hidden; }
   fermerCoupe() { if ($('reglage').hidden) return; $('reglage').hidden = true; this.plan = this.sc.coupe(null); this.veh.coupe = false; this.btn.coupe.setAttribute('aria-pressed', 'false'); this.maj(); }
@@ -115,7 +122,7 @@ class App {
   onglet(k) { const ch = this.etat.onglet !== k; this.etat.onglet = k; for (const b of $('onglets').children) b.setAttribute('aria-selected', String(b.id === 'o-' + k)); this.rafraichir(); if (ch) $('corps').scrollTop = 0; }
   rafraichir() { const c = $('corps'); c.replaceChildren(...[this['p_' + this.etat.onglet]()].flat().filter(Boolean)); }
   p_pieces() {
-    const res = h('div'), q = h('input', { type: 'search', id: 'recherche', placeholder: 'Alternateur, plaquettes, 56041822AA…', 'aria-label': 'Chercher une pièce ou une référence', value: this.etat.q }); const go = () => { this.etat.q = q.value; res.replaceChildren(...(norm(q.value).length > 1 ? this.resultats(q.value) : this.arbre())); }; let t; q.oninput = () => { clearTimeout(t); t = setTimeout(go, 140); }; go(); const n = [...this.veh.parts.values()], v = n.reduce((s, p) => s + p.b.reduce((a, b) => a + b.pos.length, 0), 0);
+    const res = h('div'), q = h('input', { type: 'search', id: 'recherche', placeholder: 'Alternateur, plaquettes, 4883447AA…', 'aria-label': 'Chercher une pièce ou une référence', value: this.etat.q }); const go = () => { this.etat.q = q.value; res.replaceChildren(...(norm(q.value).length > 1 ? this.resultats(q.value) : this.arbre())); }; let t; q.oninput = () => { clearTimeout(t); t = setTimeout(go, 140); }; go(); const n = [...this.veh.parts.values()], v = n.reduce((s, p) => s + p.b.reduce((a, b) => a + b.pos.length, 0), 0);
     return [q, h('p', { class: 'fin' }, `${fr(n.length)} pièces et ${fr(v)} vis, écrous et agrafes sur cette configuration. ${fr(this.db.cat.rows.length)} lignes du catalogue d’usine.`), res];
   }
   bouton(id, sous) { return h('li', null, h('button', { 'aria-current': this.etat.sel === id ? 'true' : null, on: { click: () => this.montrer(id) } }, h('span', null, this.db.nom(id), sous && h('small', null, sous)))); }
