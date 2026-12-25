@@ -1,6 +1,7 @@
 """Registre des pièces et de la boulonnerie, export compact (gzip en base64) + JSON."""
 import numpy as np, json, gzip, os, base64
 from kit import finish, mirror, A
+import cage as _cage
 PARTS, ORDER, BOLTS = {}, [], []
 EXCLUS, OMIS = ('E40', 'P825'), set()   # variantes hors sujet : la voiture est un 2.5 TD à pont Dana 35
 _T = [None]
@@ -22,12 +23,15 @@ def part(id, nom, asm, geo, out=(0, 0, 0), cfg=None, fig='', it='', en='', **k):
     """geo : dict matériau->maillage. out : translation d'éclaté (mm) relative à l'ensemble. cfg : 'E40','ETD','AUTO','MAN'… (None = commun)."""
     if id in PARTS: raise KeyError(id)
     if cfg in EXCLUS or (k.get('ref') and k['ref'][0] in OMIS): OMIS.add(id); return id
-    g = {}
+    g, cg = {}, []
     for m, x in geo.items():
-        if isinstance(x, list):
+        x = x if isinstance(x, list) else [x]; c = [y for y in x if isinstance(y, _cage.Cage)]; x = [y for y in x if y is not None and not isinstance(y, _cage.Cage)]
+        for n in sorted({y.niv for y in c}): c_ = _cage.unir(*[y for y in c if y.niv == n]); c_ = c_ if _T[0] is None else c_.deplacee(*_T[0]); cg.append((m, c_.V, c_.Q, n))
+        if len(x) > 1:
             from kit import join
-            x = join(*x)
-        if x is not None and len(x[1]): g[m] = _tm(x)
+            x = [join(*x)]
+        if x and len(x[0][1]): g[m] = _tm(x[0])
+    if cg: k['cages'] = cg
     for q in ('cin', 'mv'):
         if q in k: k[q] = _tc(k[q])
     if k.get('ref') and _T[0] is not None and any(k['ref'][2]): k['ref'] = (k['ref'][0], k['ref'][1], _tv(k['ref'][2]))
@@ -79,12 +83,17 @@ def decouper(mat, m, ang, id='', court=.6):
         if len(v) > 65535: raise ValueError(id)
         out.append((mat, v.astype(np.float32), _oct(n), f.astype(np.int32)))
     return out
+def _lisser(mat, V, Q, niv):
+    """Maillage prêt à écrire d'une cage subdivisée niv fois."""
+    v, f, n = _cage.Cage(V, Q, niv); v, n, f = _reorder(v, n, f)
+    if len(v) > 65535: raise ValueError(f'cage trop dense : {len(v)} sommets')
+    return mat, v.astype(np.float32), _oct(n), f.astype(np.int32)
 def preparer():
     """Calcule normales et découpe des maillages (étape coûteuse, faite dans chaque processus)."""
     for id in ORDER:
         p = PARTS[id]
         if p.get('ref') or 'fini' in p: continue
-        fini = []
+        fini = [_lisser(*c) for c in p.get('cages', ())]      # les tôles en cage d'abord, lissées
         for mat, m in p['geo'].items():
             fini += decouper(mat, m, p.get('ang', 38), id)
         p['fini'] = fini; p['geo'] = None
@@ -94,9 +103,10 @@ def alleger(ids, ao):
     for id in ids:
         p = PARTS[id]
         if p.get('ref'): continue
-        G = {}
-        for j, (mat, v, n, f) in enumerate(p['fini']): G.setdefault(mat, []).append((j, v, n, f))
-        out, ch = [], []
+        G = {}; nc = len(p.get('cages', ()))
+        for j, (mat, v, n, f) in enumerate(p['fini'][nc:], nc): G.setdefault(mat, []).append((j, v, n, f))
+        out, ch, mc = [], [], []
+        for j, (mat, V, Q, niv) in enumerate(p.get('cages', ())): x = _lisser(mat, V, Q, max(niv - 1, 1)); out.append(x[1:]); ch.append(((j,), cKDTree(p['fini'][j][1]).query(x[1])[1])); mc.append(mat)      # cage : un niveau de moins
         for mat, L in G.items():
             nf = sum(len(x[3]) for x in L); garde = mat.startswith('peinture') and p['asm'] in ('CAR', 'OUV', 'STR') or mat.startswith('verre') or mat in ('rouge', 'ambre', 'miroir', 'blanc_optique') or nf < 700
             if garde: out += [x[1:] for x in L]; ch += [((x[0],), None) for x in L]; continue
@@ -105,7 +115,7 @@ def alleger(ids, ao):
             v3, n3, f3 = finish((v2.astype(float), f2), p.get('ang', 38)); v3, n3, f3 = _reorder(v3, n3, f3); i = cKDTree(V).query(v3)[1]
             if len(v3) > 65535 or len(f3) >= nf: out += [x[1:] for x in L]; ch += [((x[0],), None) for x in L]; continue
             out.append((v3.astype(np.float32), _oct(n3), f3.astype(np.int32))); ch.append((tuple(x[0] for x in L), i))
-        mats = [m for m, L in G.items() for _ in ([0] if any(c[1] is not None and c[0][0] == L[0][0] for c in ch) else L)]; F_[id] = [(m, *g) for m, g in zip(mats, out)]; CH[id] = ch
+        mats = mc + [m for m, L in G.items() for _ in ([0] if any(c[1] is not None and c[0][0] == L[0][0] for c in ch) else L)]; F_[id] = [(m, *g) for m, g in zip(mats, out)]; CH[id] = ch
     for id in ids:
         src = PARTS[id]['ref'][0] if PARTS[id].get('ref') else id
         for k, (js, i) in enumerate(CH[src]):

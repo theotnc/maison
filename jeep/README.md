@@ -23,7 +23,7 @@ Une pièce s'ouvre directement par son identifiant : `index.html#alternateur25`,
 | Décor | route de campagne, piste au soleil couchant, Londres par temps couvert, ou studio photo |
 | État | voiture lavée, d'usage (par défaut) ou sale : rayures, voile, gouttes séchées, éclats, boue des pneus, poussière de frein, projections dans les passages de roue |
 
-Le détail allégé est choisi d'office sur téléphone : même voiture, mêmes pièces, 2,7 millions de triangles affichés au lieu de 6,6. Une tablette charge le détail maximal ; si la page tombe pendant le chargement, elle repart d'elle-même en détail allégé.
+Le détail allégé est choisi d'office sur téléphone : même voiture, mêmes pièces, 2,6 millions de triangles affichés au lieu de 6,9. Une tablette charge le détail maximal ; si la page tombe pendant le chargement, elle repart d'elle-même en détail allégé.
 
 Seule la version diesel est modélisée. Le pont arrière est le Dana 35 en 3,73, seul pont que le catalogue 2000 associe à ce moteur en conduite à droite. L'onglet Données décode le numéro de série sans rien envoyer.
 
@@ -37,7 +37,7 @@ python3 jeep/interroger.py --id radiateur_chauffage
 
 ## Contenu
 
-- 595 pièces modélisées, 1 030 vis, écrous et agrafes, 4,6 millions de triangles uniques dans 24,8 Mo compressés.
+- 595 pièces modélisées, 1 030 vis, écrous et agrafes, 4,9 millions de triangles uniques dans 24,9 Mo compressés.
 - 187 procédures de dépose rédigées en français, avec la page du manuel correspondante.
 - 3 172 lignes du catalogue de pièces 2000, filtrées pour la conduite à droite, la carrosserie 4 portes et le diesel.
 
@@ -55,19 +55,20 @@ Régénérer : `cd generateur && python3 genere.py ../modele && python3 base.py`
 
 La page affiche des triangles, avec des matières projetées sur les pièces ; elle n'a pas d'UV. Le générateur nettoie chaque pièce, puis les ajuste entre elles :
 
+- `cage.py`, `toles.py` et `formes.py` : tout l'extérieur visible est construit à partir d'une cage légère en quadrilatères (tôles, vitrages, pare-chocs, calandre, optiques, rétroviseurs, poignées, élargisseurs, baguettes, barres de toit). Ses lignes suivent les plis et tournent autour des roues, des vitres et des ouvertures ; une subdivision de Catmull-Clark donne la surface finale, puis chaque point est recalé sur la forme cotée. Les écarts sont affichés pendant la génération (`ECART`).
 - `kit.py` : soudure exacte, bouts de tubes et de disques pavés sans éventail, simplification qui préserve la régularité, bascule des diagonales, volumes tous orientés vers l'extérieur.
 - `ajuster.py` et `regles.py` : réduction des croisements entre pièces. Les règles poussent ou déplacent les pièces mal placées ; ensuite, pour chaque couple restant, la pièce la moins visible reçoit l'empreinte de l'autre, si elle y perd peu de matière. Vitres dans leurs glissières, joints, mousses et engrenages restent en contact, et quelques assemblages soudés ou emboîtés se croisent encore.
-- `exporter_blend.py` : fichiers Blender retouchables, un objet par pièce, en quadrilatères quand la forme s'y prête, UV dépliés sans recouvrement, noms français, collections par système, pivots, visserie instanciée. `python exporter_blend.py dossier` ; il faut bpy et xatlas en plus. Les fichiers, trop lourds, ne sont pas dans le dépôt.
+- `exporter_blend.py` : fichiers Blender retouchables, un objet par pièce. L'extérieur y est livré en cage, avec un modificateur Subdivision ; le reste est en quadrilatères quand la forme s'y prête. UV dépliés sans recouvrement, noms français, collections par système, pivots, visserie instanciée. `python exporter_blend.py dossier` ; il faut bpy et xatlas en plus. Les fichiers, trop lourds, ne sont pas dans le dépôt.
 
 ## Précision
 
 | Cote | Publiée | Modèle |
 | --- | --- | --- |
 | Empattement | 2 576 mm | 2 576 mm |
-| Longueur hors tout | 4 255 mm | 4 252 mm |
+| Longueur hors tout | 4 255 mm | 4 255 mm |
 | Voie | 1 473 mm | 1 478 mm |
 | Hauteur au pavillon | environ 1 625 mm | 1 624 mm |
-| Largeur | 1 725 à 1 763 mm selon les sources | 1 762 mm |
+| Largeur | 1 725 à 1 763 mm selon les sources | 1 764 mm |
 | Pneu 225/75 R15 | 718 mm | 718 mm |
 
 - **Coté d'après le manuel** : caisse et longerons, trains, géométrie, freins, alésages, courses, arbres.

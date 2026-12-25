@@ -3,7 +3,7 @@ from surf import *
 from surf import _ub, _us
 from reg import *
 from kit import _ring_strip
-import shapely, shapely.affinity
+import shapely, shapely.affinity, formes
 from carrosserie import rear, ye, xe, P, X, outward2, BORD_AR
 Q = 'peinture_int'
 # ---- longerons : axe, demi-largeur, dessus, dessous
@@ -60,8 +60,8 @@ def build():
     part('traverse_inf', 'Traverse inférieure de radiateur (soudée)', 'STR', {Q: outward(loft([[(x, y, z) for x, z in fillet([(-590, 545), (-520, 545), (-520, 590), (-590, 590)], 6, True, 3)] for y in np.linspace(-352, 352, 9)]))}, (-160, 0, -260), fig='SXJ-210', it=6, en='Crossmember, Front Lower')
     hf = P([(420, 700), (738, 700), (738, 980), (420, 980)]).difference(rect(592, 822, 772, 974, 20)).difference(rect(580, 716, 740, 800, 14)); pair('support_optique', 'Support de radiateur et de phare {} (soudé)', 'STR', {Q: panel(lambda p: np.c_[-552 + 0 * p[:, 0], p[:, 0], p[:, 1]], hf, 60, 2, 18, -1, thick=1.5)}, (-200, 160, 40), fig='SXJ-410', it=9, en='Panel, Radiator Support', acc=('droit', 'gauche'))
     # ---- bas de caisse
-    S = [[(x, y, z) for y, z in fillet([(742, 470), (742, 424), (752, 414), (790, 424), (802, 448), (796, 500), (768, 508), (764, 496), (742, 496)], [2, 6, 6, 12, 16, 6, 6, 2, 2], True, 3, 3)] for x in np.linspace(600, 2090, 26)]
-    pair('bas_caisse', 'Bas de caisse {} (soudé)', 'STR', {'peinture': outward(loft(S))}, (0, 330, -120), fig='SXJ-920', it=5, en='Panel, Body Side Sill', acc=('droit', 'gauche'))
+    S = [[(x, y, z) for y, z in formes.rayon([(742, 424, 6), (752, 414, 6), (790, 424, 12), (802, 448, 16), (796, 500, 6), (768, 508, 6), (764, 496, 2), (742, 496, 2)])] for x in np.linspace(600, 2090, 9)]
+    pair('bas_caisse', 'Bas de caisse {} (soudé)', 'STR', {'peinture': formes.barre(S)}, (0, 330, -120), fig='SXJ-920', it=5, en='Panel, Body Side Sill', acc=('droit', 'gauche'))
     # ---- encadrement de portes : montants A, B, C, brancard de pavillon
     g1 = gutter(1300, 1626); d1 = P(np.vstack([DOOR_F[::-1], X(*GUTTER), g1[1:], B_SEAM[::-1]])).buffer(0); d2 = P(np.vstack([B_SEAM, gutter(1632, 2322), C_SEAM[::-1]])).buffer(0)
     def ss(k): return lambda p: np.c_[p[:, 0], Y(p[:, 0], np.minimum(p[:, 1], 1600)) - k, p[:, 1]]

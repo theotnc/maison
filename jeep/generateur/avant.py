@@ -1,6 +1,7 @@
 """Face avant et feux arrière haute définition : porte-calandre, calandre et cerclages, phares H4, clignotants, feux de position, monogrammes."""
 from surf import *
 from reg import *
+import formes
 import shapely, shapely.affinity
 X = lambda *a: np.array(a, float)
 P = lambda pts: Polygon(np.array(pts))
@@ -31,26 +32,20 @@ def relief_calandre(p):
     q = np.c_[np.abs(p[:, 0]), p[:, 1]]; d = 24 * sig(dedans(CREUX)(q) / 11); c = np.round(p[:, 0] / 148).clip(-3, 3) * 148.; f = -dedans(FENTE(0.))(np.c_[p[:, 0] - c, p[:, 1]])
     d = d + 5 * sig((f - 8) / 7) * sig((548 - q[:, 0]) / 10); return d      # jonc autour de chaque fente, logement des phares en retrait
 def build(EXT='peinture'):
-    import kit; fin, kit.REFLET[0] = kit.REFLET[0], 4.      # face avant : les lignes de forme suffisent
-    try: _build(EXT)
-    finally: kit.REFLET[0] = fin
-def _build(EXT):
     m2 = miroir2; sm = P([(868, 740), (956, 740), (950, 958), (892, 958)]).buffer(-9).buffer(9)
     hp = rect(-1000, 694, 1000, 996, 3); hz = hp.difference(union(BAIE, sm, m2(sm)))
-    lg = [([(s * u, 698), (s * u, 992)], 12) for u in range(700, 1000, 14) for s in (1, -1)]
-    part('porte_calandre', 'Porte-calandre (face avant)', 'CAR', {EXT: panel(header, hz, 18, 5, 26, -1, lg, estep=9)}, (-520, 0, 60), fig='007-710', it=3, en='Panel, Grille Opening (GOP)')
-    uu = np.linspace(-996, 996, 150); tb = [normal(np.c_[uu, np.full(150, 994.)], o_) + X(0, 0, dz) for o_, dz in ((0, 0), (1.5, 3), (5, 4.5), (20, 5.5), (45, 6), (80, 5))]; PARTS['porte_calandre']['geo'][EXT] = join(PARTS['porte_calandre']['geo'][EXT], haut(loft(np.stack(tb, 0), False, False)))
+    def levre(p, k): o_, dz = ((0, 0), (1.5, 3), (5, 4.5), (20, 5.5), (45, 6), (80, 5))[k]; return normal(p, o_) + X(0, 0, dz)      # retour du dessus, sous le capot
+    part('porte_calandre', 'Porte-calandre (face avant)', 'CAR', {EXT: formes.porte_calandre(header, hz, sm, levre)}, (-520, 0, 60), fig='007-710', it=3, en='Panel, Grille Opening (GOP)')
     bolts('porte_calandre', 6, 18, [(-606, y, 988) for y in (-560, -280, 0, 280, 560)], (0, 0, 1), kind='nut', t=4, n='GOP sur traverse supérieure', key=10); bolts('porte_calandre', 6, 18, [(-556, s * 812, z) for s in (1, -1) for z in (740, 930)], (1, 0, 0), kind='nut', t=4, n='GOP sur aile', key=10)
     # calandre et cerclages d'une seule pièce
     EC = 24 + 3
     fentes = union(*[FENTE(c) for c in FENTES]); gi = BAIE.buffer(-4).difference(union(fentes, PH, m2(PH), CLI, m2(CLI)))
-    ex = [(FENTE(c).buffer(k).exterior.coords, 6, 1) for c in FENTES for k in (4, 6, 8, 10, 12, 14.5, 17.5, 21)] + [(g.buffer(-k).exterior.coords, 7, 1) for g in (CREUX, m2(CREUX)) for k in (-15, -11, -8, -5.5, -3, 0, 3, 5.5, 8, 11, 15)]
     ail = []
     for c in FENTES:
         for k in np.linspace(-36, 36, 6): x_ = 40 * (abs(c + k) / 800) ** 2.4; ail.append(extrude(P([(xf(738) + x_ + 26, 738), (xf(738) + x_ + 42, 738), (xf(956) + x_ + 42, 956), (xf(956) + x_ + 26, 956)]), 3, .8, 'y', (0, c + k - 1.5, 0)))
         for z in np.arange(756, 950, 27): x_ = 40 * (abs(c) / 800) ** 2.4; ail.append(box(xf(z) + x_ + 40, c - 52, z - 1.2, xf(z) + x_ + 54, c + 52, z + 1.2, .6))
     cadre = rect(-545, 728, 545, 966, 10).difference(union(*[rect(c - 48, 742, c + 48, 952, 10) for c in FENTES]))
-    part('calandre', 'Calandre (7 fentes) et entourages de phares', 'CAR', {EXT: panel(lambda p: header(p, 3) + np.c_[relief_calandre(p), np.zeros((len(p), 2))], gi, 15, 3.5, 30, -1, ex, estep=8), 'plastique_noir': [panel(lambda p: header(p, 34), cadre, 30, 2, 8, -1)] + ail}, (-760, 0, 60), fig='007-710', it=1, en='Grille')
+    part('calandre', 'Calandre (7 fentes) et entourages de phares', 'CAR', {EXT: formes.calandre(lambda p: header(p, 3) + np.c_[relief_calandre(p), np.zeros((len(p), 2))], gi, FENTES, FENTE, PH, CLI), 'plastique_noir': [panel(lambda p: header(p, 34), cadre, 30, 2, 8, -1)] + ail}, (-760, 0, 60), fig='007-710', it=1, en='Grille')
     bolts('calandre', 5, 20, [(-636, y, 973) for y in (-520, -222, 0, 222, 520)] + [(-672, y, 734) for y in (-370, 370)], (-1, 0, 0), kind='ph', t=2, n='Vis de calandre', key='PH2')
     # phare H4 rectangulaire 200 × 142
     yl, zl = LAMPE; gl = rect(yl - 95, zl - 68, yl + 95, zl + 68, 24, 8); dome = lambda p: ((1 - ((p[:, 0] - yl) / 104) ** 2) * (1 - ((p[:, 1] - zl) / 76) ** 2)).clip(0)
@@ -61,16 +56,16 @@ def _build(EXT):
     gb = gl.buffer(-2); c = contour(gb, 7); paroi = cousu(verre(c, 6), bol(c)); fx = float(verre(X(yl, zl)[None], 0)[0, 0]); yb = float(header(X(yl, zl)[None])[0, 1])
     o = X(fx, yb, zl); amp = [turn([(8.2, 0), (8.2, 32), (6.5, 37)], 2, 24, '-x', o + X(62, 0, 0))]
     verre2 = lambda p: header(p, 17) 
-    pair('phare', 'Optique de phare {} (H4, 200 mm)', 'ECL', {'verre_optique': panel(verre, gl, 12, 3, 10, -1), 'verre_strie': grid2(stries, gb, 1.3), 'chrome': [panel(lambda p: header(p, 14), PH.buffer(-1.5).difference(gl.buffer(-1)), 8, 2.4, 14, -1, estep=5)], 'reflecteur': [panel(bol, gb.difference(circ(yl, zl, 15, 36)), 8, 0, 0, -1), paroi, cyl(o + X(40, 0, -7), o + X(58, 0, -7), 8, 8, 20)], 'ampoule': amp, 'plastique_noir': [cyl(o + X(76, 0, 0), o + X(112, 0, 0), 40, 32, 40), cyl(o + X(24, 0, 0), o + X(31, 0, 0), 6.5, 8.2, 20)]}, (-560, 70, 0), fig='008-1140', it=1, it2=1, en='Headlamp')
+    pair('phare', 'Optique de phare {} (H4, 200 mm)', 'ECL', {'verre_optique': formes.pastille(verre, gl, (2, 2), None, 3, 10, -1, nom='phare'), 'verre_strie': grid2(stries, gb, 1.3), 'chrome': [formes.cadre(lambda p: header(p, 14), PH.buffer(-1.5), gl.buffer(-1), (1, 1), (0, .5, 1), 2.4, 14, -1, nom='cerclage_phare')], 'reflecteur': [panel(bol, gb.difference(circ(yl, zl, 15, 36)), 8, 0, 0, -1), paroi, cyl(o + X(40, 0, -7), o + X(58, 0, -7), 8, 8, 20)], 'ampoule': amp, 'plastique_noir': [cyl(o + X(76, 0, 0), o + X(112, 0, 0), 40, 32, 40), cyl(o + X(24, 0, 0), o + X(31, 0, 0), 6.5, 8.2, 20)]}, (-560, 70, 0), fig='008-1140', it=1, it2=1, en='Headlamp')
     bolts2('phare', 4, 12, [tuple(header(X(u, z)[None], 27)[0]) for u, z in ((566, 962), (566, 838), (787, 838), (700, 978))], (-1, 0, 0), kind='tx', t=2, n='Vis de cerclage de phare', key='T15')
     # clignotant : cabochon lisse, stries verticales intérieures
     ci = CLI.buffer(-2.5); cent = lambda p: (1 - (dedans(ci)(p) / 26).clip(0, 1)) ** 2.5
     cab = lambda p: header(p, 2) + np.c_[5 * cent(p), np.zeros((len(p), 2))]
     def str2(p): q = header(p, 10); q[:, 0] += 2.6 * np.abs(np.sin(p[:, 0] * np.pi / 9)) + 1.5 * np.abs(np.sin(p[:, 1] * np.pi / 16)); return q
-    pair('clignotant_av', 'Clignotant avant {}', 'ECL', {'ambre': [panel(cab, ci, 10, 3, 16, -1, estep=6)], 'fond_ambre': grid2(str2, ci.buffer(-4), 1.6), 'plastique_noir': [flip(panel(lambda p: header(p, 44), ci.buffer(-1), 30, 0, 0, 1)), cousu(header(contour(ci.buffer(-1), 12), 14), header(contour(ci.buffer(-1), 12), 44))]}, (-520, 80, -40), fig='008-1140', it=10, en='Lamp, Park and Turn Signal'); bolts2('clignotant_av', 5, 20, [tuple(header(X(u, 766)[None], 1)[0]) for u in (580, 772)], (-1, 0, 0), kind='ph', t=2, n='Vis de clignotant', key='PH2')
+    pair('clignotant_av', 'Clignotant avant {}', 'ECL', {'ambre': formes.pastille(cab, ci, (0, 3), None, 3, 16, -1, nom='clignotant'), 'fond_ambre': grid2(str2, ci.buffer(-4), 1.6), 'plastique_noir': [flip(panel(lambda p: header(p, 44), ci.buffer(-1), 30, 0, 0, 1)), cousu(header(contour(ci.buffer(-1), 12), 14), header(contour(ci.buffer(-1), 12), 44))]}, (-520, 80, -40), fig='008-1140', it=10, en='Lamp, Park and Turn Signal'); bolts2('clignotant_av', 5, 20, [tuple(header(X(u, 766)[None], 1)[0]) for u in (580, 772)], (-1, 0, 0), kind='ph', t=2, n='Vis de clignotant', key='PH2')
     s2 = sm.buffer(-2.5); cs = lambda p: normal(p, -3 + 4 * (1 - (dedans(s2)(p) / 16).clip(0, 1)) ** 2)
     str3 = lambda p: normal(p, 6 + 2.2 * np.abs(np.sin(p[:, 1] * np.pi / 10)))
-    pair('feu_lateral', 'Feu de position latéral {}', 'ECL', {'ambre': [panel(cs, s2, 8, 3, 14, -1, estep=6)], 'fond_ambre': grid2(str3, s2.buffer(-5), 1.8)}, (-300, 320, 0), fig='008-1140', it=4, en='Lamp, Side Marker'); bolts2('feu_lateral', 5, 16, [(-592, 822, 944), (-592, 822, 754)], (0, 1, 0), kind='ph', t=2, n='Vis de feu latéral', key='PH2')
+    pair('feu_lateral', 'Feu de position latéral {}', 'ECL', {'ambre': formes.pastille(cs, s2, (3, 0), None, 3, 14, -1, nom='feu_lateral'), 'fond_ambre': grid2(str3, s2.buffer(-5), 1.8)}, (-300, 320, 0), fig='008-1140', it=4, en='Lamp, Side Marker'); bolts2('feu_lateral', 5, 16, [(-592, 822, 944), (-592, 822, 754)], (0, 1, 0), kind='ph', t=2, n='Vis de feu latéral', key='PH2')
 def haut(m):
     p = m[0][m[1]]; return m if np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]).sum(0)[2] > 0 else flip(m)
 def grid2(f, pg, pas):

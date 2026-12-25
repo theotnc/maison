@@ -7,12 +7,13 @@ Une pièce copiée ou symétrique partage son maillage : on la corrige une fois,
 import numpy as np, re, time
 from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components; from scipy.spatial import cKDTree
 import kit, reg
+from cage import Cage
 from occlusion import scene
 A = np.asarray; MONDE = {}
 def finis(p):
     """[(matière, sommets, faces, normales connues)] : une entrée par matière, sommets soudés."""
     G = {}
-    for mat, v, n, f in p['fini']: G.setdefault(mat, []).append((v.astype(float), reg._deoct(n), f))
+    for mat, v, n, f in p['fini'][len(p.get('cages', ())):]: G.setdefault(mat, []).append((v.astype(float), reg._deoct(n), f))
     out = []
     for mat, L in G.items():
         o = np.cumsum([0] + [len(x[0]) for x in L]); V = np.vstack([x[0] for x in L]); N = np.vstack([x[1] for x in L]); F = np.vstack([x[2] + k for x, k in zip(L, o)])
@@ -21,7 +22,7 @@ def finis(p):
         c = np.bincount(r, minlength=len(i)); l = np.linalg.norm(S, axis=1); S[l < .9999 * c] = np.nan; out.append((mat, V[i], r[F], S / np.maximum(l, 1e-9)[:, None]))
     return out
 def emballer(p, L, court=.6):
-    p['fini'] = []
+    p['fini'] = p['fini'][:len(p.get('cages', ()))]      # une cage n'est jamais taillée
     for mat, v, f, h in L:
         if len(f): p['fini'] += reg.decouper(mat, (v, f, h), p.get('ang', 38), p['id'], court)
     p.pop('_vf', None); MONDE.clear() if len(MONDE) > 900 else None
@@ -259,14 +260,22 @@ def etaler(v, D, s, R):
     if d0 is None: q = np.c_[v[:, 0], np.sign(v[:, 1]) * 500, v[:, 2]]
     i = np.nonzero(k)[0]; _, u = np.unique(np.floor(q[i] / max(R / 12, .8)).astype(int), axis=0, return_inverse=True); u = u.reshape(-1); o = np.argsort(-s[i], kind='stable'); _, pr = np.unique(u[o], return_index=True); i = i[o[pr]]      # le plus grand besoin de chaque case suffit
     M = cKDTree(q[i]).sparse_distance_matrix(cKDTree(q), R, output_type='coo_matrix'); w = np.cos(np.clip(M.data / R, 0, 1) * np.pi / 2) ** 2; out = s.copy(); np.maximum.at(out, M.col, s[i][M.row] * w); return out
+def suivre_cage(c, T, tours=30):
+    """Points de contrôle d'une cage c pour que sa surface limite passe par T."""
+    from cage import limite
+    M = limite(c.Q, len(c.V))[0]; V = c.V + T - M @ c.V
+    for _ in range(tours): V = V + (T - M @ V)
+    return V
 def pousser(P, id, motif, d, jeu=1., dmax=40., R=0., mats=None, zone=None):
     O = obstacles(P, id, motif, marge=2.)
     if not O: return 0
-    p = P[id]; L = finis(p); V = np.vstack([x[1] for x in L]); D = direction(d, V); s = besoin(V, D, O, jeu, dmax); ok = np.ones(len(V), bool)
+    p = P[id]; L = finis(p); CG = [Cage(V, Q, n) for _, V, Q, n in p.get('cages', ())]; V = np.vstack([c[0] for c in CG] + [x[1] for x in L]); D = direction(d, V); s = besoin(V, D, O, jeu, dmax); ok = np.ones(len(V), bool)
     if zone: ok &= A(zone(V), bool)
     s[~ok] = 0
     if not s.any(): return 0
     s = etaler(V, D, s, R); W = V + D * s[:, None]; out, o = [], 0; g = np.nan_to_num(np.abs(s) > .02)
+    for k, c in enumerate(CG):      # la cage suit : sa surface lissée passe par les points déplacés
+        n = len(c.V); mat, _, _, niv = p['cages'][k]; W_ = suivre_cage(c, W[o:o + n]); p['cages'][k] = (mat, W_, c.Q, niv); p['fini'][k] = reg._lisser(mat, W_, c.Q, niv); o += len(c[0])
     for mat, v, f, h in L:
         n = len(v); h = h.copy(); m = g[o:o + n]; t = m[f]; e = np.zeros(n, bool); e[f[t.any(1)].ravel()] = True; h[e] = np.nan; w = W[o:o + n] if not mats or re.match(mats + r'\Z', mat) else v; out.append((mat, w, f, h)); o += n
     emballer(p, out); oublier(id); return round(float(s.max()), 1)
@@ -274,12 +283,13 @@ def glisser(P, id, motif, d, jeu=1., dmax=60., avec=()):
     """Translation d'ensemble ; avec : pièces qui suivent."""
     O = obstacles(P, id, motif)
     if not O: return 0
-    V = np.vstack([x[1] for x in finis(P[id])]); D = direction(d, V); s = besoin(V, D, O, jeu, dmax)
+    V = np.vstack([x[1] for x in P[id]['fini']]).astype(float); D = direction(d, V); s = besoin(V, D, O, jeu, dmax)
     if not s.any(): return 0
     deplacer(P, [id, *avec], direction(d, V[s.argmax()][None])[0] * s.max()); return round(float(s.max()), 1)
 def deplacer(P, ids, t):
     for i in ids:
         for x in P[i]['fini']: x[1][:] = (x[1] + A(t)).astype(np.float32)
+        if P[i].get('cages'): P[i]['cages'] = [(m, V + A(t), Q, n) for m, V, Q, n in P[i]['cages']]
         P[i]['glisse'] = [float(a + b) for a, b in zip(P[i].get('glisse', (0, 0, 0)), t)]; P[i].pop('_vf', None); oublier(i)      # les vis suivront
 def ecarter(P, id, motif, jeu=2., R=45., tours=14, dmax=70., mats=None):
     O = obstacles(P, id, motif)
@@ -316,7 +326,9 @@ def bouge(P, id): return P[id].get('cin') is not None
 def traverse(m, tout): return sum(x.volume() > max(60., .03 * tout) for x in m.decompose())
 def cede(id, cache, visible):
     """Part de matière qu'une pièce peut perdre : très peu quand elle se voit."""
-    import regles; return visible if re.match(regles.INTACTES, id) else cache
+    import regles; p = G_['P'][id] if 'P' in G_ else {}; p = G_['P'][p['ref'][0]] if p.get('ref') else p
+    if p.get('cages') and len(p['cages']) == len(p['fini']): return 0.      # tôle en cage : c'est toujours l'autre pièce qui cède
+    return visible if re.match(regles.INTACTES, id) else cache
 def part_dedans(v, f, ov, of, fn, pas=8.):
     """Part de la surface v, f qui se trouve dans le volume o."""
     t = v[f]; tot = np.linalg.norm(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]), axis=1).sum(); lo, hi = ov.min(0), ov.max(0); sc = scene(ov, of)
@@ -403,7 +415,7 @@ def emboiter(P, sauf, propre=26000):
     SOL.clear(); [os.remove(x) for x in (f1, f2)]; os.rmdir(tmp); return J
 def individualiser(P, id):
     """Donne son propre maillage à une pièce symétrique ou copiée."""
-    p = P[id]; s, my, t = p['ref']; p['fini'] = [(mat, (v * [1, my, 1] + A(t, float)).astype(np.float32), reg._oct(reg._deoct(n) * [1, my, 1]), f[:, ::-1] if my < 0 else f.copy()) for mat, v, n, f in P[s]['fini']]; p['ref'] = None; p.setdefault('ang', P[s].get('ang', 38)); oublier(id); MONDE.pop((id, id), None)
+    p = P[id]; s, my, t = p['ref']; p['fini'] = [(mat, (v * [1, my, 1] + A(t, float)).astype(np.float32), reg._oct(reg._deoct(n) * [1, my, 1]), f[:, ::-1] if my < 0 else f.copy()) for mat, v, n, f in P[s]['fini']]; p['ref'] = None; p.update(cages=[(m, V * [1, my, 1] + A(t, float), Q[:, ::-1] if my < 0 else Q, n) for m, V, Q, n in P[s]['cages']]) if P[s].get('cages') else None; p.setdefault('ang', P[s].get('ang', 38)); oublier(id); MONDE.pop((id, id), None)
 GESTES = dict(tailler=tailler, pousser=pousser, glisser=glisser, ecarter=ecarter)
 def appliquer(P, strict=True):
     """Applique regles.REGLES dans l'ordre ; rend le compte rendu [(geste, pièce, obstacles, effet, secondes)]."""
