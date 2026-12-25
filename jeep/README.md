@@ -32,7 +32,7 @@ python3 jeep/interroger.py --id radiateur_chauffage
 
 ## Contenu
 
-- 758 pièces modélisées, 1 773 vis, écrous et agrafes, 2 millions de triangles dans 9,8 Mo.
+- 758 pièces modélisées, 1 773 vis, écrous et agrafes, 2 millions de triangles dans 9,8 Mo compressés.
 - 227 procédures de dépose rédigées en français, avec la page du manuel correspondante.
 - 4 371 lignes du catalogue de pièces 2000, filtrées pour la conduite à droite et la carrosserie 4 portes.
 

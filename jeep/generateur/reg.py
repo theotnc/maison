@@ -1,5 +1,5 @@
-"""Registre des pièces et de la boulonnerie, export binaire compact (gzip) + JSON."""
-import numpy as np, json, gzip, os
+"""Registre des pièces et de la boulonnerie, export compact (gzip en base64) + JSON."""
+import numpy as np, json, gzip, os, base64
 from kit import finish, mirror, A
 PARTS, ORDER, BOLTS = {}, [], []
 _T = [None]
@@ -101,8 +101,8 @@ def export(out, only=None):
     n = np.concatenate(NN); buf += n[:, 0].tobytes() + n[:, 1].tobytes()
     idx = np.concatenate([zz(np.diff(i, prepend=0)) for i in I])
     for s in (0, 8, 16): buf += ((idx >> s) & 255).astype(np.uint8).tobytes()
-    raw = bytes(buf); gz = gzip.compress(raw, 9); open(f'{out}/geometrie.bin', 'wb').write(gz)
-    json.dump(dict(v=len(pos), i=len(idx), parts=head), open(f'{out}/geometrie.json', 'w'), separators=(',', ':'))
+    raw = bytes(buf); gz = gzip.compress(raw, 9); open(f'{out}/geometrie.txt', 'wb').write(base64.b64encode(gz))   # texte : servi partout, contrairement à un .bin
+    json.dump(dict(v=len(pos), i=len(idx), octets=4 * ((len(gz) + 2) // 3), parts=head), open(f'{out}/geometrie.json', 'w'), separators=(',', ':'))
     from asseoir import asseoir
     if not only:
         for (p_, n_), k_ in asseoir(PARTS, BOLTS).items(): print('   sans appui :', p_, n_, k_)
