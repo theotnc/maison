@@ -11,30 +11,33 @@ export async function chargerGeometrie(base, progres) {
   const total = tete.octets || 0, lect = rep.body.getReader(), morceaux = []; let recu = 0;
   for (;;) { const { done, value } = await lect.read(); if (done) break; morceaux.push(value); recu += value.length; progres?.(recu, total); }
   const gz = base64(morceaux, recu), brut = new Uint8Array(await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
-  const { v: NV, i: NI } = tete; let o = 0; const plan = n => { const a = brut.subarray(o, o + n); o += n; return a; };
+  const { v: NV, i: NI, o: NO, f: NF } = tete; let o = 0; const plan = n => { const a = brut.subarray(o, o + n); o += n; return a; };
   const xyz = []; for (let k = 0; k < 3; k++) xyz.push([plan(NV), plan(NV), plan(NV)]);
-  const nx = plan(NV), ny = plan(NV), ix = [plan(NI), plan(NI), plan(NI)];
+  const nx = plan(NV), ny = plan(NV), nf = plan(NF), ix = [plan(NI), plan(NI), plan(NI)], oc = [plan(NO), plan(NO)]; let oo = 0, fo = 0;
+  const zag = z => (z >>> 1) ^ -(z & 1);
+  /** Occlusion (voiture montée, pièce seule) de nv sommets. */
+  const occlusion = nv => { const a = new Uint8Array(nv * 2); for (let k = 0; k < 2; k++) { let s = 0; for (let i = 0; i < nv; i++) { s += zag(oc[k][oo + i]); a[i * 2 + k] = s * 255 / 63; } } oo += nv; return new THREE.BufferAttribute(a, 2, true); };
   let vo = 0, io = 0; const pieces = new Map();
   for (const p of tete.parts) {
-    if (p.ref) { pieces.set(p.id, { prims: pieces.get(p.ref).prims, bb: p.bb, my: p.my, t: p.t }); continue; }
+    if (p.ref) {   // pièce identique ou symétrique : maillage recopié en place, avec sa propre occlusion
+      const prims = pieces.get(p.ref).prims.map(([mat, g]) => { const q = new THREE.BufferGeometry(), A = g.attributes.position.array, B = g.attributes.normal.array, nv = A.length / 3, P = new Float32Array(A.length), N = new B.constructor(B.length), I = g.index.array, [tx, ty, tz] = [p.t[0] / 1000, p.t[2] / 1000, -p.t[1] / 1000], J = p.my < 0 ? new Uint16Array(I.length) : null;
+        for (let i = 0; i < nv; i++) { P[i * 3] = A[i * 3] + tx; P[i * 3 + 1] = A[i * 3 + 1] + ty; P[i * 3 + 2] = A[i * 3 + 2] * p.my + tz; N[i * 4] = B[i * 4]; N[i * 4 + 1] = B[i * 4 + 1]; N[i * 4 + 2] = B[i * 4 + 2] * p.my; } if (J) for (let i = 0; i < I.length; i += 3) { J[i] = I[i]; J[i + 1] = I[i + 2]; J[i + 2] = I[i + 1]; }
+        q.setAttribute('position', new THREE.BufferAttribute(P, 3)); q.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); q.setAttribute('ao', occlusion(nv)); q.setIndex(J ? new THREE.BufferAttribute(J, 1) : g.index); return [mat, q]; });
+      pieces.set(p.id, { prims, bb: p.bb }); continue;
+    }
     const prims = [];
-    for (const [mat, nv, ni, ax, ay, az, ex, ey, ez] of p.pr) {
-      const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4), idx = new Uint16Array(ni), mn = [ax, ay, az], et = [ex, ey, ez];
+    for (const [mat, nv, ni, ax, ay, az, ex, ey, ez, fine] of p.pr) {
+      const pos = new Float32Array(nv * 3), nor = fine ? new Int16Array(nv * 4) : new Int8Array(nv * 4), M = fine ? 32767 : 127, idx = new Uint16Array(ni), mn = [ax, ay, az], et = [ex, ey, ez];
       const c = [0, 0, 0];
-      for (let k = 0; k < 3; k++) { const [a, b, d] = xyz[k]; let s = 0; for (let i = 0; i < nv; i++) { const j = vo + i, z = a[j] | b[j] << 8 | d[j] << 16; s += (z >>> 1) ^ -(z & 1); c[k] = s; const w = mn[k] + s / 65535 * et[k]; // mm -> m, repère three (X, Z, -Y)
+      for (let k = 0; k < 3; k++) { const [a, b, d] = xyz[k]; let s = 0; for (let i = 0; i < nv; i++) { const j = vo + i, z = a[j] | b[j] << 8 | d[j] << 16; s += (z >>> 1) ^ -(z & 1); c[k] = s; const w = mn[k] + s * et[k]; // mm -> m, repère three (X, Z, -Y)
         if (k === 0) pos[i * 3] = w / 1000; else if (k === 1) pos[i * 3 + 2] = -w / 1000; else pos[i * 3 + 1] = w / 1000; } }
-      for (let i = 0; i < nv; i++) { let x = (nx[vo + i] << 24 >> 24) / 127, y = (ny[vo + i] << 24 >> 24) / 127, z = 1 - Math.abs(x) - Math.abs(y); if (z < 0) { const t = x; x = (1 - Math.abs(y)) * (x >= 0 ? 1 : -1); y = (1 - Math.abs(t)) * (y >= 0 ? 1 : -1); }
-        const l = 127 / Math.hypot(x, y, z); nor[i * 4] = x * l; nor[i * 4 + 1] = z * l; nor[i * 4 + 2] = -y * l; }
+      let sx = 0, sy = 0; for (let i = 0; i < nv; i++) { sx = (sx + zag(nx[vo + i])) << 24 >> 24; sy = (sy + zag(ny[vo + i])) << 24 >> 24; let x = sx / 127, y = sy / 127; if (fine) { const q = nf[fo + i]; x = (sx * 16 + (q & 15)) / 2047; y = (sy * 16 + (q >> 4)) / 2047; }
+        const z = 1 - Math.abs(x) - Math.abs(y); if (z < 0) { const t = x; x = (1 - Math.abs(y)) * (x >= 0 ? 1 : -1); y = (1 - Math.abs(t)) * (y >= 0 ? 1 : -1); }
+        const l = M / Math.hypot(x, y, z); nor[i * 4] = x * l; nor[i * 4 + 1] = z * l; nor[i * 4 + 2] = -y * l; } if (fine) fo += nv;
       let s = 0; for (let i = 0; i < ni; i++) { const j = io + i, z = ix[0][j] | ix[1][j] << 8 | ix[2][j] << 16; s += (z >>> 1) ^ -(z & 1); idx[i] = s; }
-      vo += nv; io += ni; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setIndex(new THREE.BufferAttribute(idx, 1)); prims.push([mat, g]);
+      vo += nv; io += ni; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('ao', occlusion(nv)); g.setIndex(new THREE.BufferAttribute(idx, 1)); prims.push([mat, g]);
     }
     pieces.set(p.id, { prims, bb: p.bb });
   }
-  return pieces;
-}
-
-/** Applique à un maillage la symétrie / translation d'une pièce qui réutilise la géométrie d'une autre. */
-export function poserRef(mesh, piece) {
-  if (!piece.t) return mesh;
-  mesh.scale.z = piece.my; mesh.position.set(piece.t[0] / 1000, piece.t[2] / 1000, -piece.t[1] / 1000); return mesh;
+  pieces.sol = tete.sol; return pieces;
 }

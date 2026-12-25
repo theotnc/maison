@@ -3,7 +3,7 @@
 import numpy as np
 from shapely.geometry import Polygon, MultiPolygon, Point, LineString, box as sbox
 from shapely.ops import unary_union
-import shapely, triangle as tri_lib
+import shapely, shapely.affinity, triangle as tri_lib
 
 A = np.asarray
 def _f(v): return A(v, dtype=np.float64)
@@ -387,10 +387,10 @@ def resample(ring_xy, step):
     return np.vstack(out)
 def surf_n(f, uv, e=.5):
     d = f(uv + [e, 0]) - f(uv - [e, 0]); g = f(uv + [0, e]) - f(uv - [0, e]); n = np.cross(d, g); return n / np.maximum(np.linalg.norm(n, axis=1), 1e-12)[:, None]
-def panel(f, pg, step=22, hem=3.5, skirt=14, sgn=1, extra=None, thick=0, estep=None):
+def panel(f, pg, step=22, hem=3.5, skirt=14, sgn=1, extra=None, thick=0, estep=None, arr=(30, 60, 90)):
     """Tôle : surface f(uv), contour pg (shapely), bord roulé de rayon hem puis retour skirt vers l'intérieur.
     sgn oriente la normale extérieure. extra : lignes [(pts,step)] où densifier."""
-    if isinstance(pg, MultiPolygon): return join(*[panel(f, g, step, hem, skirt, sgn, extra, thick, estep) for g in pg.geoms])
+    if isinstance(pg, MultiPolygon): return join(*[panel(f, g, step, hem, skirt, sgn, extra, thick, estep, arr) for g in pg.geoms])
     es = estep or step * .6; pg = Polygon(resample(pg.exterior.coords, es), [resample(r.coords, es) for r in pg.interiors])
     inner = pg.buffer(-hem, join_style=2) if hem else pg
     if inner.geom_type != 'Polygon' or inner.is_empty: inner = max(getattr(inner, 'geoms', [inner]), key=lambda g: g.area)
@@ -420,7 +420,7 @@ def panel(f, pg, step=22, hem=3.5, skirt=14, sgn=1, extra=None, thick=0, estep=N
             c = A(r.coords)[:-1]; n = len(c); e = np.roll(c, -1, 0) - np.roll(c, 1, 0); e /= np.maximum(np.linalg.norm(e, axis=1), 1e-9)[:, None]
             o = np.c_[e[:, 1], -e[:, 0]]; N = surf_n(f, c) * sgn; X0 = f(c); T = f(c + o) - f(c - o); T /= np.maximum(np.linalg.norm(T, axis=1), 1e-9)[:, None]
             L, H = [X0], [N]
-            for a in ((30, 60, 90) if hem else ()):
+            for a in (arr if hem else ()):
                 q = np.radians(a); L.append(X0 + T * hem * np.sin(q) - N * hem * (1 - np.cos(q))); H.append(N * np.cos(q) + T * np.sin(q))
             if skirt: L.append(L[-1] - N * skirt); H.append(H[-1] * np.nan if not hem else T)
             V = np.vstack(L); F = []

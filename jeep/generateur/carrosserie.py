@@ -12,7 +12,7 @@ def rear(p, off=0):
     g = .26 * np.minimum(s, 1.05) ** 2.4 + .74 * np.clip((s - .84) / .16, 0, 1.2) ** 2.1; return np.c_[gate_c(z) - B * g - off, y, z]
 def fgl(p, k=13):
     """Plan des vitres latérales, galbé vers l'intérieur sous la ceinture."""
-    z = p[:, 1]; return np.c_[p[:, 0], _ub(p[:, 0]) - _us(p[:, 0]) * np.maximum(z - 1140, 0) - k - .5 * np.maximum(1140 - z, 0), z]
+    z = p[:, 1]; return np.c_[p[:, 0], _ub(p[:, 0]) - _us(p[:, 0]) * (np.maximum(z, 1122) - 1140) - k - .5 * np.maximum(1122 - z, 0), z]
 def zv(x, z):  # z -> v pour l'aile
     zs = shld_z(x); return np.where(z < 930, z, 930 + (z - 930) / (zs - 930) * 100)
 P = lambda pts: Polygon(np.array(pts))
@@ -70,7 +70,7 @@ def build():
             q = np.c_[p[:, 0], Y(p[:, 0], p[:, 1]), p[:, 1]]; pt = shapely.points(p); ins = shapely.contains(R, pt); dd = shapely.distance(R.exterior, pt); s = np.where(ins, dd, 0); q[:, 1] -= 5 * sig(s / 7); return q
         return f
     for nm, pgd, wn, rc, lab, x0, x1 in (('av', front, WF, RF, 'avant', 560, 1560), ('ar', rear_d, WR, RR, 'arrière', 1570, 2390)):
-        pg = P(pgd).buffer(0).buffer(-2.6).difference(wn); cr = [([(x0, crease(x0) + q), (x1, crease(x1) + q)], 15) for q in (0, 4, 9, 13)] + [([(x0 + 60, z), (x1, z)], 24) for z in range(1090, 1185, 13)] + [(rc.exterior.coords, 14, 1), (rc.buffer(-3.5).exterior.coords, 14, 1), (rc.buffer(-7).exterior.coords, 14, 1)]
+        pg = P(pgd).buffer(0).buffer(-2.6).difference(wn); cr = [([(x0, crease(x0) + q), (x1, crease(x1) + q)], 15) for q in (0, 4, 9, 13)] + [([(x0 + 60, z), (x1, z)], 32) for z in range(1052, 1190, 6)] + [(rc.exterior.coords, 14, 1), (rc.buffer(-3.5).exterior.coords, 14, 1), (rc.buffer(-7).exterior.coords, 14, 1)]
         sk = panel(dsurf(rc), pg, 30, 3.5, 20, -1, cr)
         # caisson intérieur : tôle à 62 mm avec passages
         def fin(p, f=dsurf(rc)): q = f(p); q[:, 1] -= np.where(p[:, 1] < 1105, 62, 34); return q
@@ -91,22 +91,21 @@ def build():
         jr = P(pgd).buffer(0).buffer(-26); jc = resample(jr.exterior.coords, 26); jy = fin(jc)[:, 1] - 9; pair(f'joint_porte_{nm}', f'Joint de porte {lab} ' + '{}', 'OUV', {'caoutchouc': tube(np.c_[jc[:, 0], jy, jc[:, 1]][np.r_[0:len(jc), 0]], 8, 8, cap=False)}, (0, 420, 0), fig=fg_, it=8, en='Weatherstrip, Door', acc=('droite', 'gauche'))
         # vitre + coulisse
         gl = wn.buffer(6) if nm == 'av' else wn.buffer(6).intersection(rect(1600, 1000, 2098, 1600))
-        glow = union(gl, rect(gl.bounds[0] + 30, 1040, gl.bounds[2] - 90, 1160)); gm = panel(fgl, glow, 60, 0, 0, -1, thick=4)
+        glow = union(gl, rect(gl.bounds[0] + 30, 1040, gl.bounds[2] - 90, 1160)); gm = panel(fgl, glow, 50, 0, 0, -1, [([(gl.bounds[0] + 34, z), (gl.bounds[2] - 94, z)], 40) for z in (1118, 1121, 1123, 1126)], thick=4)
         pair('vitre_porte_' + nm, f'Vitre de porte {lab} ' + '{}', 'OUV', {'verre_teinte' if nm == 'ar' else 'verre': gm}, (0, 1180 if nm == 'av' else 1180, 260), fig='DXJ-120' if nm == 'av' else 'DXJ-220', it=1, en='Glass, Door', acc=('droite', 'gauche'), mv=dict(t='tr', v=[-20 if nm == 'av' else 0, 130, -330], n='Baisser la vitre', par='porte_' + nm))
         run = wn.buffer(5).difference(wn.buffer(-9)); rm = panel(lambda p: fgl(p, 6), run, 30, 1.5, 9, -1); pair('coulisse_' + nm, f'Coulisse de vitre {lab} ' + '{}', 'OUV', {'caoutchouc': rm}, (0, 1330, 180), fig='DXJ-120' if nm == 'av' else 'DXJ-220', it=4, en='Channel, Glass Run', acc=('droite', 'gauche'))
         # poignée extérieure
         hx0, hx1, hz0, hz1 = (1350, 1545, 1034, 1076) if nm == 'av' else (2126, 2320, 1048, 1090); ym = float(Y((hx0 + hx1) / 2, 1050))
-        ho = join(extrude(rect(hx0, hz0, hx1, hz1, 9), 10, 3, 'y', (0, ym - 4, 0)), extrude(rect(hx1 - 62, hz0 + 7, hx1 - 14, hz1 - 7, 6), 16, 4, 'y', (0, ym + 4, 0)), extrude(rect(hx0 + 8, hz1 - 15, hx1 - 70, hz1 - 5, 4), 13, 3, 'y', (0, ym + 4, 0)))
-        pair('poignee_ext_' + nm, f'Poignée extérieure {lab} ' + '{}', 'OUV', {'plastique_noir': ho}, (0, 1120, 0), fig='DXJ-130' if nm == 'av' else 'DXJ-230', it=1, en='Handle, Door Exterior', acc=('droite', 'gauche')); bolts2('poignee_ext_' + nm, 6, 18, [(hx0 + 30, ym - 14, 1055), (hx1 - 25, ym - 14, 1055)], (0, -1, 0), kind='nut', t=6, n='Écrou de poignée (accès intérieur)', key=10)
+        import exterieur; exterieur.poignee(nm, lab, hx0, hx1, hz0, hz1, ym)
     # déflecteur fixe porte AR + montant
     pair('vitre_fixe_ar', 'Vitre fixe de porte arrière {}', 'OUV', {'verre_teinte': panel(fgl, WR.buffer(5).intersection(rect(2106, 1000, 2400, 1600)), 60, 0, 0, -1, thick=4), 'caoutchouc': extrude(rect(2092, 1130, 2108, 1522, 2), 12, 2, 'y') and panel(lambda p: fgl(p, 8), rect(2092, 1130, 2108, 1520, 3), 16, 3, 10, -1)}, (60, 1250, 260), fig='DXJ-220', it=2, en='Glass, Rear Door Fixed', acc=('droite', 'gauche'))
     # barillet
-    pair('barillet_av', 'Barillet de porte avant {}', 'OUV', {'chrome': turn([(16, 0), (16, 5), (11, 8)], .8, 24, 'y', (1517, float(Y(1517, 962)) - 3, 962)), 'acier': cyl((1517, 790, 962), (1517, 846, 962), 11)}, (0, 1180, -60), fig='23D-120', it=3, en='Cylinder, Door Lock')
+    exterieur.barillet()
     # ---- panneau de custode
     qr = [(float(xe(z)), z) for z in np.linspace(560, 1545, 40)]; q = np.vstack([C_SEAM + [5, 0], gutter(2330, 3060), X(*qr[::-1]), [(3040, 560)]]); arch = Polygon(np.vstack([FLARE_R[1], [(2900, 300), (2200, 300)]])).buffer(14)
     WQ = poly([(2453, 1146), (2362, 1520), (3049, 1520), (3176, 1152)], [18, 14, 14, 22]); RQ = poly([(2440, 1108), (2338, 1540), (3064, 1540), (3194, 1118)], 26)
     pq = P(q).buffer(0).difference(arch).difference(WQ).difference(rect(3290, 400, 3320, 1046)); pq = pq.difference(rect(2981, 812, 3159, 977, 26))
-    pq = max(getattr(pq, 'geoms', [pq]), key=lambda g: g.area); cr = [([(2410, crease(2410) + k), (3290, crease(3290) + k)], 15) for k in (0, 4, 9, 13)] + [([(2420, z), (3270, z)], 24) for z in range(1090, 1185, 13)] + [(RQ.exterior.coords, 14, 1), (RQ.buffer(-3.5).exterior.coords, 14, 1), (RQ.buffer(-7).exterior.coords, 14, 1)]
+    pq = max(getattr(pq, 'geoms', [pq]), key=lambda g: g.area); cr = [([(2410, crease(2410) + k), (3290, crease(3290) + k)], 15) for k in (0, 4, 9, 13)] + [([(2420, z), (3270, z)], 32) for z in range(1052, 1190, 6)] + [(RQ.exterior.coords, 14, 1), (RQ.buffer(-3.5).exterior.coords, 14, 1), (RQ.buffer(-7).exterior.coords, 14, 1)]
     pql = P(q).buffer(0).difference(arch).difference(WQ).difference(rect(3290, 400, 3320, 1046)); sk_g = panel(dsurf(RQ), pq, 30, 3.5, 16, -1, cr); sk_d = panel(dsurf(RQ), max(getattr(pql, 'geoms', [pql]), key=lambda g: g.area), 30, 3.5, 16, -1, cr)
     part('custode_d', 'Panneau de custode droit (soudé)', 'STR', {EXT: sk_d}, (120, 640, 0), fig='SXJ-930', it=2, en='Panel, Quarter Outer RH'); part('custode_g', 'Panneau de custode gauche (soudé, trappe à carburant)', 'STR', {EXT: mirror(sk_g)}, (120, -640, 0), fig='SXJ-930', it=2, en='Panel, Quarter Outer LH')
     part('trappe_carburant', 'Trappe à carburant', 'CAR', {EXT: mirror(panel(side(0), rect(2984, 815, 3156, 974, 24), 30, 3, 8, -1))}, (0, -900, 0), fig='SXJ-920', it=2, en='Door, Fuel Filler', mv=dict(t='rot', o=[2986, -838, 900], a=[0, 0, 1], d=-95, n='Ouvrir la trappe'))
@@ -119,7 +118,7 @@ def build():
         for v0, w in ribs:
             if w: q[:, 2] += 5 * sig((w / 2 - np.abs(p[:, 1] - v0 * 1.05)) / 7 + .5) * sig((p[:, 0] - 1560) / 30) * sig((3060 - p[:, 0]) / 30)
         return q
-    ex = [([(1540, s * v * 1.05 + k), (3070, s * v * 1.05 + k)], 40) for s in (-1, 1) for v in (215, 430) for k in (-28, -20, 20, 28)] + [([(1020, s * v), (3080, s * v)], 40) for s in (-1, 1) for v in (566, 590, 615, 640, 665, 688)]
+    ex = [([(1540, s * v * 1.05 + k), (3070, s * v * 1.05 + k)], 40) for s in (-1, 1) for v in (215, 430) for k in (-28, -24, -20, -17, 17, 20, 24, 28)] + [([(x_, -470), (x_, 470)], 12) for x_ in (*range(1540, 1602, 8), *range(3022, 3072, 8))] + [([(1020, s * v), (3080, s * v)], 40) for s in (-1, 1) for v in (566, 590, 615, 640, 665, 688)]
     part('pavillon', 'Pavillon (soudé)', 'STR', {EXT: panel(roofr, P(fr + re).buffer(-1), 60, 0, 8, 1, ex, estep=30)}, (0, 0, 620), fig='SXJ-1110', it=1, en='Panel, Roof')
     # gouttières
     x = np.linspace(990, 3085, 60); gp = np.c_[x, gut_y(x) + 5, gut_z(x) + 3]; pair('gouttiere', 'Gouttière de pavillon {}', 'STR', {EXT: sweep(gp, [(-9, -3), (2, -5), (4, 4), (0, 6), (-2, 0), (-9, 0)][::-1])}, (0, 300, 540), fig='SXJ-1110', it=4, en='Drip Rail')
@@ -133,35 +132,10 @@ def build():
     def cowl(p): y, t = p[:, 0], p[:, 1] / 100; s = np.abs(y) / 760; x0 = 492 + 52 * s ** 2; z0 = 1128 - 20 * s ** 2; w = ws(np.c_[y, np.full(len(y), 1158.)], -4); return np.c_[x0 + (w[:, 0] - x0) * t, y, z0 + (w[:, 2] - z0) * t - 3]
     gr = unary_union([rect(s * c - 5 if s > 0 else -c - 5, 22, s * c + 5 if s > 0 else -c + 5, 78, 4) for s in (1, -1) for c in range(260, 640, 17)]); part('auvent', "Grille d'auvent", 'CAR', {EXT: panel(lambda p: cowl(p), rect(-745, 2, 745, 98, 6).difference(gr), 34, 2, 14, 1)}, (-60, 0, 700), fig='SXJ-610', it=6, en='Panel, Cowl Grille')
     bolts('auvent', 5, 16, [(520, y, 1132) for y in (-600, -200, 200, 600)], (0, 0, 1), kind='ph', t=2, n="Vis de grille d'auvent", key='PH2')
-    # ---- face avant : porte-calandre
-    def xf(z): return -628 - (980 - np.minimum(z, 980)) * .175 + 30 * sig((z - 965) / 40)
-    def header(p, off=0):
-        u, z = p[:, 0], p[:, 1]; a = np.abs(u); o = np.zeros((len(u), 2)); yc = Y(np.full(len(z), -600.), z) - 3
-        for d in np.linspace(-46, 46, 11):
-            t = np.abs(a + d * np.clip((1000 - a) / 60, 0, 1)); k = np.clip(t / 800, 0, 1); x = xf(z) + 40 * k ** 2.4; y = yc * k; w = np.clip((t - 800) / 200, 0, 1); x = x + (-558 - x) * w; y = y + (Y(np.full(len(z), -558.), z) - y) * w; o += np.c_[x, y] / 11
-        n = o; return np.c_[n[:, 0] + off, np.sign(u) * n[:, 1], z]
-    hl = rect(588, 822, 776, 974, 16); tl = rect(566, 748, 776, 806, 12); sm = P([(868, 742), (962, 742), (962, 956), (900, 956)]).buffer(-6).buffer(6); gro = rect(-556, 722, 556, 984, 14)
-    L, R = (lambda g: shapely.affinity.scale(g, -1, 1, origin=(0, 0))), None
-    hp = rect(-1000, 694, 1000, 996, 3); hz = hp.difference(union(gro, hl, tl, sm, L(hl), L(tl), L(sm))); part('porte_calandre', 'Porte-calandre (face avant)', 'CAR', {EXT: panel(header, hz, 30, 5, 26, -1, [([(u, 700), (u, 990)], 24) for u in (760, 780, 800, 820, 840, 860, -760, -780, -800, -820, -840, -860)])}, (-520, 0, 60), fig='007-710', it=3, en='Panel, Grille Opening (GOP)')
-    bolts('porte_calandre', 6, 18, [(-606, y, 988) for y in (-560, -280, 0, 280, 560)], (0, 0, 1), kind='nut', t=4, n='GOP sur traverse supérieure', key=10); bolts('porte_calandre', 6, 18, [(-556, s * 812, z) for s in (1, -1) for z in (740, 930)], (1, 0, 0), kind='nut', t=4, n='GOP sur aile', key=10)
-    slots = unary_union([rect(c - 53, 742, c + 53, 966, 14) for c in range(-468, 469, 156)]); gi = rect(-552, 726, 552, 980, 12).difference(slots); part('calandre', 'Calandre (7 fentes)', 'CAR', {EXT: panel(lambda p: header(p, 2), gi, 26, 6, 34, -1), 'plastique_noir': [panel(lambda p: header(p, 42), rect(-550, 730, 550, 976, 6), 40, 0, 0, -1)] + [extrude(P([(xf(742) + 10, 742), (xf(742) + 34, 742), (xf(966) + 34, 966), (xf(966) + 10, 966)]), 3.4, .6, 'y', (40 * (abs(c + k) / Y(-600, 850)) ** 2.4, c + k - 1.7, 0)) for c in range(-468, 469, 156) for k in (-27, 0, 27)]}, (-760, 0, 60), fig='007-710', it=1, en='Grille')
-    bolts('calandre', 5, 20, [(-636, y, 973) for y in (-520, -235, 0, 235, 520)] + [(-672, y, 734) for y in (-390, 390)], (-1, 0, 0), kind='ph', t=2, n='Vis de calandre', key='PH2')
-    # ---- optiques avant (H4 200 mm rectangulaires, export UK)
-    def lens(pg, off, mat, dep, hem=6): return panel(lambda p: header(p, off), pg, 26, hem, dep, -1)
-    hl2 = rect(596, 830, 768, 966, 14); def_ = lambda p: header(p, 14)
-    refl = panel(lambda p: header(p, 0) + np.c_[62 * (1 - ((p[:, 0] - 682) / 100) ** 2 * .5 - ((p[:, 1] - 898) / 90) ** 2 * .5).clip(0), 0 * p[:, 0], 0 * p[:, 0]] + [16, 0, 0], hl2, 16, 0, 0, -1)
-    rb = lambda c: -616 + 0
-    pair('phare', 'Optique de phare {} (H4, 200 mm)', 'ECL', {'verre_optique': lens(hl2, 12, 0, 12), 'chrome': refl, 'plastique_noir': [panel(lambda p: header(p, 9), hl.buffer(-1).difference(hl2.buffer(-3)), 20, 2, 26, -1), cyl((-548, 684, 898), (-520, 684, 898), 36, 30)]}, (-560, 70, 0), fig='008-1140', it=1, it2=1, en='Headlamp')
-    bolts2('phare', 4, 12, [(-624, 604, 970), (-590, 768, 964), (-630, 604, 828), (-612, 768, 830)], (-1, 0, 0), kind='tx', t=2, n='Vis de cerclage de phare', key='T15')
-    pair('clignotant_av', 'Clignotant avant {}', 'ECL', {'ambre': lens(tl.buffer(-3), 3, 0, 14, 5), 'plastique_noir': [flip(panel(lambda p: header(p, 40), tl.buffer(-4), 30, 0, 0, 1))]}, (-520, 80, -40), fig='008-1140', it=10, en='Lamp, Park and Turn Signal'); bolts2('clignotant_av', 5, 20, [(-668, 580, 778), (-625, 762, 776)], (-1, 0, 0), kind='ph', t=2, n='Vis de clignotant', key='PH2')
-    pair('repetiteur', 'Feu de position latéral {}', 'ECL', {'ambre': lens(sm.buffer(-2.5), 0, 0, 14, 4)}, (-300, 320, 0), fig='008-1140', it=16, en='Lamp, Side Marker'); bolts2('repetiteur', 5, 16, [(-592, 822, 850)], (0, 1, 0), kind='ph', t=2, n='Vis de feu latéral', key='PH2')
+    # ---- face avant : voir avant.py
+    import avant; avant.build(EXT); header = avant.header
     # ---- feux arrière
-    zl0, zl1 = 718, 1050
-    def lampz(z0, z1): return P([(700, z0), (float(ye(z0)) + 2, z0), (float(ye(z1)) + 2, z1), (700, z1)])
-    red, amb, cl = lampz(882, zl1 - 4), lampz(792, 880), lampz(zl0 + 4, 790); f = lambda p: rear(p, -5)
-    ex = [([(y, 730), (y, 1036)], 24) for y in (715, 730, 745, 760, 772, 784, 794, 802, 808)]
-    pair('feu_ar', 'Feu arrière {}', 'ECL', {'rouge': panel(f, red.buffer(-1), 24, 4, 14, 1, ex), 'ambre': panel(f, amb.buffer(-1), 24, 2, 14, 1, ex), 'verre_optique': panel(f, cl.buffer(-1), 24, 4, 14, 1, ex), 'chrome': panel(lambda p: rear(p, 14), cl.buffer(-4), 24, 0, 0, 1), 'plastique_noir': [flip(panel(lambda p: rear(p, 34), lampz(724, 1038).buffer(-4), 40, 0, 0, -1))]}, (360, 90, 0), fig='008-1155', it=1, it2=1, en='Lamp, Tail')
-    bolts2('feu_ar', 5, 22, [(3370, 712, 1000), (3384, 712, 770), (3292, 806, 1000), (3292, 814, 770)], (1, 0, 0), kind='ph', t=2, n='Vis de feu arrière', key='PH2')
+    import exterieur; exterieur.feux_ar(rear, ye)
     # ---- hayon
     zz = np.linspace(1052, 1586, 30); e = [(float(ye(min(z, 1562))) - (max(z - 1562, 0)) * 1.3, z) for z in zz]; hg = [(692, 700), (692, 1050)] + e + [(0, 1600)]; hg = P(hg + [(-y, z) for y, z in hg[-2::-1]]).buffer(-3)
     wh = poly([(-669, 1150), (669, 1150), (572, 1540), (0, 1552), (-572, 1540)], [26, 26, 30, 0, 30]); lp = rect(-170, 838, 170, 1024, 16)
@@ -174,9 +148,8 @@ def build():
     def rg(o): return lambda p: rear(p, o)
     part('lunette', 'Lunette arrière (dégivrante)', 'VIT', {'verre_teinte': panel(rg(8), wh.buffer(4), 70, 0, 0, 1, thick=4), 'caoutchouc': panel(rg(4), wh.buffer(3).difference(wh.buffer(-13)), 34, 2, 8, 1), 'cuivre': [tube(rear(np.c_[np.linspace(-1, 1, 14) * (640 - (z - 1170) * .25), np.full(14, z)], 9), .9, 4) for z in np.linspace(1190, 1510, 12)]}, (1100, 0, 220), fig='SXJ-710', it=5, en='Glass, Liftgate')
     bar = [rear(np.array([[y, z]]), 0)[0] for y, z in ((-262, 1050), (0, 1050), (262, 1050))]; part('jonc_plaque', "Bandeau d'éclairage de plaque", 'CAR', {EXT: extrude(rect(-262, 1028, 262, 1066, 12), 22, 6, 'x', (3386, 0, 0))}, (1000, 0, 60), fig='SXJ-1310', it=29, en='Housing, License Lamp')
-    part('plaque_ar', "Support de plaque arrière", 'CAR', {'plastique_noir': extrude(rect(-142, 846, 142, 1016, 8), 3, .5, 'x', (3392, 0, 0))}, (1060, 0, 0), fig='SXJ-1310', it=29, en='License Plate'); bolts('plaque_ar', 5, 14, [(3395, s * 90, z) for s in (1, -1) for z in (1000, 862)], (1, 0, 0), kind='ph', t=2, n='Vis de plaque', key='PH2')
+    pq = {'plastique_noir': extrude(rect(-146, 846, 146, 1014, 8), 3, .5, 'x', (3391, 0, 0))}; pp = exterieur.pose(exterieur.plaque([('XJ', 34), ('2000', -36)], 279, 156, 58, 'jaune_plaque'), (3394, 0, 930), (1, 0, 0)); part('plaque_ar', "Plaque arrière et son support (texte fictif)", 'CAR', {'plastique_noir': join(pq['plastique_noir'], pp['plastique_noir']), 'jaune_plaque': pp['jaune_plaque']}, (1060, 0, 0), fig='SXJ-1310', it=29, en='License Plate'); bolts('plaque_ar', 5, 14, [(3396, s * 118, z) for s in (1, -1) for z in (996, 864)], (1, 0, 0), kind='ph', t=2, n='Vis de plaque', key='PH2')
     part('poignee_hayon', 'Poignée de hayon', 'OUV', {'plastique_noir': [extrude(rect(-62, 772, 62, 818, 10), 8, 3, 'x', (3403, 0, 0)), extrude(rect(-46, 784, 46, 808, 8), 12, 3, 'x', (3405, 0, 0))]}, (1000, 0, -60), fig='SXJ-1310', it=2, en='Handle, Liftgate')
-    part('feu_stop3', 'Troisième feu stop', 'ECL', {'rouge': extrude(rect(-95, -16, 95, 16, 8), 24, 5, 'x', (0, 0, 0)) and move(rot(extrude(rect(-95, -15, 95, 15, 8), 22, 5, 'x'), 'y', -35), 3152, 0, 1585)}, (900, 0, 330), fig='008-1155', it=12, en='Lamp, High Mounted Stop')
     for s, e_ in ((1, 'd'), (-1, 'g')):
         p0, p1 = X(3096, s * 640, 1520), X(3285, s * 735, 1130); dd = p1 - p0
         part('verin_hayon_' + e_, 'Vérin de hayon ' + ('droit' if s > 0 else 'gauche'), 'OUV', {'peinture_noire': cyl(p0 + dd * .02, p0 + dd * .58, 9.5), 'chrome': cyl(p0 + dd * .55, p1, 4), 'plastique_noir': [sphere(p0, 9, 12), sphere(p1, 9, 12)]}, (420, s * 160, 260), fig='SXJ-1310', it=11, en='Prop, Liftgate')

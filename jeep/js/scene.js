@@ -1,18 +1,20 @@
 // Vue 3D : rendu à la demande, caméra, coupe, mesure.
 import * as THREE from 'three';
 import { OrbitControls } from '../lib/OrbitControls.js';
-import { RoomEnvironment } from '../lib/RoomEnvironment.js';
+import { Decor } from './decor.js';
+import { chargerTrames } from './materiaux.js';
 export const VUES = { 'Trois quarts avant': [-1, .42, -.95], 'Trois quarts arrière': [1, .45, .95], 'Côté droit': [0, .08, -1], 'Côté gauche': [0, .08, 1], Face: [-1, .1, 0], Arrière: [1, .1, 0], Dessus: [0.001, 1, 0], Dessous: [-.25, -1, -.2] };
 const reduit = matchMedia('(prefers-reduced-motion: reduce)');
 export class Scene {
   constructor(hote) {
-    this.hote = hote; const r = this.rendu = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' }); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.12; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = false; r.setClearColor(0, 0); hote.prepend(r.domElement); this.toile = r.domElement; this.toile.tabIndex = 0; this.toile.setAttribute('aria-label', 'Modèle 3D du véhicule : glisser pour tourner, pincer ou molette pour zoomer, toucher une pièce pour ouvrir sa fiche');
-    const s = this.scene = new THREE.Scene(), pm = new THREE.PMREMGenerator(r); s.environment = pm.fromScene(new RoomEnvironment(), .03).texture; s.environmentIntensity = .8; pm.dispose();
-    const l = this.soleil = new THREE.DirectionalLight('#fff6e8', 2.5); l.position.set(-2.6, 6.4, -3.6); l.target.position.set(1.3, .5, 0); l.castShadow = true; l.shadow.mapSize.set(2048, 2048); Object.assign(l.shadow.camera, { left: -4.4, right: 4.4, top: 4, bottom: -4, near: 1, far: 16 }); l.shadow.bias = -.0004; l.shadow.normalBias = .018; l.shadow.radius = 5; const l2 = new THREE.DirectionalLight('#dfe8ff', .7); l2.position.set(5, 2, 5); s.add(l, l.target, l2);
-    this.sol = new THREE.Mesh(new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: .3 })); this.sol.receiveShadow = true; s.add(this.sol);
-    this.cam = new THREE.PerspectiveCamera(32, 1, .02, 80); this.cam.position.set(-5.4, 2.5, -5.2); const c = this.ctrl = new OrbitControls(this.cam, this.toile); c.enableDamping = true; c.dampingFactor = .12; c.zoomToCursor = true; c.minDistance = .06; c.maxDistance = 24; c.target.set(1.3, .72, 0); c.addEventListener('change', () => this.salir()); c.addEventListener('start', () => { this.trajet = null; this.auClic?.(); }); this.sale = true; this.ombre = true; this.temps = 0; this.ticks = []; this.lent = 0; this.reel = 0;
+    this.hote = hote; const r = this.rendu = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' }); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = false; r.setClearColor(0, 0); hote.prepend(r.domElement); this.toile = r.domElement; this.toile.tabIndex = 0; this.toile.setAttribute('aria-label', 'Modèle 3D du véhicule : glisser pour tourner, pincer ou molette pour zoomer, toucher une pièce pour ouvrir sa fiche');
+    const s = this.scene = new THREE.Scene(), d = this.decor = new Decor(r, s); this.soleil = d.soleil; this.sol = d.sol; if (matchMedia('(pointer: coarse)').matches) d.soleil.shadow.mapSize.set(2048, 2048);
+    this.cam = new THREE.PerspectiveCamera(32, 1, .03, 130); this.cam.position.set(-5.4, 2.5, -5.2); const c = this.ctrl = new OrbitControls(this.cam, this.toile); c.enableDamping = true; c.dampingFactor = .12; c.zoomToCursor = true; c.minDistance = .06; c.maxDistance = 24; c.target.set(1.3, .72, 0); c.addEventListener('change', () => this.salir()); c.addEventListener('start', () => { this.trajet = null; this.auClic?.(); }); this.sale = true; this.ombre = true; this.temps = 0; this.ticks = []; this.lent = 0; this.reel = 0;
     this.plan = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0); this.mes = new THREE.Group(); s.add(this.mes); new ResizeObserver(() => this.taille()).observe(hote); this.taille(); r.setAnimationLoop(t => this.boucle(t));
   }
+  /** Trames de matière et décor ; à attendre avant la première image. */
+  async preparer(nom, sombre) { await Promise.all([chargerTrames('decor/trames.webp', this.rendu), this.decor.choisir(nom, sombre)]); this.salir(true); }
+  async changerDecor(nom, sombre) { await this.decor.choisir(nom, sombre); this.salir(true); }
   salir(ombre) { this.sale = true; if (ombre) this.ombre = true; }
   taille() { const w = this.hote.clientWidth, h = this.hote.clientHeight; if (!w || !h) return; const q = this.ratio = Math.min(devicePixelRatio || 1, 2); this.rendu.setPixelRatio(q); this.rendu.setSize(w, h, false); this.cam.aspect = w / h; this.cam.fov = w / h < 1 ? 38 : 32; const o = w >= 620 ? 74 : 24; this.cam.setViewOffset(w, h, -o, 0, w, h); this.cam.updateProjectionMatrix(); this.salir(); }
   boucle(t) {
@@ -23,7 +25,7 @@ export class Scene {
     if (brut < 400) this.moy = (this.moy || 16) * .9 + brut * .1; this.lent = this.moy > 42; const vise = this.lent ? Math.min(1, this.ratio) : this.ratio; if (vise !== this.reel) { this.reel = vise; this.rendu.setPixelRatio(vise); }
     if (this.ombre && (!anim || !this.lent || (this.nb = (this.nb || 0) + 1) % 6 === 0)) { this.rendu.shadowMap.needsUpdate = true; this.ombre = false; } this.sale = false; this.peindre();
   }
-  peindre() { this.sol.visible = this.cam.position.y > this.sol.position.y + .02 && !this.sansSol; this.rendu.render(this.scene, this.cam); this.apres?.(); }
+  peindre() { const haut = this.cam.position.y > this.sol.position.y + .02; this.decor.ombre.visible = haut && !this.sansSol; this.decor.contact.visible = haut && !!this.decor.pretContact && this.decor.contact.material.opacity > 0; this.decor.fond.material.side = haut ? THREE.BackSide : THREE.DoubleSide; this.rendu.render(this.scene, this.cam); this.apres?.(); }
   sph = new THREE.Spherical();
   /** Amène la caméra vers une boîte, selon une direction (sinon la direction courante). */
   cadrer(boite, dir, { marge = 1.25, d = .9, min = .22 } = {}) {

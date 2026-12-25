@@ -1,8 +1,8 @@
 // Le véhicule : pièces, fixations, éclaté, dépose, mouvements et mécanique en marche.
 // Toutes les données sont en millimètres dans le repère du véhicule (X vers l'arrière, Y vers la droite, Z vers le haut).
 import * as THREE from 'three';
-import { chargerGeometrie, poserRef } from './geometrie.js';
-import { creerMateriaux } from './materiaux.js';
+import { chargerGeometrie } from './geometrie.js';
+import { creerMateriaux, communs, copie } from './materiaux.js';
 
 export const SYSTEMES = { CAR: 'Carrosserie', OUV: 'Portes, capot, hayon', VIT: 'Vitrages', ECL: 'Éclairage', STR: 'Caisse et structure', HAB: 'Habitacle', MOT: 'Moteur', REF: 'Refroidissement', TRA: 'Transmission et ponts', SUS: 'Suspension', DIR: 'Direction', FRE: 'Freins', ROU: 'Roues', ECH: 'Échappement', CAB: 'Carburant et admission', ELE: 'Électricité', CLI: 'Chauffage et climatisation' };
 // Décalage de chaque système dans la vue éclatée complète.
@@ -37,15 +37,15 @@ function tetes() {
 }
 
 export class Vehicule {
-  constructor() { this.groupe = new THREE.Group(); this.M = creerMateriaux(); this.parts = new Map(); this.boulons = []; this.cfg = { moteur: 'ETD', pont: 'D35' }; this.e = 0; this.eSys = {}; this.masques = new Set(); this.sysOff = new Set(); this.isoles = null; this.fantomes = null; this.rayonx = false; this.sel = null; this.ouvertures = new Map(); this.theta = 0; this.route = 0; this.garder = false; this.coupe = false; this.lifts = []; this.dep = new Map(); this.cartersFantomes = false; }
+  constructor() { this.groupe = new THREE.Group(); this.M = creerMateriaux(); this.parts = new Map(); this.boulons = []; this.e = 0; this.eSys = {}; this.masques = new Set(); this.sysOff = new Set(); this.isoles = null; this.fantomes = null; this.rayonx = false; this.sel = null; this.ouvertures = new Map(); this.theta = 0; this.route = 0; this.garder = false; this.coupe = false; this.lifts = []; this.dep = new Map(); this.cartersFantomes = false; }
 
   async charger(base, progres) {
     const [geo, meta] = await Promise.all([chargerGeometrie(base + 'modele/', progres), fetch(base + 'modele/pieces.json').then(r => r.json())]);
     this.fantome = fantome(); this.mSel = {}; this.mFond = {}; this.mFin = {};
-    for (const k in this.M) { const m = this.M[k], s = this.mSel[k] = m.clone(); s.emissive = new THREE.Color('#ff3b1f'); s.emissiveIntensity = .55; if (s.transparent) s.opacity = Math.max(.5, s.opacity); const f = this.mFond[k] = m.clone(); f.transparent = true; f.userData.op = m.transparent ? m.opacity : 1; }
+    for (const k in this.M) { const m = this.M[k], s = this.mSel[k] = copie(m); s.emissive = new THREE.Color('#ff3b1f'); s.emissiveIntensity = .55; if (s.transparent) s.opacity = Math.max(.5, s.opacity); const f = this.mFond[k] = copie(m); f.transparent = true; f.userData.op = m.transparent ? m.opacity : 1; }
     for (const p of meta.pieces) {
       const g = geo.get(p.id); if (!g) continue; const grp = new THREE.Group(); grp.matrixAutoUpdate = false; grp.name = p.id; const mesh = [];
-      for (const [mat, bg] of g.prims) { const m = poserRef(new THREE.Mesh(bg, this.M[mat] || this.M.acier), g); m.userData = { id: p.id, mat }; m.castShadow = !/verre/.test(mat); m.receiveShadow = true; m.updateMatrix(); m.matrixAutoUpdate = false; grp.add(m); mesh.push(m); }
+      for (const [mat, bg] of g.prims) { const m = new THREE.Mesh(bg, this.M[mat] || this.M.acier); m.userData = { id: p.id, mat }; m.castShadow = !/verre/.test(mat); m.receiveShadow = true; m.updateMatrix(); m.matrixAutoUpdate = false; grp.add(m); mesh.push(m); }
       const pd = (PARTIC.find(([r]) => r.test(p.id)) || [])[1] || DECAL[p.asm] || [0, 0, 0], bb = g.bb.length === 6 && g.bb;
       const P = { ...p, grp, mesh, bb, out: V(p.out || [0, 0, 0]), dec: V(pd), D: new THREE.Matrix4(), mode: 'n', b: [], hab: HABITABLE.has(p.asm) };
       if (p.cin) { const c = p.cin; P.cin = { ...c, o: c.o && V(c.o), a: c.a && U(c.a), u: c.u && U(c.u), w: c.w && U(c.w), R: c.R / 1000, l: c.l / 1000, h: c.h / 1000, pist: c.m === 'p' && c.R !== undefined }; }
@@ -55,19 +55,17 @@ export class Vehicule {
     for (const [r, f] of SUIT) for (const P of this.parts.values()) { const m = r.exec(P.id); if (!m) continue; const q = f(m[1]); for (const c of this.parts.values()) if (q.test(c.id)) c.pere = P; }
     for (const [r, l] of CACHES) for (const P of this.parts.values()) if (r.test(P.id)) P.caches = l.map(i => this.parts.get(i)).filter(Boolean);
     for (const s of ['d', 'g']) { const P = this.parts.get('verin_hayon_' + s); if (P) { const y = (P.bb[1] + P.bb[4]) / 2; P.verin = { a: V([3100, y, 1520]), b: V([3280, y, 1130]), h: this.parts.get('hayon') }; } }
-    this.#boulonnerie(meta.fixations); this.teinte('#0c1c3c'); this.maj(); return this;
+    this.solAO = geo.sol; this.#boulonnerie(meta.fixations); this.maj(); return this;
   }
   #boulonnerie(F) {
     const G = tetes(), par = {}; let nt = 0;
-    for (const f of F) { const P = this.parts.get(f.p); if (!P) continue; const k = G[f.k] ? f.k : 'hf', grp = { ...f, part: P, i: this.boulons.length }; P.b.push(grp); const cv = COUVERTES.find(([r, n]) => r.test(f.p) && n.test(f.n)); if (cv) grp.couv = cv[2] ? this.parts.get(cv[2]) : P; f.pos.forEach((q, j) => { const o = V(q), a = U(q.slice(3)), b = { f: grp, j, o, a, q: new THREE.Quaternion().setFromUnitVectors(Y, a), k, n: (par[k] = (par[k] ?? -1) + 1), t: k === 'ring' || k === 'clip' ? -1 : nt++ }; this.boulons.push(b); }); }
-    const mat = new THREE.MeshStandardMaterial({ color: '#b9bcb8', roughness: .36, metalness: .92 }); this.mBoulon = mat; this.tetes = {};
-    for (const k in par) { const m = this.tetes[k] = new THREE.InstancedMesh(G[k], k === 'clip' ? this.M.plastique_noir : mat, par[k] + 1); m.frustumCulled = false; m.userData.tete = k; m.userData.liste = this.boulons.filter(b => b.k === k); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.setColorAt(0, new THREE.Color('#fff')); for (let i = 0; i <= par[k]; i++) m.setColorAt(i, new THREE.Color('#ffffff')); this.groupe.add(m); }
-    this.tiges = new THREE.InstancedMesh(new THREE.CylinderGeometry(.5, .46, 1, 14).translate(0, -.5, 0), new THREE.MeshStandardMaterial({ color: '#8e918e', roughness: .5, metalness: .9 }), nt); this.tiges.frustumCulled = false; this.tiges.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.groupe.add(this.tiges);
+    for (const f of F) { const P = this.parts.get(f.p); if (!P) continue; const k = G[f.k] ? f.k : 'hf', grp = { ...f, part: P, i: this.boulons.length }; P.b.push(grp); const cv = COUVERTES.find(([r, n]) => r.test(f.p) && n.test(f.n)); if (cv) grp.couv = cv[2] ? this.parts.get(cv[2]) : P; f.pos.forEach((q, j) => { const o = V(q), a = U(q.slice(3, 6)), b = { ao: (q[6] ?? 99) * 2.55,  f: grp, j, o, a, q: new THREE.Quaternion().setFromUnitVectors(Y, a), k, n: (par[k] = (par[k] ?? -1) + 1), t: k === 'ring' || k === 'clip' ? -1 : nt++ }; this.boulons.push(b); }); }
+    const mat = this.mBoulon = this.M.zinc, occ = (g, l) => { const a = new Uint8Array(l.length * 2).fill(255); l.forEach((b, i) => { a[i * 2] = b.ao; }); g.setAttribute('ao', new THREE.InstancedBufferAttribute(a, 2, true)); }; this.tetes = {};
+    for (const k in par) { const li = this.boulons.filter(b => b.k === k); occ(G[k], li); const m = this.tetes[k] = new THREE.InstancedMesh(G[k], k === 'clip' ? this.M.plastique_noir : mat, par[k] + 1); m.frustumCulled = false; m.userData.tete = k; m.userData.liste = li; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.setColorAt(0, new THREE.Color('#fff')); for (let i = 0; i <= par[k]; i++) m.setColorAt(i, new THREE.Color('#ffffff')); this.groupe.add(m); }
+    const gt = new THREE.CylinderGeometry(.5, .46, 1, 18).translate(0, -.5, 0); occ(gt, this.boulons.filter(b => b.t >= 0)); this.tiges = new THREE.InstancedMesh(gt, this.M.zinc, nt); this.tiges.frustumCulled = false; this.tiges.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.groupe.add(this.tiges);
   }
-  teinte(c) { for (const m of [this.M.peinture, this.mSel.peinture, this.mFond.peinture]) m.color.set(c); const i = new THREE.Color(c).multiplyScalar(.75); for (const m of [this.M.peinture_int, this.mSel.peinture_int, this.mFond.peinture_int]) m.color.copy(i); }
   /** Contraste des silhouettes transparentes selon le fond. */
   fond(sombre) { this.fantome.uniforms.c.value.set(sombre ? '#b9c6d0' : '#5b6670'); this.fantome.uniforms.op.value = sombre ? .03 : .025; }
-  actif(P) { return !P.cfg || P.cfg === this.cfg.moteur || P.cfg === this.cfg.pont; }
 
   // ---- cinématique
   #cin(P, M) {
@@ -89,7 +87,8 @@ export class Vehicule {
 
   /** Recalcule positions, visibilité et matériaux. */
   maj() {
-    const vis = P => this.actif(P) && !this.sysOff.has(P.asm) && !this.masques.has(P.id);
+    let ote = 0; for (const d of this.dep.values()) if (d > 0) ote += d; communs.uOcc.value = 1 - .85 * doux(Math.max(this.e * 6, ote / 70)); // plus la voiture se vide, plus la lumière entre
+    const vis = P => !this.sysOff.has(P.asm) && !this.masques.has(P.id);
     for (const P of this.parts.values()) {
       const D = P.D.identity(); if (P.cin && (this.theta || this.route)) D.copy(this.#cin(P, T2)); let mv;
       if (P.mv && (mv = this.#mv(P, T2))) D.premultiply(mv); if (P.pere?.mv && (mv = this.#mv(P.pere, T2))) D.premultiply(mv);
@@ -117,7 +116,7 @@ export class Vehicule {
     for (const k in this.tetes) this.tetes[k].instanceMatrix.needsUpdate = true; this.tiges.instanceMatrix.needsUpdate = true;
   }
   /** Boîte englobante (mètres, scène) d'un ensemble de pièces dans leur position actuelle. */
-  boite(ids, ignorer = false) { const B = new THREE.Box3(), b = new THREE.Box3(); for (const id of ids) { const P = this.parts.get(id); if (!P || !this.actif(P) || !P.bb) continue; if (!ignorer && P.etat === 'x') continue; const q = P.bb; b.setFromPoints([V([q[0], q[1], q[2]]), V([q[3], q[4], q[5]])]); b.applyMatrix4(P.grp.matrix); B.union(b); } return B; }
+  boite(ids, ignorer = false) { const B = new THREE.Box3(), b = new THREE.Box3(); for (const id of ids) { const P = this.parts.get(id); if (!P || !P.bb) continue; if (!ignorer && P.etat === 'x') continue; const q = P.bb; b.setFromPoints([V([q[0], q[1], q[2]]), V([q[3], q[4], q[5]])]); b.applyMatrix4(P.grp.matrix); B.union(b); } return B; }
   /** Cherche la direction d'où un groupe de pièces est le mieux visible, et les pièces qui le cachent encore. */
   degager(ids, pref, dist = 6) {
     this.groupe.updateMatrixWorld(); // les pièces viennent peut-être de bouger sans avoir été dessinées

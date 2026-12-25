@@ -2,6 +2,7 @@
 import numpy as np, json, gzip, os, base64
 from kit import finish, mirror, A
 PARTS, ORDER, BOLTS = {}, [], []
+EXCLUS, OMIS = ('E40', 'P825'), set()   # variantes hors sujet : la voiture est un 2.5 TD à pont Dana 35
 _T = [None]
 def repere(R=None, t=(0, 0, 0)):
     """Repère local actif (matrice R, origine t) appliqué aux pièces et fixations créées ensuite ; repere() l'annule."""
@@ -20,6 +21,7 @@ def _tc(c):
 def part(id, nom, asm, geo, out=(0, 0, 0), cfg=None, fig='', it='', en='', **k):
     """geo : dict matériau->maillage. out : translation d'éclaté (mm) relative à l'ensemble. cfg : 'E40','ETD','AUTO','MAN'… (None = commun)."""
     if id in PARTS: raise KeyError(id)
+    if cfg in EXCLUS or (k.get('ref') and k['ref'][0] in OMIS): OMIS.add(id); return id
     g = {}
     for m, x in geo.items():
         if isinstance(x, list):
@@ -63,7 +65,9 @@ def bolts2(id, d, L, pts, dir, **k):
 def _oct(N):
     N = N / np.abs(N).sum(1, keepdims=True); x, y = N[:, 0].copy(), N[:, 1].copy(); neg = N[:, 2] < 0
     sx, sy = np.where(x >= 0, 1, -1), np.where(y >= 0, 1, -1); xx = np.where(neg, (1 - np.abs(y)) * sx, x); yy = np.where(neg, (1 - np.abs(x)) * sy, y)
-    return np.round(np.c_[xx, yy] * 127).astype(np.int8)
+    return np.round(np.c_[xx, yy] * 2047).astype(np.int16)   # 12 bits : 8 pour toutes les matières, 4 de plus pour les surfaces brillantes
+def _deoct(n):
+    x, y = n[:, 0] / 2047., n[:, 1] / 2047.; z = 1 - np.abs(x) - np.abs(y); g = z < 0; X = np.where(g, (1 - np.abs(y)) * np.where(x >= 0, 1, -1), x); Y = np.where(g, (1 - np.abs(x)) * np.where(y >= 0, 1, -1), y); N = np.c_[X, Y, z]; return N / np.linalg.norm(N, axis=1, keepdims=True)
 def _reorder(V, N, F):
     """Sommets dans l'ordre de première utilisation (compression)."""
     u, first = np.unique(F.reshape(-1), return_index=True); o = u[np.argsort(first)]; r = np.empty(len(V), int); r[o] = np.arange(len(o)); return V[o], N[o], r[F]
@@ -81,34 +85,45 @@ def preparer():
                 fini.append((mat, v.astype(np.float32), _oct(n), f.astype(np.int32)))
         p['fini'] = fini; p['geo'] = None
 def export(out, only=None):
-    os.makedirs(out, exist_ok=True); head = []; P, NN, I = [], [], []; tris = 0; preparer(); BB = {}
-    for id in ORDER:
-        p = PARTS[id]
-        if only and not only(p): continue
-        prims = []; lo = np.full(3, 1e9); hi = -lo
+    """geometrie.txt : plans d'octets (positions, normales, index, occlusion) compressés ; geometrie.json : découpage par pièce."""
+    import occlusion; from PIL import Image
+    os.makedirs(out, exist_ok=True); head, P, NN, I, AO, FI = [], [], [], [], [], []; tris = 0; preparer(); BB = {}; L = []; ids = [i for i in ORDER if not only or only(PARTS[i])]
+    for id in ids:      # maillages en place, pièces symétriques comprises
+        p = PARTS[id]; r = p.get('ref'); src = PARTS[r[0]] if r else p; S = np.array([1, r[1], 1.]) if r else 1.; t = np.array(r[2], float) if r else 0.
+        for j, (mat, v, n, f) in enumerate(src['fini']): L.append(((id, j), v * S + t, _deoct(n) * S, f, mat in occlusion.VITRES, mat not in occlusion.VITRES and not id.startswith(('capot', 'logo_capot'))))
+    ao, sol = occlusion.cuire(L); h, w = sol.shape; bord = np.minimum.outer(np.minimum(np.arange(h), np.arange(h)[::-1]) / h, np.minimum(np.arange(w), np.arange(w)[::-1]) / w); Image.fromarray(np.uint8(255 * (1 - sol) * np.clip(bord / .22, 0, 1) ** 1.3)).save(f'{out}/../decor/ombre_sol.png', optimize=True)
+    if not only:
+        from asseoir import asseoir
+        for (p_, n_), k_ in asseoir(PARTS, BOLTS).items(): print('   sans appui :', p_, n_, k_)
+    for b in BOLTS:
+        if b['p'] in PARTS: b['ao'] = None
+    vis = [b for b in BOLTS if 'ao' in b]
+    if vis: q = occlusion.calcul(occlusion.SC['tout'], np.array([np.add(b['o'], np.multiply(b['a'], b['d'] * 1.1 + 1)) for b in vis]), np.array([b['a'] for b in vis], float), 128, z0=0.); [b.update(ao=int(round(float(x) * 99))) for b, x in zip(vis, q)]
+    for id in ids:
+        p = PARTS[id]; prims = []; lo = np.full(3, 1e9); hi = -lo
+        for j in range(len(PARTS[p['ref'][0]]['fini'] if p.get('ref') else p['fini'])): AO.append(ao[(id, j)])
         if p.get('ref'):
             src, my, t = p['ref']; bb = BB[src]; y0, y1 = sorted((bb[1] * my, bb[4] * my)); t = [round(float(v), 1) for v in t]
             head.append(dict(id=id, ref=src, my=my, t=t, bb=[round(v) for v in (bb[0] + t[0], y0 + t[1], bb[2] + t[2], bb[3] + t[0], y1 + t[1], bb[5] + t[2])])); continue
         for mat, v, n, f in p['fini']:
-            a, b = v.min(0).astype(float), v.max(0).astype(float); e = np.maximum(b - a, 1e-3); q = np.round((v - a) / e * 65535).astype(np.int64); lo = np.minimum(lo, a); hi = np.maximum(hi, b)
-            P.append(q); NN.append(n); I.append(f.reshape(-1).astype(np.int64)); prims.append([mat, len(v), len(f) * 3, *[round(float(x), 2) for x in a], *[round(float(x), 3) for x in e]]); tris += len(f)
+            a, b = v.min(0).astype(float), v.max(0).astype(float); e = np.maximum((b - a) / 65535, .008); q = np.round((v - a) / e).astype(np.int64); lo = np.minimum(lo, a); hi = np.maximum(hi, b)   # pas de 8 µm au moins
+            P.append(q); NN.append(n if fine(mat) else np.clip(np.round(n / 16.118), -127, 127).astype(np.int16)); FI.append(fine(mat)); I.append(f.reshape(-1).astype(np.int64)); prims.append([mat, len(v), len(f) * 3, *[round(float(x), 3) for x in a], *[round(float(x), 6) for x in e], *([1] if fine(mat) else [])]); tris += len(f)
         BB[id] = [float(x) for x in (*lo, *hi)]; head.append(dict(id=id, pr=prims, bb=[round(x) for x in BB[id]]))
-    buf = bytearray()
+    buf = []
     def zz(d): return ((d << 1) ^ (d >> 63)).astype(np.uint32)
-    pos = np.concatenate([zz(np.diff(q, axis=0, prepend=0)) for q in P]); 
-    for k in range(3):
-        for s in (0, 8, 16): buf += ((pos[:, k] >> s) & 255).astype(np.uint8).tobytes()
-    n = np.concatenate(NN); buf += n[:, 0].tobytes() + n[:, 1].tobytes()
-    idx = np.concatenate([zz(np.diff(i, prepend=0)) for i in I])
-    for s in (0, 8, 16): buf += ((idx >> s) & 255).astype(np.uint8).tobytes()
-    raw = bytes(buf); gz = gzip.compress(raw, 9); open(f'{out}/geometrie.txt', 'wb').write(base64.b64encode(gz))   # texte : servi partout, contrairement à un .bin
-    json.dump(dict(v=len(pos), i=len(idx), octets=4 * ((len(gz) + 2) // 3), parts=head), open(f'{out}/geometrie.json', 'w'), separators=(',', ':'))
-    from asseoir import asseoir
-    if not only:
-        for (p_, n_), k_ in asseoir(PARTS, BOLTS).items(): print('   sans appui :', p_, n_, k_)
+    def plans(x, n): [buf.append(((x >> s) & 255).astype(np.uint8).tobytes()) for s in range(0, 8 * n, 8)]
+    pos = np.concatenate([zz(np.diff(q, axis=0, prepend=0)) for q in P])
+    for k in range(3): plans(pos[:, k], 3)
+    n = np.concatenate([zz((np.diff(x.astype(np.int64) >> (4 if f_ else 0), axis=0, prepend=0) + 128) % 256 - 128) for x, f_ in zip(NN, FI)]); plans(n[:, 0], 1); plans(n[:, 1], 1); b_ = [(x & 15) for x, f_ in zip(NN, FI) if f_]; b_ = np.concatenate(b_) if b_ else np.zeros((0, 2), int); buf.append((b_[:, 0] | b_[:, 1] << 4).astype(np.uint8).tobytes())
+    idx = np.concatenate([zz(np.diff(i, prepend=0)) for i in I]); plans(idx, 3); na = sum(len(a) for a, _ in AO)
+    for k in (0, 1): plans(np.concatenate([zz(np.diff(a[k].astype(np.int64), prepend=0)) for a in AO]), 1)
+    raw = b''.join(buf); gz = gzip.compress(raw, 9); open(f'{out}/geometrie.txt', 'wb').write(base64.b64encode(gz))   # texte : servi partout, contrairement à un .bin
+    json.dump(dict(v=len(pos), i=len(idx), o=na, f=len(b_), octets=4 * ((len(gz) + 2) // 3), sol=occlusion.ARG['cadre'], parts=head), open(f'{out}/geometrie.json', 'w'), separators=(',', ':'))
     meta(out, {h['id'] for h in head})
     print(f'{len(head)} pièces, {tris} triangles, {len(pos)} sommets, {len(BOLTS)} fixations, {len(gz)/1e6:.2f} Mo'); return head
 
+FINES = ('peinture', 'miroir', 'verre', 'chrome', 'reflecteur', 'jante', 'laque_noire', 'rouge', 'ambre', 'ecran', 'alu_poli', 'logo', 'blanc_optique', 'ampoule', 'catadioptre', 'enjoliveur')
+def fine(mat): return mat.startswith('verre') or mat in FINES
 CLES = ('nom', 'en', 'asm', 'out', 'cfg', 'fig', 'it', 'mv', 'cin')
 def _net(v):
     """Valeurs JSON propres : flottants arrondis, tableaux numpy convertis."""
@@ -126,6 +141,6 @@ def meta(out, ids):
     for b in BOLTS:
         if b['p'] not in PARTS: raise KeyError('fixation orpheline : ' + b['p'])
         if b['p'] not in ids: continue
-        k = (b['p'], b['k'], b['d'], b['L'], b['t'], b['n'], b['s']); G.setdefault(k, []).append([*b['o'], *b['a']])
+        k = (b['p'], b['k'], b['d'], b['L'], b['t'], b['n'], b['s']); G.setdefault(k, []).append([*b['o'], *b['a'], b.get('ao', 99)])
     for (p, k, d, l, t, n, s), pos in G.items(): L.append({q: v for q, v in dict(p=p, k=k, d=_net(d), L=_net(l), t=_net(t), n=n, s=s, pos=_net(pos)).items() if v is not None and v != ''})
     json.dump(dict(pieces=pcs, fixations=L), open(f'{out}/pieces.json', 'w'), separators=(',', ':'), ensure_ascii=False)

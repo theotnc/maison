@@ -18,20 +18,18 @@ export class Donnees {
     this.idxCat = c.rows.map((r, i) => ({ i, pn: r[2].toLowerCase(), n: norm(r[5]), x: norm(r[4] + ' ' + (c.figs[r[0]]?.[0] || '') + ' ' + (c.figs[r[0]]?.[2] || '')) }));
     return this;
   }
-  get cle() { return this.veh.cfg.moteur + this.veh.cfg.pont; }
   fiche(id) { return this.fiches[id] || {}; }
   proc(id) { return this.procs.get(this.fiche(id).p); }
   nom(id) { return this.veh.parts.get(id)?.nom || id; }
-  valide(p) { const c = this.veh.cfg; return !p.cfg || p.cfg === c.moteur || p.cfg === c.pont; }
-  piecesDe(pid) { return (this.parProc.get(pid) || []).filter(i => { const P = this.veh.parts.get(i); return P && this.veh.actif(P); }); }
-  /** Lignes du catalogue d'une pièce, limitées à la configuration : moteur, pont arrière, ABS et, pour le diesel, rapport de 3,73. */
+  piecesDe(pid) { return (this.parProc.get(pid) || []).filter(i => { const P = this.veh.parts.get(i); return !!P; }); }
+  /** Lignes du catalogue d'une pièce, limitées à la voiture : 2.5 TD, Dana 35, ABS, rapport de 3,73. */
   lignes(id) {
-    const { moteur: m, pont } = this.veh.cfg, a = r => (/\[([^\]]*)\]?/.exec(r[4])?.[1] || '').split(/\W+/), va = (c, tous, bons) => !c.some(x => tous.includes(x)) || c.some(x => bons.includes(x));
-    const L = (this.fiche(id).r || []).map(i => this.cat.rows[i]).filter(r => (!r[6] || r[6].includes(m === 'ETD' ? 'D' : 'E') || !/[DE]/.test(r[6])) && va(a(r), ['DRA', 'DRJ', 'DRM'], pont === 'D35' ? ['DRJ', 'DRM'] : ['DRA']) && va(a(r), ['BGA', 'BGK'], pont === 'D35' ? ['BGK'] : ['BGA']));
-    const X = m === 'ETD' ? L.filter(r => va(a(r), ['DMM', 'DMD', 'DME', 'DMF'], ['DME'])) : L, R = X.length ? X : L, tags = R.flatMap(r => /^AXLE/.test(r[4]) ? r[4].match(/\d{8}[A-Z]{2}/g) || [] : []), vus = new Set();
+    const a = r => (/\[([^\]]*)\]?/.exec(r[4])?.[1] || '').split(/\W+/), va = (c, tous, bons) => !c.some(x => tous.includes(x)) || c.some(x => bons.includes(x));
+    const L = (this.fiche(id).r || []).map(i => this.cat.rows[i]).filter(r => (!r[6] || r[6].includes('D') || !/[DE]/.test(r[6])) && va(a(r), ['DRA', 'DRJ', 'DRM'], ['DRJ', 'DRM']) && va(a(r), ['BGA', 'BGK'], ['BGK']));
+    const X = L.filter(r => va(a(r), ['DMM', 'DMD', 'DME', 'DMF'], ['DME'])), R = X.length ? X : L, tags = R.flatMap(r => /^AXLE/.test(r[4]) ? r[4].match(/\d{8}[A-Z]{2}/g) || [] : []), vus = new Set();
     return R.filter(r => (!tags.length || !/With Tag/.test(r[4]) || tags.some(t => r[4].includes(t))) && !vus.has(r[2]) && vus.add(r[2]));
   }
-  get pointsFaibles() { return this.surveiller.filter(s => !s[2] || !this.veh.parts.has(s[2]) || this.veh.actif(this.veh.parts.get(s[2]))); }
+  get pointsFaibles() { return this.surveiller; }
 
   /** Mots utiles d'une question, avec synonymes. */
   mots(q) { return norm(q).split(' ').filter(m => m.length > 1 && !VIDES.has(m)); }
@@ -39,12 +37,12 @@ export class Donnees {
     const brut = q.trim().toLowerCase().replace(/\s+/g, ''), mots = this.mots(q), S = [];
     const note = (n, x, m) => { const w = new RegExp('(^| )' + m), t = m.length > 4 ? m.replace(/(aux|s|x|e|es)$/, '') : m; if (w.test(n)) return n.startsWith(m) ? 6 : 5; if (t !== m && new RegExp('(^| )' + t).test(n)) return 4.5; if (w.test(x)) return 2.5; if (m.length > 3 && (n.includes(m) || x.includes(m))) return 1; return 0; };
     const total = (n, x) => { let s = 0, ok = 0; for (const m of mots) { let v = note(n, x, m); if (SYN[m]) for (const a of SYN[m].split(' ')) v = Math.max(v, note(n, x, a) * .85); if (v) ok++; s += v; } return ok === mots.length ? s + 4 : ok >= Math.max(1, mots.length * .5) ? s * ok / mots.length * .6 : 0; };
-    if (mots.length) for (const o of this.idx) { if (!this.veh.actif(o.P)) continue; const s = total(o.n, o.x); if (s > 2) S.push([s - o.n.length * .012, o.id]); }
+    if (mots.length) for (const o of this.idx) { const s = total(o.n, o.x); if (s > 2) S.push([s - o.n.length * .012, o.id]); }
     S.sort((a, b) => b[0] - a[0]); const L = [];
     if (mots.length || brut.length > 3) for (const o of this.idxCat) { const s = brut.length > 3 && o.pn.includes(brut) ? 20 : mots.length ? total(o.n, o.x) : 0; if (s > 3) L.push([s, o.i]); }
     L.sort((a, b) => b[0] - a[0]);
     // une référence d'usine ouvre directement les pièces qui la portent
-    const parRef = L.filter(l => l[0] >= 20).flatMap(l => this.parLigne.get(l[1]) || []).filter(i => this.veh.actif(this.veh.parts.get(i)));
+    const parRef = L.filter(l => l[0] >= 20).flatMap(l => this.parLigne.get(l[1]) || []).filter(i => this.veh.parts.has(i));
     return { pieces: [...new Set([...parRef, ...S.map(s => s[1])])].slice(0, max), lignes: L.slice(0, max).map(l => l[1]), score: S[0]?.[0] || 0 };
   }
 
@@ -52,10 +50,10 @@ export class Donnees {
   chaine(id) {
     const P = this.veh.parts.get(id), but = this.proc(id); if (!but) return []; const s = cote(id), cx = P.bb ? (P.bb[0] + P.bb[3]) / 2 : null, vu = new Set(), L = [];
     const garde = i => { const k = cote(i); if (s && k && k !== s) return false; const m = /_(av|ar)[dg]$/.exec(i); if (m && cx !== null && (Math.abs(cx) < 700 || Math.abs(cx - 2576) < 700)) return (m[1] === 'av') === (Math.abs(cx) < 700); return true; };
-    const va = pid => { if (vu.has(pid)) return; vu.add(pid); const p = this.procs.get(pid); if (!p || !this.valide(p)) return; for (const q of p.pre || []) va(q); const ids = this.piecesDe(pid).filter(garde); if (ids.length || p.dep) L.push({ proc: p, ids, cible: pid === but.id }); };
+    const va = pid => { if (vu.has(pid)) return; vu.add(pid); const p = this.procs.get(pid); if (!p) return; for (const q of p.pre || []) va(q); const ids = this.piecesDe(pid).filter(garde); if (ids.length || p.dep) L.push({ proc: p, ids, cible: pid === but.id }); };
     va(but.id); return L;
   }
-  complet() { return this.ordre[this.cle].map(i => this.procs.get(i)).map(proc => ({ proc, ids: this.piecesDe(proc.id) })).filter(s => s.ids.length || s.proc.dep); }
+  complet() { return this.ordre.map(i => this.procs.get(i)).map(proc => ({ proc, ids: this.piecesDe(proc.id) })).filter(s => s.ids.length || s.proc.dep); }
   fixations(ids) { return ids.flatMap(i => this.veh.parts.get(i)?.b || []); }
   outils(etapes) { const s = new Set(), e = new Set(); for (const { proc, ids } of etapes) { for (const f of this.fixations(ids)) if (f.s) s.add(String(f.s)); for (const o of proc.out || []) e.add(o); } return { cles: [...s].sort((a, b) => (parseFloat(a) || 99) - (parseFloat(b) || 99)).map(nomCle), extras: [...e] }; }
   page(n, m = 'fsm') { return `https://archive.org/details/${this.sources[m].id}/page/n${n - 1}/mode/1up`; }

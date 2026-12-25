@@ -26,10 +26,12 @@ def ligne(x):
 CL, KI = [], {}
 for x in ROWS:
     if not rhd(x): continue
-    l = ligne(x); k = tuple(l[:5])
+    l = ligne(x)
+    if l[6] and 'D' not in l[6]: continue   # réservé aux moteurs essence
+    k = tuple(l[:5])
     if k not in KI: KI[k] = len(CL); CL.append(l)
-SPE = {'etriers_ressort_d': ['52004010', '52006440'], 'etriers_ressort_g': ['52004010', '52006440'], 'boite_fusibles_hab': ['56007573AE']}
-REM = {'etriers_ressort_d': 'Le catalogue ne donne pas de repère : 52004010 pour le pont 8¼ (code DRA), 52006440 pour le Dana 35 (codes DRJ, DRM).', 'bougies40': 'Champion RC12ECC, écartement 0,89 mm, filetage 14 mm, clé de 16.', 'batterie': 'Pièce de rechange courante : 12 V, borne positive côté aile. Mesurer le bac avant achat.',
+SPE = {'etriers_ressort_d': ['52006440'], 'etriers_ressort_g': ['52006440'], 'boite_fusibles_hab': ['56007573AE']}
+REM = {'etriers_ressort_d': 'Le catalogue ne donne pas de repère : 52006440 est celui du Dana 35 (codes DRJ, DRM).', 'bougies40': 'Champion RC12ECC, écartement 0,89 mm, filetage 14 mm, clé de 16.', 'batterie': 'Pièce de rechange courante : 12 V, borne positive côté aile. Mesurer le bac avant achat.',
        'pneu': '225/75 R15 (215/75 R15 sur certaines finitions). Vérifier l’étiquette de pression sur la porte.', 'barre_accouplement': 'Vendue avec ses embouts dans la figure 019-410 du catalogue. Mesurer le diamètre des embouts avant commande.', 'capteur_vilo40': 'Référence absente de la partie lisible du catalogue. À demander avec le VIN : le connecteur change selon la boîte.',
        'plaque_ar': 'Support seul, sans la plaque. Son logement fait environ 285 × 170 mm dans le modèle : relever le format de la plaque montée avant d’en refaire une.', 'support_pedales': 'Non vendu seul dans le catalogue 2000 : pièce d’occasion ou pédalier complet.', 'reservoir_depression': 'Non trouvé dans le catalogue numérisé. En conduite à droite, il est derrière l’embout gauche du pare-chocs avant.', 'entretoise_boitier': 'Référence non trouvée : pièce propre à la conduite à droite, à chercher d’occasion ou avec le VIN.',
        'relais_prechauffage': 'Référence non trouvée dans le catalogue numérisé : demander avec le VIN.', 'compresseur40_embrayage': 'Vendu avec le compresseur ou séparément selon la date de fabrication (figure 024-410).', 'bloc25': 'Bloc nu non vendu séparément dans le catalogue : moteur VM 425 complet.', 'secours_pneu': '225/75 R15, identique aux quatre autres.'}
@@ -66,8 +68,8 @@ def ordre(cfg):
             if p['e'] == e: f(p['id'])
     return out
 def propre(p): return {k: v for k, v in p.items() if v not in (None, [], '')}
-base = dict(etapes=ETAPES, proc=[propre(p) for p in L], fiches=F, ordre={a + b: ordre({a, b}) for a in ('E40', 'ETD') for b in ('P825', 'D35')}, tech=TECH, surveiller=SURVEILLER, sources=SOURCES)
+base = dict(etapes=ETAPES, proc=[propre(p) for p in L], fiches=F, ordre=ordre({'ETD', 'D35'}), tech=[dict(t=t['t'], l=[x[:3] for x in t['l'] if len(x) < 4 or x[3] not in ('E40', 'P825')]) for t in TECH], surveiller=[s for s in SURVEILLER if s[2] is None or s[2] in ids or not s[2].endswith('40')], sources=SOURCES)
 J = lambda o, f: open(f'{ICI}/../data/{f}', 'w').write(json.dumps(o, ensure_ascii=False, separators=(',', ':')))
 J(base, 'base.json'); J(dict(figs={f: [v['t'], v['p'], next((c for k, c in sorted(CHAP.items(), key=lambda z: -len(z[0])) if f.startswith(k)), '')] for f, v in FIGS.items()}, rows=CL), 'catalogue.json')
 if __name__ == '__main__':
-    print(len(CL), 'lignes ;', sum(1 for l in CL if l[5]), 'traduites ;', sum(1 for f in F.values() if f['r']), 'pièces référencées sur', len(F)); print({k: len(v) for k, v in base['ordre'].items()}); print([os.path.getsize(f'{ICI}/../data/{f}') for f in ('base.json', 'catalogue.json')])
+    print(len(CL), 'lignes ;', sum(1 for l in CL if l[5]), 'traduites ;', sum(1 for f in F.values() if f['r']), 'pièces référencées sur', len(F)); print(len(base['ordre']), 'étapes'); print([os.path.getsize(f'{ICI}/../data/{f}') for f in ('base.json', 'catalogue.json')])
