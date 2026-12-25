@@ -11,7 +11,7 @@ const PARTIC = [[/^(reservoir|sangles|module_pompe|jauge_carb|goulotte|bouchon_c
 const HABITABLE = new Set(['CAR', 'OUV', 'VIT', 'ECL', 'STR', 'HAB']);
 // Pièces entraînées par l'ouverture d'une autre.
 const SUIT = [[/^porte_av_([dg])$/, s => new RegExp(`^(?:monogramme_${s === 'd' ? 'droit' : 'gauche'}$|(vitre_porte_av|coulisse_av|poignee_ext_av|poignee_int_av|film_porte_av|leve_vitre_av|serrure_porte_av|barillet_av|retro|triangle_retro|garniture_porte_av|commande_vitre_av|haut_parleur_av|baguette_porte_av)_${s}$)`)], [/^porte_ar_([dg])$/, s => new RegExp(`^(vitre_porte_ar|vitre_fixe_ar|coulisse_ar|poignee_ext_ar|poignee_int_ar|film_porte_ar|leve_vitre_ar|serrure_porte_ar|garniture_porte_ar|commande_vitre_ar|baguette_porte_ar)_${s}$`)],
-  [/^hayon$/, () => /^(lunette|poignee_hayon|serrure_hayon|essuie_ar|moteur_essuie_ar|feu_stop3|garniture_hayon|jonc_plaque|plaque_ar)$/], [/^capot$/, () => /^logo_capot$/], [/^boite_gants$/, () => /^bac_boite_gants$/], [/^siege_av_dossier_([dg])$/, s => new RegExp(`^siege_av_appuitete_${s}$`)], [/^volant$/, () => /^airbag_conducteur$/]];
+  [/^hayon$/, () => /^(lunette|poignee_hayon|serrure_hayon|essuie_ar|moteur_essuie_ar|feu_stop3|garniture_hayon|jonc_plaque|plaque_ar)$/], [/^capot$/, () => /^(logo_capot|isolant_capot|gache_capot_[dg]|crochet_securite)$/], [/^boite_gants$/, () => /^bac_boite_gants$/], [/^siege_av_dossier_([dg])$/, s => new RegExp(`^siege_av_appuitete_${s}$`)], [/^volant$/, () => /^airbag_conducteur$/]];
 // Organes internes : inutiles à dessiner tant que leurs carters sont fermés.
 const CACHES = [[/^(piston40|bielle40|vilebrequin40|coussinets40|chapeaux40|renfort_paliers40|arbre_cames40|pous40|tige40|culb40|ponts_culb|soupape40|ress40|chaine40|pignon_vilo40|pignon_cames40|pompe_huile40)/, ['bloc40', 'culasse40', 'couvre_culasse40', 'carter_distrib40', 'carter_huile40']],
   [/^(piston25|bielle25|vilebrequin25|coussinets25|paliers25|arbre_cames25|pous25|tige25|culb25|supports_culb|soup25|ress25|chemise25|pignon_\w+25|pompe_huile25|crepine25)/, ['bloc25', 'culasse25_1', 'couvre_culasse25', 'carter_distrib25', 'carter_huile25']],
@@ -89,7 +89,7 @@ export class Vehicule {
 
   /** Recalcule positions, visibilité et matériaux. */
   maj() {
-    let ote = 0; for (const d of this.dep.values()) if (d > 0) ote += d; communs.uOcc.value = 1 - .85 * doux(Math.max(this.e * 6, ote / 70)); // plus la voiture se vide, plus la lumière entre
+    let ote = 0; for (const d of this.dep.values()) if (d > 0) ote += d; communs.uOcc.value = Math.min(1 - .72 * doux(Math.max(this.e * 6, ote / 70)), this.isoles || this.sysOff.size > 3 ? .5 : 1); // plus la voiture se vide, plus la lumière entre
     const vis = P => !this.sysOff.has(P.asm) && !this.masques.has(P.id);
     for (const P of this.parts.values()) {
       const D = P.D.identity(); if (P.cin && (this.theta || this.route)) D.copy(this.#cin(P, T2)); let mv;

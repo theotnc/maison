@@ -2,7 +2,7 @@
 import sys, time, importlib, hashlib, pickle, os, re, tempfile
 from concurrent.futures import ProcessPoolExecutor
 ICI = os.path.dirname(os.path.abspath(__file__)); CACHE = os.environ.get('JEEP_CACHE') or os.path.join(tempfile.gettempdir(), 'jeep_cache')
-MODULES = ['carrosserie', 'carrosserie2', 'caisse', 'trains', 'moteur25', 'transmission', 'peripheriques', 'habitacle']
+MODULES = ['carrosserie', 'carrosserie2', 'caisse', 'trains', 'moteur25', 'transmission', 'peripheriques', 'compartiment', 'habitacle']
 FINS = dict(caisse=(.8, 2.), trains=(.72, 2.4), moteur25=(.72, 2.4), transmission=(.75, 2.2), peripheriques=(.74, 2.3))
 def deps(m, vu=None):
     vu = vu if vu is not None else set()

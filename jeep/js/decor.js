@@ -28,12 +28,18 @@ void main(){ vec3 c; if (mode == 0) { vec3 d = normalize(vP - vec3(0., h, 0.)); 
   async #image(f, srgb) { const bm = await createImageBitmap(await (await fetch(this.base + 'decor/' + f)).blob(), { imageOrientation: 'flipY', colorSpaceConversion: 'none' }), t = new THREE.Texture(bm); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = THREE.RepeatWrapping; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; }
   /** Occlusion du véhicule sur le sol, calculée à la génération. */
   async contactSol(boite) { const t = await this.#image('ombre_sol.png'); t.wrapS = THREE.ClampToEdgeWrapping; const m = this.contact.material; m.alphaMap = t; m.needsUpdate = true; const [x0, y0, x1, y1] = boite; this.contact.scale.set((x1 - x0) / 1000, 1, (y1 - y0) / 1000); this.contact.position.x = (x0 + x1) / 2000; this.contact.position.z = -(y0 + y1) / 2000; communs.carteSol.value = t; communs.cadreSol.value.set(x0 / 1000, -y1 / 1000, 1000 / (x1 - x0), 1000 / (y1 - y0)); this.pretContact = true; }
+  /** Éclairage de fosse : b de 0 (dehors) à 1 (sous la caisse). */
+  dessous(b, oeil, cible) {
+    const a = this.appoint, ext = this.nom === 'exterieur'; this.s.environmentIntensity = (ext ? 1 : this.sombre ? 1.15 : 1.25) * (1 + b * (ext ? .3 : .9)); if (b > 0) { a.position.copy(oeil).sub(cible).normalize(); a.position.y -= .25; a.color.set('#fff4e4'); } else { a.position.set(5, 3, 5); a.color.set('#e4ecff'); }
+    a.intensity = (ext ? 0 : .8) * (1 - b) + 2.2 * b; this.fosse.set(this.sombre ? '#24282b' : '#c9cccd');
+  }
+  fosse = new THREE.Color();
   async choisir(nom, sombre = this.sombre) {
     this.sombre = sombre; const neuf = nom !== this.nom; this.nom = nom; const l = this.soleil, u = this.fond.material.uniforms, ext = nom === 'exterieur';
     if (ext && !this.env.exterieur) await this.#exterieur(); if (!ext && !this.env.studio) this.#studio(); if (this.nom !== nom) return;
-    this.s.environment = this.env[nom]; u.mode.value = ext ? 0 : 1; this.s.environmentIntensity = ext ? 1 : sombre ? .82 : 1;
+    this.s.environment = this.env[nom]; u.mode.value = ext ? 0 : 1; this.s.environmentIntensity = ext ? 1 : sombre ? 1.15 : 1.25;
     if (ext) { const e = (.5 - SOLEIL[1]) * Math.PI; l.position.set(Math.cos(AZIMUT) * Math.cos(e), Math.sin(e), Math.sin(AZIMUT) * Math.cos(e)).multiplyScalar(9).add(l.target.position); l.color.set('#ffe9cf'); l.intensity = 5.2; l.shadow.radius = 1.6; this.ombre.material.opacity = .66; this.appoint.intensity = 0; }
-    else { l.position.set(-1.2, 8.5, -3.2); l.color.set('#fff8f0'); l.intensity = 1.5; l.shadow.radius = 9; this.ombre.material.opacity = sombre ? .5 : .28; this.appoint.position.set(5, 3, 5); this.appoint.color.set('#e4ecff'); this.appoint.intensity = .5; u.haut.value.set(sombre ? '#15181b' : '#b9bdc0'); u.bas.value.set(sombre ? '#3a3f44' : '#e9ebec'); }
+    else { l.position.set(-1.2, 8.5, -3.2); l.color.set('#fff8f0'); l.intensity = 2.3; l.shadow.radius = 9; this.ombre.material.opacity = sombre ? .5 : .28; this.appoint.position.set(5, 3, 5); this.appoint.color.set('#e4ecff'); this.appoint.intensity = .5; u.haut.value.set(sombre ? '#15181b' : '#b9bdc0'); u.bas.value.set(sombre ? '#3a3f44' : '#e9ebec'); }
     this.lampe = ext ? 'soleil' : 'studio'; return neuf;
   }
   async #exterieur() {

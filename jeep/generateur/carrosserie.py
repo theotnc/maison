@@ -43,8 +43,11 @@ def build():
     cr = [([(x, float(zv(np.array([x]), np.array([z]))[0])) for x, z in L], s) for L, s in [(np.linspace(a, b, 8), s) for (a, b), s in cr]]
     def inv(m): return m
     fg = panel(fender, pf, 26, 3.5, 16, -1, cr + [([(-540, v), (560, v)], 24) for v in range(975, 1080, 13)])
+    bv = []   # bride intérieure : descend sous le joint de capot puis repose sur la doublure
+    for x in np.linspace(-552, 566, 44): ys, zs, zf = float(seam_y(x)) - 3, float(seam_z(x)) - 2, float(shld_z(x)) - 12.2; bv.append([(x, y, z) for y, z in ((ys + 1, zs), (ys - .4, zs), (ys - 5, zf + 5), (ys - 9, zf + 1.4), (ys - 40, zf + 1.4), (ys - 40, zf), (ys - 8, zf), (ys - 3.8, zf + 4))])
+    fg = join(*(fg if isinstance(fg, list) else [fg]), outward(loft(bv)))
     pair('aile_av', 'Aile avant {}e'.replace('{}e', '{}'), 'CAR', {EXT: fg}, (-60, 620, 120), fig='SXJ-420', it=1, it2=1, en='Fender, Front', acc=('droite', 'gauche'))
-    bolts2('aile_av', 8, 20, [(x, float(seam_y(x)) - 12, float(seam_z(x)) - 4) for x in (-520, -260, 10, 280, 500)], (0, 0, 1), t=11, n='Aile sur doublure', key=13)
+    bolts2('aile_av', 8, 20, [(x, float(seam_y(x)) - 26, float(shld_z(x)) - 10.8) for x in (-500, -260, 10, 280, 500)], (0, 0, 1), t=11, n='Aile sur doublure', key=13)
     bolts2('aile_av', 8, 25, [(566, 815, 960), (578, 805, 520), (520, 800, 440)], (-.2, 1, 0), t=11, n='Aile sur montant / bas de caisse', key=13)
     bolts2('aile_av', 6, 20, [(-548, 800, 900), (-548, 800, 720)], (-1, 0, 0), t=8, n='Aile sur support radiateur', key=10)
     # ---- élargisseurs

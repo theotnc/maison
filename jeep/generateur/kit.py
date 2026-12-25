@@ -177,7 +177,7 @@ TOL, MOULE = .055, (1., 1.)     # flèche admise sur les pièces rondes (mm) ; f
 def pas_rond(r, seg, tol=1.):
     """Nombre de facettes d'après le rayon et la flèche admise ; les formes volontairement polygonales (≤ 8) sont gardées."""
     if seg <= 8: return seg
-    n = np.pi / np.arccos(np.clip(1 - TOL * tol / max(r, .3), -1, .92)); return int(np.clip(np.ceil(n / 4) * 4, 12, 168))
+    n = np.pi / np.arccos(np.clip(1 - TOL * tol / max(r, .3), 0, .99999)); return int(np.clip(np.ceil(n / 4) * 4, 12, 168))
 def rev(prof, seg=40, a='z', o=(0, 0, 0), arc=360, closed=False):
     """Révolution d'un profil [(r,z)…] autour de l'axe. Profil orienté extérieur -> sens croissant de z = faces sortantes."""
     P = _f(prof); n = len(P); full = arc >= 360; seg = pas_rond(np.abs(P[:, 0]).max(), seg); seg = seg if full else max(4, int(np.ceil(seg * arc / 360))); k = seg if full else seg + 1

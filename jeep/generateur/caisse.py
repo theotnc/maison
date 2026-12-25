@@ -48,7 +48,7 @@ def build():
     aw = P([(-556, 700), (-556, 1000), (-300, 1034), (100, 1066), (480, 1080), (508, 1070), (508, 560), (380, 640), (300, 700), (-300, 700)])
     a = np.radians(np.linspace(12, 170, 28)); ar = np.c_[-np.cos(a) * 402, 500 + np.sin(a) * 372]
     arch = loft([[(x, y, z) for x, z in ar] for y in (560, 600, 650, 700, 760, 815)], False, False)
-    top = loft([[(x, y, float(shld_z(x)) - 14 - d) for y, d in ((680, 20), (680, 2), (686, 0), (742, 0), (748, 2), (748, 26))] for x in np.linspace(-556, 560, 24)], False, False)
+    top = loft([[(x, y, float(shld_z(x)) - 14 - d) for y, d in ((min(680, float(seam_y(x)) - 48), 20), (min(680, float(seam_y(x)) - 48), 2), (min(686, float(seam_y(x)) - 42), 0), (742, 0), (748, 2), (748, 26))] for x in np.linspace(-556, 560, 24)], False, False)
     # tour d'amortisseur : profil en U ouvert vers la roue
     tw = []
     for z, r, k in ((604, 88, 0), (700, 88, 0), (790, 84, 6), (860, 74, 12), (888, 62, 16), (900, 48, 20)):
