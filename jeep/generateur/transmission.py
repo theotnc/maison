@@ -68,5 +68,5 @@ def build():
     part('silentbloc_boite', 'Silentbloc de boîte', 'TRA', {'caoutchouc': box(xr - 40, -52, 352, xr + 40, 52, float(c0[2]) - 6, 10), 'peinture_noire': [box(xr - 48, -70, float(c0[2]) - 8, xr + 48, 70, float(c0[2]) - 2, 4), box(xr - 40, -60, 347, xr + 40, 60, 353, 3)]}, (0, 0, -240), fig='AW4-110', it=18, en='Insulator, Transmission Mount'); bolts('silentbloc_boite', 10, 25, [(xr + k, j, float(c0[2]) - 8) for k in (-30, 30) for j in (-60, 60)], (0, 0, -1), t=45, n='Silentbloc sur boîte', key=15)
 def cuvette(x0, x1, y0, y1, zt, prof, r):
     """Cuvette emboutie ouverte vers le haut avec collerette."""
-    o = su(0, sb2(x0 + 14, y0 + 14, zt - prof, x1 - 14, y1 - 14, zt + 30, r), sb2(x0, y0, zt - 2.5, x1, y1, zt, 1.2)); return cast(scut(0, o, sb2(x0 + 16, y0 + 16, zt - prof + 2, x1 - 16, y1 - 16, zt + 60, r - 2), sb2(x0 - 20, y0 - 20, zt, x1 + 20, y1 + 20, zt + 80, 0.5)), 2.8, 6000)
+    o = su(0, sb2(x0 + 14, y0 + 14, zt - prof, x1 - 14, y1 - 14, zt + 30, r), sb2(x0, y0, zt - 3.4, x1, y1, zt, 1.5)); return cast(scut(0, o, sb2(x0 + 17.6, y0 + 17.6, zt - prof + 3.6, x1 - 17.6, y1 - 17.6, zt + 60, r - 3), sb2(x0 - 20, y0 - 20, zt, x1 + 20, y1 + 20, zt + 80, 0.5)), 2.8, 6000)
 def extrude_s(pg, lo, hi, r): c = np.array(pg.simplify(1.2).exterior.coords)[:-1]; return sext(c, 'x', lo, hi, r)

@@ -103,4 +103,26 @@ def export(out, only=None):
     for s in (0, 8, 16): buf += ((idx >> s) & 255).astype(np.uint8).tobytes()
     raw = bytes(buf); gz = gzip.compress(raw, 9); open(f'{out}/geometrie.bin', 'wb').write(gz)
     json.dump(dict(v=len(pos), i=len(idx), parts=head), open(f'{out}/geometrie.json', 'w'), separators=(',', ':'))
+    meta(out, {h['id'] for h in head})
     print(f'{len(head)} pièces, {tris} triangles, {len(pos)} sommets, {len(BOLTS)} fixations, {len(gz)/1e6:.2f} Mo'); return head
+
+CLES = ('nom', 'en', 'asm', 'out', 'cfg', 'fig', 'it', 'mv', 'cin')
+def _net(v):
+    """Valeurs JSON propres : flottants arrondis, tableaux numpy convertis."""
+    if isinstance(v, dict): return {k: _net(x) for k, x in v.items()}
+    if isinstance(v, (list, tuple, np.ndarray)): return [_net(x) for x in v]
+    if isinstance(v, (float, np.floating)): v = round(float(v), 4); return int(v) if v == int(v) else v
+    if isinstance(v, np.integer): return int(v)
+    return v
+def meta(out, ids):
+    """pieces.json : fiches des pièces et boulonnerie (groupes d'éléments identiques + positions)."""
+    pcs = []
+    for id in ORDER:
+        if id in ids: p = PARTS[id]; pcs.append(dict(id=id, **{k: _net(p[k]) for k in CLES if p.get(k) not in (None, '', [])}))
+    G, L = {}, []
+    for b in BOLTS:
+        if b['p'] not in PARTS: raise KeyError('fixation orpheline : ' + b['p'])
+        if b['p'] not in ids: continue
+        k = (b['p'], b['k'], b['d'], b['L'], b['t'], b['n'], b['s']); G.setdefault(k, []).append([*b['o'], *b['a']])
+    for (p, k, d, l, t, n, s), pos in G.items(): L.append({q: v for q, v in dict(p=p, k=k, d=_net(d), L=_net(l), t=_net(t), n=n, s=s, pos=_net(pos)).items() if v is not None and v != ''})
+    json.dump(dict(pieces=pcs, fixations=L), open(f'{out}/pieces.json', 'w'), separators=(',', ':'), ensure_ascii=False)
