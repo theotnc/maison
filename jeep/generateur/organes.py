@@ -86,7 +86,7 @@ def courroie(cs, w=21, x0=0, ep=4.5, dos=()):
     return extrude(o.buffer(ep / 2).difference(o.buffer(-ep / 2)), w, .4, 'x', (x0, 0, 0))
 def pneu(R=359, r=190.5, w=228, rim=178):
     """Pneu 225/75R15 : carcasse + pavés tout-terrain (axe local z, centré)."""
-    h = R - 9; pr = [(r + 2, -rim / 2 + 4), (r + 12, -rim / 2 - 7), (r + 30, -rim / 2 - 16), ((r + R) / 2 + 4, -w / 2), (R - 42, -w / 2 + 4), (R - 20, -w / 2 + 14), (h, -w / 2 + 28)]; pr = smooth(pr, 4); k = [(h + 1.5, z) for z in np.linspace(-w / 2 + 40, w / 2 - 40, 7)]
+    h = R - 9; pr = [(r + 2, -rim / 2 + 5), (r + 9, -rim / 2 + .5), (r + 19, -rim / 2 - 1.5), (r + 34, -rim / 2 - 15), ((r + R) / 2 + 4, -w / 2), (R - 42, -w / 2 + 4), (R - 20, -w / 2 + 14), (h, -w / 2 + 28)]; pr = smooth(pr, 4); k = [(h + 1.5, z) for z in np.linspace(-w / 2 + 40, w / 2 - 40, 7)]
     inn = [(r + 14, rim / 2 - 8), (r + 40, w / 2 - 22), (R - 40, w / 2 - 20), (R - 24, w / 2 - 40), (R - 24, -w / 2 + 40), (R - 40, -w / 2 + 20), (r + 40, -w / 2 + 22), (r + 14, -rim / 2 + 8)]
     prof = [tuple(q) for q in pr] + k + [(q[0], -q[1]) for q in pr[::-1]] + [(r + 2, rim / 2 - 6)] + inn + [(r + 2, -rim / 2 + 6)]; car = outward(rev(prof, 72, closed=True)); bl = []
     def bloc(z0, z1, a0, a1, sk, r0=h - 2, r1=R):

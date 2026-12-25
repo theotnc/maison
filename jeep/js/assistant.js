@@ -25,5 +25,5 @@ Réponds en français, brièvement et concrètement, comme à quelqu'un qui a le
     }
     return this.local(q);
   }
-  local(q) { const { db } = this.app, r = db.chercher(q, 6), t = []; const m = db.mots(q); for (const T of db.tech) for (const l of T.l) if (m.length && (!l[3] || db.cle.includes(l[3])) && m.some(x => x.length > 3 && l[0].normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(x.replace(/s$/, '')))) t.push(l); return { local: true, texte: r.pieces.length || t.length ? '' : 'Rien trouvé dans la base avec ces mots. Essayez le nom de la pièce, en français ou en anglais, ou son numéro.', pieces: r.pieces.slice(0, 4), tech: t.slice(0, 5) }; }
+  local(q) { const { db } = this.app, r = db.chercher(q, 6), t = []; const m = db.mots(q).filter(x => !/^(avant|arriere|droite?|gauche|moteur|bien|ou|verifier|controler|temps|meme)$/.test(x)); for (const T of db.tech) for (const l of T.l) if (m.length && (!l[3] || db.cle.includes(l[3])) && m.some(x => x.length > 3 && l[0].normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(x.replace(/s$/, '')))) t.push(l); return { local: true, texte: r.pieces.length || t.length ? '' : 'Rien trouvé dans la base avec ces mots. Essayez le nom de la pièce, en français ou en anglais, ou son numéro.', pieces: r.pieces.slice(0, 4), tech: t.slice(0, 5) }; }
 }

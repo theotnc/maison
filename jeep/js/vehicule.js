@@ -98,7 +98,7 @@ export class Vehicule {
       P.grp.matrix.copy(D); P.grp.matrixWorldNeedsUpdate = true;
       const d = this.dep.get(P.id) || 0; let mode = 'n';
       if (!vis(P)) mode = 'x'; else if (d >= 1 && !this.garder) mode = 'x';
-      else if (this.isoles && !this.isoles.has(P.id)) mode = 'x'; else if (this.sel === P.id) mode = 's'; else if (d > .72 && !this.garder) mode = 'f'; else if (this.fantomes && !this.fantomes.has(P.id)) mode = 'g'; else if (this.rayonx && P.hab) mode = 'g'; else if (this.cartersFantomes && CARTERS.test(P.id) && !(d > 0)) mode = 'g';
+      else if (this.isoles && !this.isoles.has(P.id)) mode = 'x'; else if (this.sel === P.id) mode = 's'; else if (d > .72 && !this.garder) mode = 'f'; else if (this.fantomes && !this.fantomes.has(P.id)) mode = 'g'; else if (this.gene?.has(P.id) && !(d > 0)) mode = 'g'; else if (this.rayonx && P.hab) mode = 'g'; else if (this.cartersFantomes && CARTERS.test(P.id) && !(d > 0)) mode = 'g';
       P.op = d > .72 ? 1 - doux((d - .72) / .28) : 1; P.etat = mode;
     }
     for (const P of this.parts.values()) if (P.etat === 'n' && P.caches && this.facteur(P) === 0 && !this.coupe && !(this.dep.get(P.id) > 0) && P.caches.every(c => (c.etat === 'n' || c.etat === 's') && !(this.dep.get(c.id) > 0))) P.etat = 'x';
@@ -118,8 +118,19 @@ export class Vehicule {
   }
   /** Boîte englobante (mètres, scène) d'un ensemble de pièces dans leur position actuelle. */
   boite(ids, ignorer = false) { const B = new THREE.Box3(), b = new THREE.Box3(); for (const id of ids) { const P = this.parts.get(id); if (!P || !this.actif(P) || !P.bb) continue; if (!ignorer && P.etat === 'x') continue; const q = P.bb; b.setFromPoints([V([q[0], q[1], q[2]]), V([q[3], q[4], q[5]])]); b.applyMatrix4(P.grp.matrix); B.union(b); } return B; }
+  /** Cherche la direction d'où un groupe de pièces est le mieux visible, et les pièces qui le cachent encore. */
+  degager(ids, pref, dist = 6) {
+    this.groupe.updateMatrixWorld(); // les pièces viennent peut-être de bouger sans avoir été dessinées
+    const cible = new Set(ids), pts = [], b = new THREE.Box3(), h = new THREE.Vector3(), R = this.rd || (this.rd = new THREE.Raycaster()), v = new THREE.Vector3();
+    for (const id of ids.slice(0, 6)) { const P = this.parts.get(id), m = P.mesh.reduce((a, q) => q.geometry.attributes.position.count > a.geometry.attributes.position.count ? q : a), a = m.geometry.attributes.position, n = ids.length > 3 ? 2 : 6; for (let i = 0; i < n; i++) pts.push(v.fromBufferAttribute(a, Math.floor((i + .5) / n * a.count)).applyMatrix4(m.matrix).applyMatrix4(P.grp.matrix).clone()); }
+    const obst = []; for (const P of this.parts.values()) { if (cible.has(P.id) || P.etat === 'x' || P.etat === 'g' || (this.dep.get(P.id) || 0) > .5) continue; const q = P.bb; obst.push([P, new THREE.Box3().setFromPoints([V([q[0], q[1], q[2]]), V([q[3], q[4], q[5]])]).applyMatrix4(P.grp.matrix)]); }
+    const p0 = pref.clone().normalize(), D = [p0]; for (const el of [.12, .5, 1.05, -.45]) for (let k = 0; k < 8; k++) { const az = k * Math.PI / 4 + .35; D.push(new THREE.Vector3(Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az))); }
+    let best = null; for (const d of D) { const gene = new Map(); let mal = (1 - d.dot(p0)) * 1.6 + (d.y < 0 ? 1.4 : 0); for (const p of pts) { R.set(h.copy(p).addScaledVector(d, dist).clone(), d.clone().negate()); R.far = dist - .004; for (const [P, B] of obst) { if (gene.get(P) === true || !R.ray.intersectsBox(B)) continue; if (R.intersectObjects(P.mesh, false).length) { gene.set(P, true); mal += P.hab ? .5 : 1; } } if (best && mal > best.mal) break; } if (!best || mal < best.mal) best = { mal, d, gene: new Set([...gene.keys()].map(P => P.id)) }; }
+    return best;
+  }
   /** Première pièce ou fixation touchée par un rayon. */
   viser(ray, plan) {
+    this.groupe.updateMatrixWorld();
     const c = [], b = new THREE.Box3(), h = new THREE.Vector3(); for (const P of this.parts.values()) { if (P.etat === 'x' || P.etat === 'g' || (P.etat === 'f')) continue; const q = P.bb; b.setFromPoints([V([q[0], q[1], q[2]]), V([q[3], q[4], q[5]])]).applyMatrix4(P.grp.matrix); if (ray.ray.intersectBox(b, h)) c.push([b.containsPoint(ray.ray.origin) ? 0 : h.distanceTo(ray.ray.origin), P]); }
     c.sort((x, y) => x[0] - y[0]); let best = null; const garde = r => r.find(i => !plan || plan.distanceToPoint(i.point) >= 0);
     for (const [d, P] of c) { if (best && d > best.distance) break; const r = garde(ray.intersectObjects(P.mesh, false)); if (r && (!best || r.distance < best.distance)) best = { ...r, id: P.id }; }

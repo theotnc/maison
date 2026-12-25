@@ -152,8 +152,8 @@ def build():
     refl = panel(lambda p: header(p, 0) + np.c_[62 * (1 - ((p[:, 0] - 682) / 100) ** 2 * .5 - ((p[:, 1] - 898) / 90) ** 2 * .5).clip(0), 0 * p[:, 0], 0 * p[:, 0]] + [16, 0, 0], hl2, 16, 0, 0, -1)
     rb = lambda c: -616 + 0
     pair('phare', 'Optique de phare {} (H4, 200 mm)', 'ECL', {'verre_optique': lens(hl2, 12, 0, 12), 'chrome': refl, 'plastique_noir': [panel(lambda p: header(p, 9), hl.buffer(-1).difference(hl2.buffer(-3)), 20, 2, 26, -1), cyl((-548, 684, 898), (-520, 684, 898), 36, 30)]}, (-560, 70, 0), fig='008-1140', it=1, it2=1, en='Headlamp')
-    bolts2('phare', 4, 12, [(-624, 604, 970), (-624, 764, 970), (-650, 604, 826), (-650, 764, 826)], (-1, 0, 0), kind='tx', t=2, n='Vis de cerclage de phare', key='T15')
-    pair('clignotant_av', 'Clignotant avant {}', 'ECL', {'ambre': lens(tl.buffer(-3), 3, 0, 14, 5), 'plastique_noir': [flip(panel(lambda p: header(p, 40), tl.buffer(-4), 30, 0, 0, 1))]}, (-520, 80, -40), fig='008-1140', it=10, en='Lamp, Park and Turn Signal'); bolts2('clignotant_av', 5, 20, [(-668, 580, 778), (-664, 762, 778)], (-1, 0, 0), kind='ph', t=2, n='Vis de clignotant', key='PH2')
+    bolts2('phare', 4, 12, [(-624, 604, 970), (-590, 768, 964), (-630, 604, 828), (-612, 768, 830)], (-1, 0, 0), kind='tx', t=2, n='Vis de cerclage de phare', key='T15')
+    pair('clignotant_av', 'Clignotant avant {}', 'ECL', {'ambre': lens(tl.buffer(-3), 3, 0, 14, 5), 'plastique_noir': [flip(panel(lambda p: header(p, 40), tl.buffer(-4), 30, 0, 0, 1))]}, (-520, 80, -40), fig='008-1140', it=10, en='Lamp, Park and Turn Signal'); bolts2('clignotant_av', 5, 20, [(-668, 580, 778), (-625, 762, 776)], (-1, 0, 0), kind='ph', t=2, n='Vis de clignotant', key='PH2')
     pair('repetiteur', 'Feu de position latéral {}', 'ECL', {'ambre': lens(sm.buffer(-2.5), 0, 0, 14, 4)}, (-300, 320, 0), fig='008-1140', it=16, en='Lamp, Side Marker'); bolts2('repetiteur', 5, 16, [(-592, 822, 850)], (0, 1, 0), kind='ph', t=2, n='Vis de feu latéral', key='PH2')
     # ---- feux arrière
     zl0, zl1 = 718, 1050

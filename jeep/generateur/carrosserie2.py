@@ -9,6 +9,7 @@ def build():
     prof = fillet([(0, 540), (-6, 556), (-6, 672), (4, 690), (78, 694), (78, 682), (16, 678), (12, 560), (30, 536), (30, 528), (6, 528)], [6, 10, 12, 10, 2, 2, 8, 8, 2, 2, 6], True, 3)
     rx = lambda y: 3478 - 6 * (np.abs(y) / 560) ** 2
     yy = np.linspace(-585, 585, 41); bar = loft([[(cx(y) + a, y, z) for a, z in prof] for y in yy])
+    repere(np.eye(3), (8, 0, 0))   # longueur hors tout 4 255 mm
     part('pare_chocs_av', 'Pare-chocs avant (barre acier)', 'CAR', {'peinture': outward(bar)}, (-820, 0, -60), fig='013-210', it=2, en='Bar, Front Bumper')
     def cap(front=True):
         # section balayée depuis le butoir vertical (|y|=420) jusqu'au passage de roue ; a>0 = vers l'intérieur
@@ -30,18 +31,21 @@ def build():
     def val(p): y, t = p[:, 0], p[:, 1]; return np.c_[cx(y) + 34 + (520 - t) * .28, y, t]
     vp = P([(-700, 526), (-660, 430), (-560, 418), (560, 418), (660, 430), (700, 526)]).difference(union(*[rect(s * 330 - 120, 458, s * 330 + 120, 496, 10) for s in (1, -1)]))
     part('jupe_av', 'Déflecteur (jupe) avant', 'CAR', {'plastique_noir': panel(val, vp, 34, 4, 14, -1)}, (-560, 0, -260), fig='013-210', it=20, en='Deflector, Air'); bolts('jupe_av', 6, 16, [(-690, y, 522) for y in (-480, 0, 480)], (0, 0, -1), kind='ph', t=2, n='Vis de jupe', key='PH2')
+    repere()
     for s, e in ((1, 'd'), (-1, 'g')):
-        g = [box(-734, s * 420 - 40, 560, -729, s * 420 + 40, 660, 2), box(-734, s * 420 + s * 36 - 3, 565, -655, s * 420 + s * 36 + 3, 655, 2), box(-662, s * 400 - 50, 545, -656, s * 400 + 50, 665, 2)]
+        g = [box(-726, s * 420 - 40, 560, -721, s * 420 + 40, 660, 2), box(-726, s * 420 + s * 36 - 3, 565, -655, s * 420 + s * 36 + 3, 655, 2), box(-662, s * 400 - 50, 545, -656, s * 400 + 50, 665, 2)]
         part('support_pc_av_' + e, 'Support de pare-chocs avant ' + ('droit' if s > 0 else 'gauche'), 'CAR', {'peinture_noire': g}, (-560, s * 60, -40), fig='013-210', it=6, en='Bracket, Front Bumper')
-        bolts('support_pc_av_' + e, 10, 25, [(-734, s * 420 + k, z) for k in (-22, 22) for z in (580, 640)], (-1, 0, 0), t=55, n='Pare-chocs sur support', key=15); bolts('support_pc_av_' + e, 10, 30, [(-662, s * 400 + k, z) for k in (-32, 32) for z in (565, 645)], (-1, 0, 0), t=55, n='Support sur longeron', key=15)
+        bolts('support_pc_av_' + e, 10, 25, [(-726, s * 420 + k, z) for k in (-22, 22) for z in (580, 640)], (-1, 0, 0), t=55, n='Pare-chocs sur support', key=15); bolts('support_pc_av_' + e, 10, 30, [(-662, s * 400 + k, z) for k in (-32, 32) for z in (565, 645)], (-1, 0, 0), t=55, n='Support sur longeron', key=15)
         part('crochet_av_' + e, 'Crochet de remorquage avant ' + ('droit' if s > 0 else 'gauche'), 'CAR', {'peinture_noire': [extrude(slot(-690, s * 385, -600, s * 385, 26).difference(circ(-690, s * 385, 13)), 10, 1.5, 'z', (0, 0, 520)), tube([(-690 + 30 * np.cos(a), s * 385 + 0 * a, 545 + 24 * np.sin(a)) for a in np.linspace(-1.6, 2.2, 12)], 8, 10)]}, (-600, s * 60, -220), fig='013-210', it=17, en='Hook, Tow'); bolts('crochet_av_' + e, 12, 88, [(-640, s * 385, 520), (-608, s * 385, 520)], (0, 0, -1), t=100, n='Crochet de remorquage', key=18)
     # ================= pare-chocs arrière
     pr = fillet([(0, 520), (12, 545), (12, 655), (2, 682), (-84, 688), (-86, 674), (-14, 668), (-8, 560), (-30, 528), (-30, 518)], [8, 12, 12, 10, 3, 3, 10, 10, 3, 3], True, 3)
+    repere(np.eye(3), (-9, 0, 0))
     part('pare_chocs_ar', 'Pare-chocs arrière (barre acier)', 'CAR', {'peinture': outward(loft([[(rx(y) + a, y, z) for a, z in pr] for y in np.linspace(-585, 585, 31)]))}, (980, 0, -100), fig='013-310', it=2, en='Bar, Rear Bumper')
     pair('embout_pc_ar', 'Embout de pare-chocs arrière {}', 'CAR', {'plastique_noir': cap(False)}, (760, 300, -100), fig='013-310', it=1, it2=1, en='End Cap, Rear Bumper'); bolts2('embout_pc_ar', 6, 20, [(3460, 566, 694), (3460, 566, 525), (3040, 852, 716)], (0, 0, 1), t=9, n='Embout de pare-chocs', key=10)
+    repere()
     for s, e in ((1, 'd'), (-1, 'g')):
-        part('support_pc_ar_' + e, 'Support de pare-chocs arrière ' + ('droit' if s > 0 else 'gauche'), 'CAR', {'peinture_noire': [box(3392, s * 440 - 45, 560, 3464, s * 440 - 39, 650, 3), box(3392, s * 440 + 39, 560, 3464, s * 440 + 45, 650, 3), box(3458, s * 440 - 45, 560, 3464, s * 440 + 45, 650, 2), box(3390, s * 440 - 60, 550, 3396, s * 440 + 60, 660, 2)]}, (620, s * 60, -60), fig='013-310', it=5, en='Bracket, Rear Bumper')
-        bolts('support_pc_ar_' + e, 10, 25, [(3464, s * 440 + k, z) for k in (-24, 24) for z in (585, 630)], (1, 0, 0), kind='nut', t=55, n='Pare-chocs sur support', key=15); bolts('support_pc_ar_' + e, 10, 30, [(3396, s * 440 + k, z) for k in (-52, 52) for z in (570, 640)], (1, 0, 0), t=55, n='Support sur panneau arrière', key=15)
+        part('support_pc_ar_' + e, 'Support de pare-chocs arrière ' + ('droit' if s > 0 else 'gauche'), 'CAR', {'peinture_noire': [box(3392, s * 440 - 45, 560, 3455, s * 440 - 39, 650, 3), box(3392, s * 440 + 39, 560, 3455, s * 440 + 45, 650, 3), box(3449, s * 440 - 45, 560, 3455, s * 440 + 45, 650, 2), box(3390, s * 440 - 60, 550, 3396, s * 440 + 60, 660, 2)]}, (620, s * 60, -60), fig='013-310', it=5, en='Bracket, Rear Bumper')
+        bolts('support_pc_ar_' + e, 10, 25, [(3455, s * 440 + k, z) for k in (-24, 24) for z in (585, 630)], (1, 0, 0), kind='nut', t=55, n='Pare-chocs sur support', key=15); bolts('support_pc_ar_' + e, 10, 30, [(3396, s * 440 + k, z) for k in (-52, 52) for z in (570, 640)], (1, 0, 0), t=55, n='Support sur panneau arrière', key=15)
     # ================= baguettes latérales
     def molding(x0, x1, sl0, sl1):
         def f(p): z = p[:, 1]; d = np.minimum(z - 620, 688 - z); dx = np.minimum(p[:, 0] - x0 - sl0 * (688 - z) / 68, x1 + sl1 * (688 - z) / 68 - p[:, 0]); return np.c_[p[:, 0], Y(p[:, 0], z) + 3 + 13 * sig(np.minimum(d, dx) / 16) + 4 * sig(np.minimum(d - 14, dx - 10) / 8), z]

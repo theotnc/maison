@@ -103,6 +103,9 @@ def export(out, only=None):
     for s in (0, 8, 16): buf += ((idx >> s) & 255).astype(np.uint8).tobytes()
     raw = bytes(buf); gz = gzip.compress(raw, 9); open(f'{out}/geometrie.bin', 'wb').write(gz)
     json.dump(dict(v=len(pos), i=len(idx), parts=head), open(f'{out}/geometrie.json', 'w'), separators=(',', ':'))
+    from asseoir import asseoir
+    if not only:
+        for (p_, n_), k_ in asseoir(PARTS, BOLTS).items(): print('   sans appui :', p_, n_, k_)
     meta(out, {h['id'] for h in head})
     print(f'{len(head)} pièces, {tris} triangles, {len(pos)} sommets, {len(BOLTS)} fixations, {len(gz)/1e6:.2f} Mo'); return head
 
