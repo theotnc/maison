@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Atelier Jeep Cherokee XJ</title>
+<meta name="claude:search" content="Modèle 3D démontable d'un Jeep Cherokee XJ 2000 conduite à droite, avec 758 pièces et leur boulonnerie. On y joue le désossage complet, on dépose une pièce en animation, on consulte couples, outils et références d'usine. Grande vue 3D sur fond clair ou sombre avec panneau de fiches. Aussi appelé éclaté, revue technique interactive, visionneuse mécanique.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+<link rel="stylesheet" href="css/atelier.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+</head>
+<body>
+<header>
+  <h1>Cherokee XJ <span>2000, conduite à droite</span></h1>
+  <div class="cfg">
+    <label>Moteur <select id="cfg-moteur"><option value="E40">4.0 essence, boîte auto AW4</option><option value="ETD">2.5 turbo diesel, boîte méca NV3550</option></select></label>
+    <label>Pont arrière <select id="cfg-pont"><option value="P825">Chrysler 8¼ (sans ABS)</option><option value="D35">Dana 35 (avec ABS)</option></select></label>
+    <label>Teinte <select id="cfg-teinte"></select></label>
+  </div>
+</header>
+<main>
+  <section id="vue" aria-label="Vue 3D">
+    <nav id="outils" aria-label="Outils de la vue"></nav>
+    <div id="menu-vues" hidden></div>
+    <div id="reglage" hidden></div>
+    <p id="bulle" hidden></p>
+    <output id="cote" hidden></output>
+    <p id="annonce" aria-live="polite" hidden></p>
+    <div id="attente"><p><strong>Chargement du modèle</strong><span id="attente-txt">Préparation</span></p><i><b id="attente-barre"></b></i></div>
+  </section>
+  <div id="quai">
+    <div id="quai-eclate"><label for="eclate">Éclaté</label><input type="range" id="eclate" min="0" max="100" value="0"><button id="b-desosser" class="fort"></button></div>
+    <div id="quai-film" hidden>
+      <button id="b-prec" aria-label="Étape précédente"></button><button id="b-jouer" class="fort" aria-label="Lire ou mettre en pause"></button><button id="b-suiv" aria-label="Étape suivante"></button>
+      <div class="piste"><input type="range" id="temps" min="0" max="1000" value="0" aria-label="Avancement du démontage"><p id="film-txt"></p></div>
+      <button id="b-vitesse" aria-label="Vitesse de lecture">1×</button><button id="b-fin">Quitter</button>
+    </div>
+  </div>
+  <aside id="panneau">
+    <div role="tablist" id="onglets"></div>
+    <div id="corps" role="tabpanel" tabindex="-1"></div>
+  </aside>
+</main>
+<noscript>Cette page a besoin de JavaScript et de WebGL.</noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

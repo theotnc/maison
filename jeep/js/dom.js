@@ -1,0 +1,14 @@
+// Petits utilitaires d'affichage. Tout texte passe par textContent.
+export const $ = i => document.getElementById(i);
+export function h(tag, attr, ...enf) {
+  const e = document.createElement(tag); for (const [k, v] of Object.entries(attr || {})) { if (v === false || v == null) continue; if (k === 'on') for (const [t, f] of Object.entries(v)) e.addEventListener(t, f); else if (k === 'class') e.className = v; else if (k in e && typeof v === 'boolean') e[k] = v; else e.setAttribute(k, v); }
+  for (const c of enf.flat(3)) if (c != null && c !== false) e.append(c); return e;
+}
+const TR = { vue: 'M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z', rayon: 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 12h8M12 8v8', coupe: 'M4 5h9v14H4zM16 3v18M19 8h1M19 12h1M19 16h1', mesure: 'M3 15 15 3l6 6L9 21zM7 11l2 2M10 8l3 3M13 5l2 2', marche: 'M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2', porte: 'M4 21V9l6-6h10v18zM4 11h16M15 15h2', zero: 'M4 12a8 8 0 1 0 2.5-5.8M4 3v4.5h4.5', lire: 'M7 4l13 8-13 8z', pause: 'M7 4v16M17 4v16', prec: 'M18 5 9 12l9 7zM5 5v14', suiv: 'M6 5l9 7-9 7zM19 5v14', oeil: 'M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z', cle: 'M14.5 3.5a5 5 0 0 0-5 6.6L3 16.6V21h4.4l6.5-6.5a5 5 0 0 0 6.6-5l-3 3-3.5-1-1-3.5z', cible: 'M12 4v4M12 16v4M4 12h4M16 12h4M12 10.8a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z', seul: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9', cache: 'M4 4l16 16M9.5 6.4A9 9 0 0 1 12 6c5.5 0 9 6 9 6a16 16 0 0 1-2.7 3.3M6.5 8A15 15 0 0 0 3 12s3.5 6 9 6a9 9 0 0 0 3.5-.7' };
+export function icone(n) { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', TR[n]); s.append(p); return s; }
+/** Rendu minimal et sûr d'un texte de réponse : titres, listes, gras. */
+export function prose(txt) {
+  const out = h('div', { class: 'r' }); let liste = null; const riche = (e, s) => { s.split(/(\*\*[^*]+\*\*)/).forEach(m => e.append(m.startsWith('**') && m.endsWith('**') && m.length > 4 ? h('strong', null, m.slice(2, -2)) : m)); return e; };
+  for (const l of txt.split('\n')) { const s = l.trim(); if (!s) { continue; } let m; if ((m = /^#{1,4}\s+(.*)/.exec(s))) { liste = null; out.append(riche(h('h4'), m[1])); } else if ((m = /^[-*•]\s+(.*)/.exec(s))) { if (liste?.tagName !== 'UL') out.append(liste = h('ul')); liste.append(riche(h('li'), m[1])); } else if ((m = /^(\d+)[.)]\s+(.*)/.exec(s))) { if (liste?.tagName !== 'OL') out.append(liste = h('ol', { start: m[1] })); liste.append(riche(h('li'), m[2])); } else { liste = null; out.append(riche(h('p'), s)); } }
+  return out;
+}
