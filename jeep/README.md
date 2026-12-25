@@ -23,7 +23,7 @@ Une pièce s'ouvre directement par son identifiant : `index.html#alternateur25`,
 | Décor | route de campagne, piste au soleil couchant, Londres par temps couvert, ou studio photo |
 | État | voiture lavée, d'usage (par défaut) ou sale : rayures, voile, gouttes séchées, éclats, boue des pneus, poussière de frein, projections dans les passages de roue |
 
-Le détail allégé est choisi d'office sur téléphone : même voiture, mêmes pièces, 2,3 millions de triangles affichés au lieu de 5,8. Une tablette charge le détail maximal ; si la page tombe pendant le chargement, elle repart d'elle-même en détail allégé.
+Le détail allégé est choisi d'office sur téléphone : même voiture, mêmes pièces, 2,7 millions de triangles affichés au lieu de 6,8. Une tablette charge le détail maximal ; si la page tombe pendant le chargement, elle repart d'elle-même en détail allégé.
 
 Seule la version diesel est modélisée. Le pont arrière est le Dana 35 en 3,73, seul pont que le catalogue 2000 associe à ce moteur en conduite à droite. L'onglet Données décode le numéro de série sans rien envoyer.
 
@@ -37,7 +37,7 @@ python3 jeep/interroger.py --id radiateur_chauffage
 
 ## Contenu
 
-- 593 pièces modélisées, 1 013 vis, écrous et agrafes, 3,7 millions de triangles uniques dans 17 Mo compressés.
+- 595 pièces modélisées, 1 030 vis, écrous et agrafes, 4,5 millions de triangles uniques dans 21,6 Mo compressés.
 - 187 procédures de dépose rédigées en français, avec la page du manuel correspondante.
 - 3 172 lignes du catalogue de pièces 2000, filtrées pour la conduite à droite, la carrosserie 4 portes et le diesel.
 
@@ -64,6 +64,7 @@ Régénérer : `cd generateur && python3 genere.py ../modele && python3 base.py`
 
 - **Coté d'après le manuel** : caisse et longerons, trains, géométrie, freins, alésages, courses, arbres.
 - **Reconstitué d'après les planches et l'encombrement** : garnitures, carters, faisceaux, durites, supports, formes des tôles entre les points cotés. En place, mais le détail de forme peut s'écarter de plus d'un centimètre.
+- **Compartiment moteur** : disposition, formes visibles et usure relevées sur une photo du compartiment de cette voiture, appareil recalé dans le repère du modèle. L'écart restant est d'environ 1 à 3 cm sur les pièces visibles ; ce que la photo ne montre pas reste reconstitué. La photo n'est pas dans le dépôt.
 - **Fini supposé** : dessin des jantes, des sièges, du combiné et des étiquettes établi d'après des photos d'autres Cherokee 97-2001 ; les plaques « XJ 2000 » sont fictives.
 - **Boulonnerie** : le couple vient du manuel quand il le donne, sinon c'est la valeur usuelle de la taille. Diamètre, longueur et nombre sont à contrôler sur la voiture avant commande.
 - **Références** : catalogue nord-américain révisé 2000. Certaines pièces propres à la conduite à droite n'y figurent pas ; la fiche le dit.

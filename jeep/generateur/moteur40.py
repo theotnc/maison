@@ -3,7 +3,7 @@ y droite, z haut, origine sur l'axe du vilebrequin. Manifolds à gauche, bougies
 from organes import *
 from reg import *
 from surf import sig
-TILT = 3.8; EPS = (-228., 0., 605.)         # inclinaison de la chaîne cinématique, position de la face avant du bloc
+TILT = 3.8; EPS = (-373., 0., 605.)         # inclinaison de la chaîne cinématique, position de la face avant du bloc
 REP = lambda: repere(rotm('y', TILT), EPS)  # x local -> arrière et légèrement vers le bas
 CX = [72 + 111.3 * i for i in range(6)]; PH = [0, 480, 240, 600, 120, 360]   # phases d'allumage 1-5-3-6-2-4
 RB, ST, LB, DK, L = 49.2, 86.69 / 2, 155.57, 240.1, 735.

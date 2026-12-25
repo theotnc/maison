@@ -13,7 +13,7 @@ R_T = interp([(-592, 752), (-300, 768), (220, 772), (330, 730), (430, 640), (540
 W2 = interp([(-592, 34), (60, 36), (400, 42), (900, 46), (2300, 46), (2600, 44), (3340, 42)])
 def zfloor(x, y):
     """Plancher : tunnel, pied-milieu, montée arrière."""
-    x, y = np.asarray(x, float), np.abs(np.asarray(y, float)); z = 494 + 0 * x
+    x, y0 = np.asarray(x, float), np.asarray(y, float); y = np.abs(y0); z = 494 + 0 * x + 62 * sig((x - 930) / 70) * sig((1170 - x) / 70) * sig((-y0 - 90) / 60) * sig((262 + y0) / 44)     # bosse gauche : sortie avant de la boîte de transfert
     z = z + 205 * (1 - sig((x - 520) / 170)) * 1.0                      # tablier incliné (pédalier)
     hw = np.interp(x, [500, 900, 1400, 2000], [215, 175, 140, 110]); hh = np.interp(x, [500, 800, 1200, 1700, 2050], [150, 150, 128, 70, 20])
     t = hh * (1 - sig((y - hw * .55) / (hw * .62))); z = z + t * (1 - .4 * (1 - sig((x - 520) / 170)))
@@ -38,17 +38,17 @@ def build():
     wh = union(*[rect(2190, s * 545 - (0 if s > 0 else 260), 2962, s * 545 + (260 if s > 0 else 0)) for s in (1, -1)])
     part('plancher_ar', 'Plancher arrière et de coffre (soudé)', 'STR', {Q: panel(floor, rect(2002, -742, 3382, 742, 6).difference(wh), 40, 0, 0, 1, [([(x, -540), (x, 540)], 40) for x in (2050, 2120, 2200, 2280, 2360)], thick=1.6)}, (160, 0, -140), fig='SXJ-310', it=2, en='Pan, Rear Floor')
     # ---- tablier RHD
-    fw = P([(-742, 482), (742, 482), (742, 1092), (-742, 1092)]).difference(union(circ(372, 800, 44), rect(300, 905, 420, 1010, 24), circ(-250, 930, 34), circ(-160, 930, 24), circ(-420, 880, 30), circ(170, 760, 22), circ(560, 960, 32)))
+    fw = P([(-742, 482), (742, 482), (742, 1092), (-742, 1092)]).difference(union(circ(372, 800, 44), rect(300, 905, 420, 1010, 24), P([(-215, 470), (-205, 600), (-165, 690), (-110, 733), (110, 733), (165, 690), (205, 600), (215, 470)]).buffer(-12).buffer(12), circ(-250, 930, 34), circ(-160, 930, 24), circ(-420, 880, 30), circ(170, 760, 22), circ(560, 960, 32)))
     part('tablier', 'Tablier (cloison moteur, version RHD)', 'STR', {Q: panel(fire, fw, 44, 0, 0, -1, [([(s * v, 500), (s * v, 1080)], 50) for s in (1, -1) for v in (220, 235, 250, 262)], thick=1.6), 'mousse': panel(lambda p: fire(p) + [14, 0, 0], fw.buffer(-40), 60, 0, 0, 1)}, (-120, 0, 40), fig='SXJ-620', it=1, en='Panel, Dash (RHD)')
     # caisson d'auvent
     cw = [(484, 1092), (500, 1040), (640, 1040), (650, 1098), (642, 1098), (634, 1050), (508, 1050), (492, 1094)]
     part('caisson_auvent', "Caisson d'auvent (prise d'air habitacle)", 'STR', {Q: extrude(P(cw), 1484, 0, 'y', (0, -742, 0))}, (-80, 0, 300), fig='SXJ-620', it=4, en='Plenum, Cowl')
     # ---- doublures d'aile avant : tôle verticale + passage de roue + tour d'amortisseur
-    def apr(p): x, z = p[:, 0], p[:, 1]; y = 560 + 122 * sig((z - 860) / 150) + 25 * sig((-x - 380) / 120); return np.c_[x, y, z]
+    def apr(p): x, z = p[:, 0], p[:, 1]; y = 560 + 215 * sig((z - 880) / 125); return np.c_[x, y, z]
     aw = P([(-556, 700), (-556, 1000), (-300, 1034), (100, 1066), (480, 1080), (508, 1070), (508, 560), (380, 640), (300, 700), (-300, 700)])
     a = np.radians(np.linspace(12, 170, 28)); ar = np.c_[-np.cos(a) * 402, 500 + np.sin(a) * 372]
     arch = loft([[(x, y, z) for x, z in ar] for y in (560, 600, 650, 700, 760, 815)], False, False)
-    top = loft([[(x, y, float(shld_z(x)) - 14 - d) for y, d in ((min(680, float(seam_y(x)) - 48), 20), (min(680, float(seam_y(x)) - 48), 2), (min(686, float(seam_y(x)) - 42), 0), (742, 0), (748, 2), (748, 26))] for x in np.linspace(-556, 560, 24)], False, False)
+    top = loft([[(x, y, float(shld_z(x)) - 14 - d) for y, d in ((float(seam_y(x)) - 50, 20), (float(seam_y(x)) - 50, 2), (float(seam_y(x)) - 45, 0), (float(seam_y(x)) - 8, 0), (float(seam_y(x)) - 2, 2), (float(seam_y(x)) - 2, 26))] for x in np.linspace(-556, 560, 24)], False, False)
     # tour d'amortisseur : profil en U ouvert vers la roue
     tw = []
     for z, r, k in ((604, 88, 0), (700, 88, 0), (790, 84, 6), (860, 74, 12), (888, 62, 16), (900, 48, 20)):
@@ -56,7 +56,6 @@ def build():
     tower = loft(tw, False, False); cap = extrude(P([(q[0], q[1]) for q in tw[-1]]).buffer(2), 3, 0, 'z', (0, 0, 898))
     pair('doublure_aile', "Doublure d'aile et tour d'amortisseur {}e (soudée)".replace('{}e', '{}'), 'STR', {Q: [panel(apr, aw, 40, 0, 0, -1, thick=1.5), arch, top, tower, cap]}, (-40, 330, 140), fig='SXJ-410', it=1, en='Panel, Fender Inner', acc=('droite', 'gauche'))
     # ---- face avant
-    part('traverse_sup', 'Traverse supérieure de radiateur', 'STR', {Q: [loft([[(-560 + 26 * (abs(y) / 700) ** 2 + u, y, z) for u, z in fillet([(-40, 985), (-40, 1000), (34, 1000), (34, 972), (32, 972), (32, 998), (-38, 998), (-38, 985)], 1.5, True, 2, 2)] for y in np.linspace(-745, 745, 25)])]}, (-240, 0, 420), fig='007-710', it=8, en='Crossmember, Radiator Upper'); bolts('traverse_sup', 8, 20, [(-545, s * k, 1000) for s in (1, -1) for k in (640, 700)], (0, 0, 1), t=11, n='Traverse supérieure', key=13)
     part('traverse_inf', 'Traverse inférieure de radiateur (soudée)', 'STR', {Q: outward(loft([[(x, y, z) for x, z in fillet([(-590, 545), (-520, 545), (-520, 590), (-590, 590)], 6, True, 3)] for y in np.linspace(-352, 352, 9)]))}, (-160, 0, -260), fig='SXJ-210', it=6, en='Crossmember, Front Lower')
     hf = P([(420, 700), (738, 700), (738, 980), (420, 980)]).difference(rect(592, 822, 772, 974, 20)).difference(rect(580, 716, 740, 800, 14)); pair('support_optique', 'Support de radiateur et de phare {} (soudé)', 'STR', {Q: panel(lambda p: np.c_[-552 + 0 * p[:, 0], p[:, 0], p[:, 1]], hf, 60, 2, 18, -1, thick=1.5)}, (-200, 160, 40), fig='SXJ-410', it=9, en='Panel, Radiator Support', acc=('droit', 'gauche'))
     # ---- bas de caisse

@@ -22,7 +22,7 @@ def side(off=0):
 # profils longitudinaux
 hood_c = doux([(-632, 985), (-618, 1006), (-590, 1023), (-545, 1038), (-400, 1056), (-200, 1083), (0, 1107), (200, 1128), (400, 1143), (560, 1150)], 16)
 seam_z = doux([(-632, 975), (-618, 990), (-590, 1000), (-400, 1027), (-200, 1053), (0, 1077), (200, 1091), (350, 1098), (470, 1102), (560, 1122), (620, 1140)], 16)
-seam_y = lambda x: 668 + (np.asarray(x) + 620) * (762 - 668) / 1200.
+seam_y = lambda x: 774 - (np.asarray(x) + 620) * (774 - 762) / 1200.      # joint capot-aile, relevé sur photo : presque parallèle au flanc
 shld_z = doux([(-640, 975), (-620, 990), (-590, 995), (-300, 1025), (0, 1049), (300, 1064), (480, 1068), (560, 1083), (620, 1105), (660, 1125)], 16)
 seam_f = lambda x: seam_z(x) - 9 * sig((np.asarray(x) + 560) / 120)      # arête haute de l'aile, au ras du capot
 def hood(p):
