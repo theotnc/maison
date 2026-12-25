@@ -4,6 +4,10 @@ export const norm = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, 
 const SYN = { neiman: 'antivol', cardan: 'arbre transmission croisillon', demi: 'arbre roue', bougie: 'bougies', durite: 'durites', turbo: 'turbocompresseur turbo', embrayage: 'embrayage disque mecanisme butee', pare: 'pare', silent: 'silentbloc', silentblocs: 'silentbloc', bva: 'aw4', bvm: 'nv3550', automatique: 'aw4', manuelle: 'nv3550', mecanique: 'nv3550', transfert: 'nv231', cremaillere: 'boitier', autoradio: 'autoradio radio', clim: 'climatisation', chauffage: 'chauffage', joints: 'joint', plaquette: 'plaquettes', machoire: 'machoires', amortisseurs: 'amortisseur', ressorts: 'ressort lames', lames: 'lames', pneus: 'pneu', roue: 'jante pneu', feux: 'feu', ampoule: 'feu phare', phares: 'phare', retroviseur: 'retro retroviseur', retroviseurs: 'retroviseur', essuie: 'essuie', hayon: 'hayon', coffre: 'hayon coffre', catalyseur: 'catalyseur', pot: 'silencieux echappement', silencieux: 'silencieux', injecteur: 'injecteurs', cardans: 'croisillon arbre', soufflet: 'soufflet', biellettes: 'biellette', thermostat: 'thermostat calorstat', calorstat: 'thermostat', sonde: 'capteur sonde', pmh: 'capteur vilebrequin', radiateur: 'radiateur', viscocoupleur: 'coupleur visqueux', visco: 'coupleur visqueux', starter: 'demarreur', brake: 'frein brake', bonnet: 'capot', gearbox: 'boite' };
 const VIDES = new Set('de du des la le les un une et a au aux en pour sur dans avec est ce que qui quoi quel quelle quels quelles comment ou d l mon ma mes je faut il son sa ses se on peut demonter deposer retirer enlever changer remplacer remonter reference references numero piece pieces voiture jeep cherokee xj couple serrage outil outils cle combien vis ecrou boulon boulons ecrous'.split(' '));
 
+const CODES = { DRA: 'pont 8¼', DRJ: 'pont Dana 35', DRM: 'pont Dana 35', DMM: 'rapport 3,07', DMD: 'rapport 3,55', DME: 'rapport 3,73', DMF: 'rapport 4,10', BGK: 'avec ABS', BGA: 'sans ABS', DSA: 'autobloquant', DHN: '4 roues motrices Command-Trac', SDU: 'amortisseurs à gaz', AHB: 'version police' };
+/** Codes d'options d'usine d'une désignation, en français. */
+export const options = d => [...new Set((/\[([^\]]*)\]?/.exec(d)?.[1] || '').split(/\W+/).map(x => CODES[x]).filter(Boolean))].join(', ');
+
 export class Donnees {
   constructor(veh) { this.veh = veh; }
   async charger(base) {
@@ -20,7 +24,14 @@ export class Donnees {
   nom(id) { return this.veh.parts.get(id)?.nom || id; }
   valide(p) { const c = this.veh.cfg; return !p.cfg || p.cfg === c.moteur || p.cfg === c.pont; }
   piecesDe(pid) { return (this.parProc.get(pid) || []).filter(i => { const P = this.veh.parts.get(i); return P && this.veh.actif(P); }); }
-  lignes(id) { const m = this.veh.cfg.moteur; return (this.fiche(id).r || []).map(i => this.cat.rows[i]).filter(r => !r[6] || r[6].includes(m === 'ETD' ? 'D' : 'E') || !/[DE]/.test(r[6])); }
+  /** Lignes du catalogue d'une pièce, limitées à la configuration : moteur, pont arrière, ABS et, pour le diesel, rapport de 3,73. */
+  lignes(id) {
+    const { moteur: m, pont } = this.veh.cfg, a = r => (/\[([^\]]*)\]?/.exec(r[4])?.[1] || '').split(/\W+/), va = (c, tous, bons) => !c.some(x => tous.includes(x)) || c.some(x => bons.includes(x));
+    const L = (this.fiche(id).r || []).map(i => this.cat.rows[i]).filter(r => (!r[6] || r[6].includes(m === 'ETD' ? 'D' : 'E') || !/[DE]/.test(r[6])) && va(a(r), ['DRA', 'DRJ', 'DRM'], pont === 'D35' ? ['DRJ', 'DRM'] : ['DRA']) && va(a(r), ['BGA', 'BGK'], pont === 'D35' ? ['BGK'] : ['BGA']));
+    const X = m === 'ETD' ? L.filter(r => va(a(r), ['DMM', 'DMD', 'DME', 'DMF'], ['DME'])) : L, R = X.length ? X : L, tags = R.flatMap(r => /^AXLE/.test(r[4]) ? r[4].match(/\d{8}[A-Z]{2}/g) || [] : []), vus = new Set();
+    return R.filter(r => (!tags.length || !/With Tag/.test(r[4]) || tags.some(t => r[4].includes(t))) && !vus.has(r[2]) && vus.add(r[2]));
+  }
+  get pointsFaibles() { return this.surveiller.filter(s => !s[2] || !this.veh.parts.has(s[2]) || this.veh.actif(this.veh.parts.get(s[2]))); }
 
   /** Mots utiles d'une question, avec synonymes. */
   mots(q) { return norm(q).split(' ').filter(m => m.length > 1 && !VIDES.has(m)); }

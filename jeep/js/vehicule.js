@@ -37,7 +37,7 @@ function tetes() {
 }
 
 export class Vehicule {
-  constructor() { this.groupe = new THREE.Group(); this.M = creerMateriaux(); this.parts = new Map(); this.boulons = []; this.cfg = { moteur: 'E40', pont: 'P825' }; this.e = 0; this.eSys = {}; this.masques = new Set(); this.sysOff = new Set(); this.isoles = null; this.fantomes = null; this.rayonx = false; this.sel = null; this.ouvertures = new Map(); this.theta = 0; this.route = 0; this.garder = false; this.coupe = false; this.lifts = []; this.dep = new Map(); this.cartersFantomes = false; }
+  constructor() { this.groupe = new THREE.Group(); this.M = creerMateriaux(); this.parts = new Map(); this.boulons = []; this.cfg = { moteur: 'ETD', pont: 'D35' }; this.e = 0; this.eSys = {}; this.masques = new Set(); this.sysOff = new Set(); this.isoles = null; this.fantomes = null; this.rayonx = false; this.sel = null; this.ouvertures = new Map(); this.theta = 0; this.route = 0; this.garder = false; this.coupe = false; this.lifts = []; this.dep = new Map(); this.cartersFantomes = false; }
 
   async charger(base, progres) {
     const [geo, meta] = await Promise.all([chargerGeometrie(base + 'modele/', progres), fetch(base + 'modele/pieces.json').then(r => r.json())]);

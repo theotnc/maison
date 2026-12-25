@@ -9,6 +9,9 @@ os.makedirs(f'{ICI}/../data', exist_ok=True)
 def tete(d): return re.split(r'[,—(]| - |(?<=[A-Z]{3}) ?[-](?= )', d)[0].strip().upper()
 def fr(d):
     """Traduction courte d'une désignation du catalogue."""
+    if d.startswith('CLAMP, Cylinder Head'): return 'Bride de culasse'
+    if d.startswith('BOLT, Cylinder Head'): return 'Vis de culasse'
+    if re.match(r'(NUT|WASHER)\b.*\bLock\b', d): return 'Écrou autofreiné' if d[0] == 'N' else 'Rondelle frein'
     h = tete(d); t = TETE.get(h) or TETE.get(h.rstrip('S')) or TETE.get(h.replace(' PACKAGE', '').replace(' KIT', ''))
     if not t: t = next((v for k, v in TETE.items() if h.startswith(k + ' ') or h.endswith(' ' + k)), '')
     reste = d[len(h):].upper(); m = []

@@ -20,19 +20,22 @@ Une pièce s'ouvre directement par son identifiant : `index.html#alternateur40`,
 | Rayons X, Coupe, Mesurer | transparence, plan de coupe sur trois axes, cotes en mm |
 | En marche | moteur, boîte, arbres et roues en mouvement au ralenti |
 
-Quatre configurations : 4.0 essence avec boîte auto AW4 ou 2.5 TD VM avec boîte NV3550, pont arrière Chrysler 8¼ ou Dana 35. L'onglet Données décode le numéro de série sans rien envoyer.
+La voiture du propriétaire est un 2.5 TD à boîte manuelle : c'est la configuration affichée au départ, avec le pont Dana 35, seul pont que le catalogue 2000 associe à ce moteur en conduite à droite (rapport 3,73).
+
+Quatre configurations restent disponibles : 4.0 essence avec boîte auto AW4 ou 2.5 TD VM avec boîte NV3550, pont arrière Chrysler 8¼ ou Dana 35. L'onglet Données décode le numéro de série sans rien envoyer.
 
 ## Poser une question sans la page
 
 ```sh
-python3 jeep/interroger.py démarreur --moteur E40
+python3 jeep/interroger.py démarreur
+python3 jeep/interroger.py alternateur --moteur E40
 python3 jeep/interroger.py 56041822AA
 python3 jeep/interroger.py --id radiateur_chauffage
 ```
 
 ## Contenu
 
-- 758 pièces modélisées, 1 773 vis, écrous et agrafes, 2 millions de triangles dans 9,8 Mo compressés.
+- 758 pièces modélisées, 1 794 vis, écrous et agrafes, 2 millions de triangles dans 9,8 Mo compressés.
 - 227 procédures de dépose rédigées en français, avec la page du manuel correspondante.
 - 4 371 lignes du catalogue de pièces 2000, filtrées pour la conduite à droite et la carrosserie 4 portes.
 
