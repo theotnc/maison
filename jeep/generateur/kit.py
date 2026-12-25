@@ -173,9 +173,14 @@ def box(x0, y0, z0, x1, y1, z1, r=1.5, bev=None):
     dx, dy, dz = x1 - x0, y1 - y0, z1 - z0; r = min(r, dx * .45, dy * .45); bev = min(r * .7 if bev is None else bev, dz * .45, r * .7)
     return extrude(rect(x0, y0, x1, y1, r, 3), dz, bev, 'z', (0, 0, z0))
 def cbox(c, d, r=1.5): return box(*(c[i] - d[i] / 2 for i in range(3)), *(c[i] + d[i] / 2 for i in range(3)), r)
+TOL, MOULE = .055, (1., 1.)     # flèche admise sur les pièces rondes (mm) ; finesse des pièces moulées (maille, triangles)
+def pas_rond(r, seg, tol=1.):
+    """Nombre de facettes d'après le rayon et la flèche admise ; les formes volontairement polygonales (≤ 8) sont gardées."""
+    if seg <= 8: return seg
+    n = np.pi / np.arccos(np.clip(1 - TOL * tol / max(r, .3), -1, .92)); return int(np.clip(np.ceil(n / 4) * 4, 12, 168))
 def rev(prof, seg=40, a='z', o=(0, 0, 0), arc=360, closed=False):
     """Révolution d'un profil [(r,z)…] autour de l'axe. Profil orienté extérieur -> sens croissant de z = faces sortantes."""
-    P = _f(prof); n = len(P); full = arc >= 360; k = seg if full else seg + 1
+    P = _f(prof); n = len(P); full = arc >= 360; seg = pas_rond(np.abs(P[:, 0]).max(), seg); seg = seg if full else max(4, int(np.ceil(seg * arc / 360))); k = seg if full else seg + 1
     t = np.radians(np.linspace(0, arc, k, endpoint=not full)); c, s = np.cos(t), np.sin(t)
     V = np.stack([np.outer(c, P[:, 0]), np.outer(s, P[:, 0]), np.tile(P[:, 1], (k, 1))], 2).reshape(-1, 3)
     F = []
@@ -204,6 +209,7 @@ def pipe(p0, p1, r, ri, seg=28):
 def sphere(c, r, seg=24):
     t = np.linspace(-np.pi / 2, np.pi / 2, seg // 2 + 1); return rev(np.c_[r * np.cos(t), r * np.sin(t)], seg, 'z', c)
 def torus(c, R, r, a='z', seg=48, s2=12):
+    s2 = pas_rond(r, s2, 1.5)
     t = np.linspace(0, 2 * np.pi, s2, endpoint=False); return rev(np.c_[R + r * np.cos(t), r * np.sin(t)], seg, a, c, closed=True)
 def _frames(P, up=None):
     T = np.gradient(P, axis=0); T /= np.maximum(np.linalg.norm(T, axis=1), 1e-9)[:, None]
@@ -228,8 +234,8 @@ def sweep(path, sec, closed_sec=True, cap=True, scales=None, up=None):
             ms.append((V[:m], f[:, ::-1])); ms.append((V[-m:], f))
     return join(*ms)
 def tube(pts, r, seg=14, bend=None, smo=0, cap=True, fs=5, scales=None, ri=None):
-    P = _f(pts)
-    if bend: P = fillet(P, bend, False, fs)
+    P = _f(pts); seg = pas_rond(r, seg, 1.5)
+    if bend: P = fillet(P, bend, False, max(fs, 8))
     if smo: P = smooth(P, smo)
     t = np.linspace(0, 2 * np.pi, seg, endpoint=False); s = np.c_[r * np.cos(t), r * np.sin(t)]
     m = sweep(P, s, cap=cap and ri is None, scales=scales)
@@ -364,6 +370,7 @@ def scut(k, a, *bs):
 def cast(s, h=3., n=6000):
     """Maille un champ de distance (marching cubes creux) puis simplifie."""
     from skimage.measure import marching_cubes
+    h, n = h * MOULE[0], int(n * MOULE[1])
     lo = s.lo - 2.5 * h; B = 8; nb = np.ceil((s.hi + 2.5 * h - lo) / (h * B)).astype(int) + 1; dims = nb * B + 1
     g = [np.arange(k) for k in nb]; G = np.stack(np.meshgrid(*g, indexing='ij'), -1).reshape(-1, 3); c = lo + (G + .5) * h * B
     dc = s.f(c.astype(np.float32)); near = np.abs(dc) < h * B * .87 * 1.35 + 2

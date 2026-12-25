@@ -30,7 +30,7 @@ def calcul(sc, V, N, n, far=None, z0=None, eps=.25, rebond=.1):
     return out
 def _un(a):
     k, V, N, F, n = a; S = scene(V, F); seul = calcul(S, V, N, 32, far=140.); return k, calcul(SC['tout'], V, N, n, z0=0.), seul
-def cuire(P, n=64, cadre=(-4400, -4000, 7000, 4000), px=25):
+def cuire(P, n=int(os.environ.get('AO', 112)), cadre=(-4400, -4000, 7000, 4000), px=25):
     """P : liste (clé, V, N, F, vitrée ?, occulte ?). Rend {clé: (montée, seule)} en octets, et la carte du sol."""
     Q = [p for p in P if p[5]]; o = 0; VV, FF = [], []
     for _, V, N, F, *_r in Q: VV.append(V); FF.append(F + o); o += len(V)

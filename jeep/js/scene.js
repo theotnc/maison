@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from '../lib/OrbitControls.js';
 import { Decor } from './decor.js';
-import { chargerTrames } from './materiaux.js';
+import { chargerTrames, communs } from './materiaux.js';
 export const VUES = { 'Trois quarts avant': [-1, .42, -.95], 'Trois quarts arrière': [1, .45, .95], 'Côté droit': [0, .08, -1], 'Côté gauche': [0, .08, 1], Face: [-1, .1, 0], Arrière: [1, .1, 0], Dessus: [0.001, 1, 0], Dessous: [-.25, -1, -.2] };
 const reduit = matchMedia('(prefers-reduced-motion: reduce)');
 export class Scene {
@@ -25,7 +25,9 @@ export class Scene {
     if (brut < 400) this.moy = (this.moy || 16) * .9 + brut * .1; this.lent = this.moy > 42; const vise = this.lent ? Math.min(1, this.ratio) : this.ratio; if (vise !== this.reel) { this.reel = vise; this.rendu.setPixelRatio(vise); }
     if (this.ombre && (!anim || !this.lent || (this.nb = (this.nb || 0) + 1) % 6 === 0)) { this.rendu.shadowMap.needsUpdate = true; this.ombre = false; } this.sale = false; this.peindre();
   }
-  peindre() { const haut = this.cam.position.y > this.sol.position.y + .02; this.decor.ombre.visible = haut && !this.sansSol; this.decor.contact.visible = haut && !!this.decor.pretContact && this.decor.contact.material.opacity > 0; this.decor.fond.material.side = haut ? THREE.BackSide : THREE.DoubleSide; this.rendu.render(this.scene, this.cam); this.apres?.(); }
+  /** L'œil s'habitue à la pénombre : exposition relevée quand on regarde depuis l'habitacle. */
+  exposer() { const p = this.cam.position, d = Math.max(.75 - p.x, p.x - 3.25, Math.abs(p.z) - .7, .55 - p.y, p.y - 1.56), k = Math.min(1, Math.max(0, .5 - d * 8)), e = k * k * (3 - 2 * k); communs.uRebond.value = .17 * e; this.rendu.toneMappingExposure = 1.05 * (1 + e * (this.decor.nom === 'studio' ? 2.2 : 1)); }
+  peindre() { this.exposer(); const haut = this.cam.position.y > this.sol.position.y + .02; this.decor.ombre.visible = haut && !this.sansSol; this.decor.contact.visible = haut && !!this.decor.pretContact && this.decor.contact.material.opacity > 0; this.decor.fond.material.side = haut ? THREE.BackSide : THREE.DoubleSide; this.rendu.render(this.scene, this.cam); this.apres?.(); }
   sph = new THREE.Spherical();
   /** Amène la caméra vers une boîte, selon une direction (sinon la direction courante). */
   cadrer(boite, dir, { marge = 1.25, d = .9, min = .22 } = {}) {

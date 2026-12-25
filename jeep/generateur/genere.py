@@ -3,6 +3,7 @@ import sys, time, importlib, hashlib, pickle, os, re, tempfile
 from concurrent.futures import ProcessPoolExecutor
 ICI = os.path.dirname(os.path.abspath(__file__)); CACHE = os.environ.get('JEEP_CACHE') or os.path.join(tempfile.gettempdir(), 'jeep_cache')
 MODULES = ['carrosserie', 'carrosserie2', 'caisse', 'trains', 'moteur25', 'transmission', 'peripheriques', 'habitacle']
+FINS = dict(caisse=(.8, 2.), trains=(.72, 2.4), moteur25=(.72, 2.4), transmission=(.75, 2.2), peripheriques=(.74, 2.3))
 def deps(m, vu=None):
     vu = vu if vu is not None else set()
     if m in vu or not os.path.exists(f'{ICI}/{m}.py'): return vu
@@ -10,9 +11,9 @@ def deps(m, vu=None):
     for x in re.findall(r'^\s*(?:from|import) (\w+)', open(f'{ICI}/{m}.py').read(), re.M): deps(x, vu)
     return vu
 def un(m):
-    h = hashlib.sha1(b''.join(open(f'{ICI}/{d}.py', 'rb').read() for d in sorted(deps(m)))).hexdigest()[:16]; f = f'{CACHE}/{m}-{h}.pkl'
+    h = hashlib.sha1(repr(FINS.get(m)).encode() + b''.join(open(f'{ICI}/{d}.py', 'rb').read() for d in sorted(deps(m)))).hexdigest()[:16]; f = f'{CACHE}/{m}-{h}.pkl'
     if os.path.exists(f): return pickle.load(open(f, 'rb')) + (0.,)
-    import reg; t = time.time(); reg.PARTS.clear(); reg.ORDER.clear(); reg.BOLTS.clear(); reg.OMIS.clear(); reg.repere(); importlib.import_module(m).build(); reg.preparer(); r = ([reg.PARTS[i] for i in reg.ORDER], [b for b in reg.BOLTS if b['p'] not in reg.OMIS])
+    import reg, kit; kit.MOULE = FINS.get(m, (1., 1.)); t = time.time(); reg.PARTS.clear(); reg.ORDER.clear(); reg.BOLTS.clear(); reg.OMIS.clear(); reg.repere(); importlib.import_module(m).build(); reg.preparer(); r = ([reg.PARTS[i] for i in reg.ORDER], [b for b in reg.BOLTS if b['p'] not in reg.OMIS])
     os.makedirs(CACHE, exist_ok=True); pickle.dump(r, open(f, 'wb')); return r + (time.time() - t,)
 def main(mods, out):
     import reg
