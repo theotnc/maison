@@ -51,7 +51,8 @@ def build():
     # ================= baguettes latérales
     def molding(x0, x1, sl0, sl1):
         def f(p): z = p[:, 1]; d = np.minimum(z - 620, 688 - z); dx = np.minimum(p[:, 0] - x0 - sl0 * (688 - z) / 68, x1 + sl1 * (688 - z) / 68 - p[:, 0]); return np.c_[p[:, 0], Y(p[:, 0], z) + 3 + 13 * sig(np.minimum(d, dx) / 16) + 4 * sig(np.minimum(d - 14, dx - 10) / 8), z]
-        q = P([(x0 + sl0, 620), (x1 + sl1, 620), (x1, 688), (x0, 688)]); ex = [([(x0 + 30, z), (x1 - 30, z)], 40) for z in (624, 630, 636, 640, 644, 664, 668, 672, 678, 684)]; return panel(f, q.buffer(-1), 34, 1.5, 8, -1, ex)
+        q = P([(x0 + sl0, 620), (x1 + sl1, 620), (x1, 688), (x0, 688)]); ex = [([(x0 + 16, z), (x1 - 16, z)], 24) for z in np.arange(623.5, 686, 3.2)]
+        import kit; r, kit.REFLET[0] = kit.REFLET[0], 0.; m = panel(f, q.buffer(-1), 34, 1.5, 8, -1, ex, estep=8); kit.REFLET[0] = r; return m
     for nm, a in (('aile', (398, 542, 26, 9)), ('porte_av', (559, 1551, 9, 3)), ('porte_ar', (1563, 2084, 3, -28))):
         l = dict(aile="d'aile avant", porte_av='de porte avant', porte_ar='de porte arrière')[nm]; pair('baguette_' + nm, f'Baguette {l} ' + '{}', 'CAR', {'plastique_grain': molding(*a)}, (0, 1080 if nm != 'aile' else 900, -60), fig='EXJ-215', it={'aile': 2, 'porte_av': 3, 'porte_ar': 4}[nm], en='Molding, Body Side', acc=('droite', 'gauche'))
     exterieur.retros(); exterieur.galerie(); exterieur.essuie_glaces()

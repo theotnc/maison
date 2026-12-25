@@ -31,6 +31,10 @@ def relief_calandre(p):
     q = np.c_[np.abs(p[:, 0]), p[:, 1]]; d = 24 * sig(dedans(CREUX)(q) / 11); c = np.round(p[:, 0] / 148).clip(-3, 3) * 148.; f = -dedans(FENTE(0.))(np.c_[p[:, 0] - c, p[:, 1]])
     d = d + 5 * sig((f - 8) / 7) * sig((548 - q[:, 0]) / 10); return d      # jonc autour de chaque fente, logement des phares en retrait
 def build(EXT='peinture'):
+    import kit; fin, kit.REFLET[0] = kit.REFLET[0], 4.      # face avant : les lignes de forme suffisent
+    try: _build(EXT)
+    finally: kit.REFLET[0] = fin
+def _build(EXT):
     m2 = miroir2; sm = P([(868, 740), (956, 740), (950, 958), (892, 958)]).buffer(-9).buffer(9)
     hp = rect(-1000, 694, 1000, 996, 3); hz = hp.difference(union(BAIE, sm, m2(sm)))
     lg = [([(s * u, 698), (s * u, 992)], 12) for u in range(700, 1000, 14) for s in (1, -1)]
@@ -40,7 +44,7 @@ def build(EXT='peinture'):
     # calandre et cerclages d'une seule pièce
     EC = 24 + 3
     fentes = union(*[FENTE(c) for c in FENTES]); gi = BAIE.buffer(-4).difference(union(fentes, PH, m2(PH), CLI, m2(CLI)))
-    ex = [(FENTE(c).buffer(k).exterior.coords, 9, 1) for c in FENTES for k in (4, 8, 11.5, 15)] + [(g.buffer(-k).exterior.coords, 9, 1) for g in (CREUX, m2(CREUX)) for k in (0, 3, 6, 9, 12)]
+    ex = [(FENTE(c).buffer(k).exterior.coords, 6, 1) for c in FENTES for k in (4, 6, 8, 10, 12, 14.5, 17.5, 21)] + [(g.buffer(-k).exterior.coords, 7, 1) for g in (CREUX, m2(CREUX)) for k in (-15, -11, -8, -5.5, -3, 0, 3, 5.5, 8, 11, 15)]
     ail = []
     for c in FENTES:
         for k in np.linspace(-36, 36, 6): x_ = 40 * (abs(c + k) / 800) ** 2.4; ail.append(extrude(P([(xf(738) + x_ + 26, 738), (xf(738) + x_ + 42, 738), (xf(956) + x_ + 42, 956), (xf(956) + x_ + 26, 956)]), 3, .8, 'y', (0, c + k - 1.5, 0)))

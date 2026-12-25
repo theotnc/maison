@@ -394,6 +394,17 @@ def resample(ring_xy, step):
     return np.vstack(out)
 def surf_n(f, uv, e=.5):
     d = f(uv + [e, 0]) - f(uv - [e, 0]); g = f(uv + [0, e]) - f(uv - [0, e]); n = np.cross(d, g); return n / np.maximum(np.linalg.norm(n, axis=1), 1e-12)[:, None]
+REFLET = [0.]      # écart admis (degrés) entre normale interpolée et normale vraie des tôles ; 0 = pas de raffinement
+def affiner(f, inner, P, v, fa, NS, sgn, tol, tours=4, mini=2.2):
+    """Ajoute des points là où la normale interpolée s'écarte de la surface : les reflets restent continus dans les plis."""
+    for _ in range(tours):
+        e = np.sort(np.vstack([fa[:, [0, 1]], fa[:, [1, 2]], fa[:, [2, 0]]]), axis=1); e, c = np.unique(e, axis=0, return_counts=True); e = e[c == 2]; a, b = v[e[:, 0]], v[e[:, 1]]; L = np.linalg.norm(a - b, axis=1); e, a, b, L = (x[L > mini] for x in (e, a, b, L))
+        if not len(e): break
+        m = (a + b) / 2; nv = surf_n(f, m) * sgn; ni = NS[e[:, 0]] + NS[e[:, 1]]; ni /= np.maximum(np.linalg.norm(ni, axis=1), 1e-9)[:, None]; k = (nv * ni).sum(1) < np.cos(np.radians(tol))
+        if k.sum() < 4: break
+        q = m[k]; q = q[np.unique(np.round(q / (mini * .6)), axis=0, return_index=True)[1]]; q = q[shapely.distance(shapely.points(q), inner.boundary) > mini * .4]
+        P = q if P is None else np.vstack([P, q]); v, fa = _tri(inner, 'pQ', P); NS = surf_n(f, v) * sgn
+    return v, fa, NS
 def panel(f, pg, step=22, hem=3.5, skirt=14, sgn=1, extra=None, thick=0, estep=None, arr=(30, 60, 90)):
     """Tôle : surface f(uv), contour pg (shapely), bord roulé de rayon hem puis retour skirt vers l'intérieur.
     sgn oriente la normale extérieure. extra : lignes [(pts,step)] où densifier."""
@@ -419,7 +430,9 @@ def panel(f, pg, step=22, hem=3.5, skirt=14, sgn=1, extra=None, thick=0, estep=N
     if pts and not core.is_empty:
         P = np.vstack(pts); P = P[shapely.contains_xy(core, P[:, 0], P[:, 1])]; P = P[np.unique(np.round(P / 1.5), axis=0, return_index=True)[1]]
     else: P = None
-    v, fa = _tri(inner, 'pQ', P); X = f(v); NS = surf_n(f, v) * sgn; ms = [(X, fa if sgn > 0 else fa[:, ::-1], NS)]
+    v, fa = _tri(inner, 'pQ', P); NS = surf_n(f, v) * sgn
+    if REFLET[0]: v, fa, NS = affiner(f, inner, P, v, fa, NS, sgn, REFLET[0])
+    X = f(v); ms = [(X, fa if sgn > 0 else fa[:, ::-1], NS)]
     if hem or skirt:
         rings = [shapely.geometry.polygon.orient(pg).exterior] + list(shapely.geometry.polygon.orient(pg).interiors)
         irs = [shapely.geometry.polygon.orient(inner).exterior] + list(shapely.geometry.polygon.orient(inner).interiors)

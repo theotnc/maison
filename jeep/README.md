@@ -22,7 +22,7 @@ Une pièce s'ouvre directement par son identifiant : `index.html#alternateur25`,
 | Vues | huit points de vue, et le passage du détail maximal au détail allégé |
 | Décor | extérieur (ciel réel) ou studio |
 
-Le détail allégé est choisi d'office sur téléphone et tablette : même voiture, mêmes pièces, 1,9 million de triangles affichés au lieu de 5 et 12 Mo à charger au lieu de 20.
+Le détail allégé est choisi d'office sur téléphone et tablette : même voiture, mêmes pièces, 2,2 millions de triangles affichés au lieu de 5,5 et 14 Mo à charger au lieu de 22.
 
 Seule la version diesel est modélisée. Le pont arrière est le Dana 35 en 3,73, seul pont que le catalogue 2000 associe à ce moteur en conduite à droite. L'onglet Données décode le numéro de série sans rien envoyer.
 
@@ -36,7 +36,7 @@ python3 jeep/interroger.py --id radiateur_chauffage
 
 ## Contenu
 
-- 593 pièces modélisées, 1 522 vis, écrous et agrafes, 3,2 millions de triangles uniques dans 15 Mo compressés.
+- 593 pièces modélisées, 1 522 vis, écrous et agrafes, 3,4 millions de triangles uniques dans 17 Mo compressés.
 - 187 procédures de dépose rédigées en français, avec la page du manuel correspondante.
 - 3 172 lignes du catalogue de pièces 2000, filtrées pour la conduite à droite, la carrosserie 4 portes et le diesel.
 

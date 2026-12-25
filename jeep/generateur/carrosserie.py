@@ -73,7 +73,7 @@ def build():
             q = np.c_[p[:, 0], Y(p[:, 0], p[:, 1]), p[:, 1]]; pt = shapely.points(p); ins = shapely.contains(R, pt); dd = shapely.distance(R.exterior, pt); s = np.where(ins, dd, 0); q[:, 1] -= 5 * sig(s / 7); return q
         return f
     for nm, pgd, wn, rc, lab, x0, x1 in (('av', front, WF, RF, 'avant', 560, 1560), ('ar', rear_d, WR, RR, 'arrière', 1570, 2390)):
-        pg = P(pgd).buffer(0).buffer(-2.6).difference(wn); cr = [([(x0, crease(x0) + q), (x1, crease(x1) + q)], 15) for q in (0, 4, 9, 13)] + [([(x0 + 60, z), (x1, z)], 32) for z in range(1052, 1190, 6)] + [(rc.exterior.coords, 14, 1), (rc.buffer(-3.5).exterior.coords, 14, 1), (rc.buffer(-7).exterior.coords, 14, 1)]
+        pg = P(pgd).buffer(0).buffer(-2.6).difference(wn); cr = [([(x0, crease(x0) + q), (x1, crease(x1) + q)], 11) for q in (0, 2, 4, 6.5, 9, 11, 13)] + [([(x0, crease(x0) - k_), (x1, crease(x1) - k_)], 22) for k_ in (3, 7, 12, 18, 26, 36, 48)] + [([(x0 + 60, z), (x1, z)], 32) for z in range(1052, 1190, 6)] + [(rc.buffer(-k).exterior.coords, 9, 1) for k in (-1.5, 0, 1.5, 3.5, 5.5, 7, 8.5)]
         sk = panel(dsurf(rc), pg, 30, 3.5, 20, -1, cr)
         # caisson intérieur : tôle à 62 mm avec passages
         def fin(p, f=dsurf(rc)): q = f(p); q[:, 1] -= np.where(p[:, 1] < 1105, 62, 34); return q
@@ -106,9 +106,9 @@ def build():
     exterieur.barillet()
     # ---- panneau de custode
     qr = [(float(xe(z)), z) for z in np.linspace(560, 1545, 40)]; q = np.vstack([C_SEAM + [5, 0], gutter(2330, 3060), X(*qr[::-1]), [(3040, 560)]]); arch = Polygon(np.vstack([FLARE_R[1], [(2900, 300), (2200, 300)]])).buffer(14)
-    WQ = poly([(2453, 1146), (2362, 1520), (3049, 1520), (3176, 1152)], [18, 14, 14, 22]); RQ = poly([(2440, 1108), (2338, 1540), (3064, 1540), (3194, 1118)], 26)
+    WQ = poly([(2453, 1146), (2362, 1520), (3049, 1520), (3176, 1152)], [18, 14, 14, 22]); RQ = poly([(2440, 1108), (2338, 1540), (3065, 1540), (3214, 1108)], 26)
     pq = P(q).buffer(0).difference(arch).difference(WQ).difference(rect(3290, 400, 3320, 1046)); pq = pq.difference(rect(2981, 812, 3159, 977, 26))
-    pq = max(getattr(pq, 'geoms', [pq]), key=lambda g: g.area); cr = [([(2410, crease(2410) + k), (3290, crease(3290) + k)], 15) for k in (0, 4, 9, 13)] + [([(2420, z), (3270, z)], 32) for z in range(1052, 1190, 6)] + [(RQ.exterior.coords, 14, 1), (RQ.buffer(-3.5).exterior.coords, 14, 1), (RQ.buffer(-7).exterior.coords, 14, 1)]
+    pq = max(getattr(pq, 'geoms', [pq]), key=lambda g: g.area); cr = [([(2410, crease(2410) + k), (3290, crease(3290) + k)], 11) for k in (0, 2, 4, 6.5, 9, 11, 13)] + [([(2410, crease(2410) - k_), (3290, crease(3290) - k_)], 22) for k_ in (3, 7, 12, 18, 26, 36, 48)] + [([(2420, z), (3270, z)], 32) for z in range(1052, 1190, 6)] + [(RQ.buffer(-k).exterior.coords, 9, 1) for k in (-1.5, 0, 1.5, 3.5, 5.5, 7, 8.5)]
     pql = P(q).buffer(0).difference(arch).difference(WQ).difference(rect(3290, 400, 3320, 1046)); sk_g = panel(dsurf(RQ), pq, 30, 3.5, 16, -1, cr); sk_d = panel(dsurf(RQ), max(getattr(pql, 'geoms', [pql]), key=lambda g: g.area), 30, 3.5, 16, -1, cr)
     part('custode_d', 'Panneau de custode droit (soudé)', 'STR', {EXT: sk_d}, (120, 640, 0), fig='SXJ-930', it=2, en='Panel, Quarter Outer RH'); part('custode_g', 'Panneau de custode gauche (soudé, trappe à carburant)', 'STR', {EXT: mirror(sk_g)}, (120, -640, 0), fig='SXJ-930', it=2, en='Panel, Quarter Outer LH')
     part('trappe_carburant', 'Trappe à carburant', 'CAR', {EXT: mirror(panel(side(0), rect(2984, 815, 3156, 974, 24), 30, 3, 8, -1))}, (0, -900, 0), fig='SXJ-920', it=2, en='Door, Fuel Filler', mv=dict(t='rot', o=[2986, -838, 900], a=[0, 0, 1], d=-95, n='Ouvrir la trappe'))
@@ -144,7 +144,7 @@ def build():
     wh = poly([(-669, 1150), (669, 1150), (572, 1540), (0, 1552), (-572, 1540)], [26, 26, 30, 0, 30]); lp = rect(-170, 838, 170, 1024, 16)
     def gate(p): 
         q = rear(p); pt = shapely.points(p); ins = shapely.contains(lp, pt); dd = shapely.distance(lp.exterior, pt); q[:, 0] -= 16 * sig(np.where(ins, dd, 0) / 10) + 0; q[:, 0] -= 5 * sig(np.where(shapely.contains(wh.buffer(26), pt), shapely.distance(wh.buffer(26).exterior, pt), 0) / 8); return q
-    ex = [(lp.buffer(-k).exterior.coords, 14, 1) for k in (0, 5, 10)] + [(wh.buffer(k).exterior.coords, 16, 1) for k in (26, 22, 18)] + [([(s * k * y0, z0), (s * k * y1, z1)], 24) for s in (1, -1) for k in (.86, .89, .92, .95, .975) for y0, z0, y1, z1 in [(785, 1060, 640, 1560)]]
+    ex = [(lp.buffer(-k).exterior.coords, 8, 1) for k in (-1.5, 0, 1.5, 3.5, 5.5, 8, 10, 12)] + [(wh.buffer(k).exterior.coords, 8, 1) for k in (28, 26, 24.5, 22.5, 20.5, 18, 15.5, 13)] + [([(s * k * y0, z0), (s * k * y1, z1)], 24) for s in (1, -1) for k in (.86, .89, .92, .95, .975) for y0, z0, y1, z1 in [(785, 1060, 640, 1560)]]
     gin = panel(lambda p: rear(p, 45), hg.buffer(-14).difference(wh.buffer(-2)).difference(union(rect(-560, 760, -260, 930, 30), rect(260, 760, 560, 930, 30), rect(-180, 860, 180, 1000, 30))), 46, 3, 30, -1)
     mvh = dict(t='rot', o=[3110, 0, 1588], a=[0, 1, 0], d=-88, n='Ouvrir le hayon', kids=1)
     part('hayon', 'Hayon', 'OUV', {EXT: panel(gate, hg.difference(wh), 34, 4, 22, 1, ex), 'peinture_int': gin}, (820, 0, 120), fig='SXJ-1310', it=1, en='Liftgate', mv=mvh)
