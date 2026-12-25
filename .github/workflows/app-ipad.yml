@@ -28,6 +28,14 @@ jobs:
       - name: Contenu de l'app
         run: |
           cd /tmp/dd/Build/Products/Release-iphoneos/Moellon.app; du -sh .; ls; ls Exemple.moellon; plutil -p Info.plist | grep -E "MinimumOS|DTSDK|Device|Icon"
+      - name: Fichier d'installation pour essai sur iPad
+        run: |
+          # Non signé pour l'App Store : Sideloadly ou AltStore le signent avec l'identifiant Apple de la personne qui l'installe.
+          rm -rf /tmp/ipa; mkdir -p /tmp/ipa/Payload; cp -R /tmp/dd/Build/Products/Release-iphoneos/Moellon.app /tmp/ipa/Payload/
+          codesign --force --sign - /tmp/ipa/Payload/Moellon.app; codesign --verify --verbose /tmp/ipa/Payload/Moellon.app
+          cd /tmp/ipa; zip -qry Moellon.ipa Payload; ls -la Moellon.ipa; lipo -archs Payload/Moellon.app/Moellon; otool -l Payload/Moellon.app/Moellon | grep -A3 LC_BUILD_VERSION
+      - uses: actions/upload-artifact@v4
+        with: { name: Moellon-essai, path: /tmp/ipa/Moellon.ipa, if-no-files-found: error }
       - name: Textes à traduire
         run: |
           cd app; xcodebuild -exportLocalizations -project Moellon.xcodeproj -localizationPath /tmp/loc -exportLanguage en CODE_SIGNING_ALLOWED=NO > /tmp/loc.log 2>&1 || tail -30 /tmp/loc.log
