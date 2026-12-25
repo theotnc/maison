@@ -44,17 +44,18 @@ def build():
     cw = [(484, 1092), (500, 1040), (640, 1040), (650, 1098), (642, 1098), (634, 1050), (508, 1050), (492, 1094)]
     part('caisson_auvent', "Caisson d'auvent (prise d'air habitacle)", 'STR', {Q: extrude(P(cw), 1484, 0, 'y', (0, -742, 0))}, (-80, 0, 300), fig='SXJ-620', it=4, en='Plenum, Cowl')
     # ---- doublures d'aile avant : tôle verticale + passage de roue + tour d'amortisseur
-    def apr(p): x, z = p[:, 0], p[:, 1]; y = 560 + 215 * sig((z - 880) / 125); return np.c_[x, y, z]
+    def apr(p):      # la joue recule au-dessus du passage de roue : place de la batterie et du boîtier d'air devant la tour, du vase d'expansion derrière
+        x, z = p[:, 0], p[:, 1]; av, re = sig((-95 - x) / 42), sig((x - 155) / 36); k = np.maximum(av, re); y = 560 + (215 - 157 * k) * sig((z - 880) / 125) + 157 * k * sig((z - 880 + 137 * av + 50 * re) / (125 - 80 * k)); return np.c_[x, y, z]
     aw = P([(-556, 700), (-556, 1000), (-300, 1034), (100, 1066), (480, 1080), (508, 1070), (508, 560), (380, 640), (300, 700), (-300, 700)])
     a = np.radians(np.linspace(12, 170, 28)); ar = np.c_[-np.cos(a) * 402, 500 + np.sin(a) * 372]
-    arch = loft([[(x, y, z) for x, z in ar] for y in (560, 600, 650, 700, 760, 815)], False, False)
+    ai = apr(ar)[:, 1]; arch = loft([[(x, y0 + (815 - y0) * t, z) for (x, z), y0 in zip(ar, ai)] for t in (0, .16, .35, .55, .78, 1)], False, False)
     top = loft([[(x, y, float(shld_z(x)) - 14 - d) for y, d in ((float(seam_y(x)) - 50, 20), (float(seam_y(x)) - 50, 2), (float(seam_y(x)) - 45, 0), (float(seam_y(x)) - 8, 0), (float(seam_y(x)) - 2, 2), (float(seam_y(x)) - 2, 26))] for x in np.linspace(-556, 560, 24)], False, False)
     # tour d'amortisseur : profil en U ouvert vers la roue
     tw = []
     for z, r, k in ((604, 88, 0), (700, 88, 0), (790, 84, 6), (860, 74, 12), (888, 62, 16), (900, 48, 20)):
         t = np.radians(np.linspace(-90, 90, 15)); tw.append([(30 + (r + 34) * np.sin(b) + k, 560 - (r + 92) * np.cos(b) ** .6 + k if np.cos(b) > 1e-6 else 560, z) for b in t])
     tower = loft(tw, False, False); cap = extrude(P([(q[0], q[1]) for q in tw[-1]]).buffer(2), 3, 0, 'z', (0, 0, 898))
-    pair('doublure_aile', "Doublure d'aile et tour d'amortisseur {}e (soudée)".replace('{}e', '{}'), 'STR', {Q: [panel(apr, aw, 40, 0, 0, -1, thick=1.5), arch, top, tower, cap]}, (-40, 330, 140), fig='SXJ-410', it=1, en='Panel, Fender Inner', acc=('droite', 'gauche'))
+    pair('doublure_aile', "Doublure d'aile et tour d'amortisseur {}e (soudée)".replace('{}e', '{}'), 'STR', {Q: [panel(apr, aw, 40, 0, 0, -1, [([(x, 720), (x, 1030)], 26) for x in (-137, -123, -109, -95, 155, 167, 179, 191)] + [([(-556, z), (-140, z)], 30) for z in (743, 755, 766, 777, 788)] + [([(192, z), (508, z)], 30) for z in (830, 842, 853, 864, 875)], thick=1.5), arch, top, tower, cap]}, (-40, 330, 140), fig='SXJ-410', it=1, en='Panel, Fender Inner', acc=('droite', 'gauche'))
     # ---- face avant
     part('traverse_inf', 'Traverse inférieure de radiateur (soudée)', 'STR', {Q: outward(loft([[(x, y, z) for x, z in fillet([(-590, 545), (-520, 545), (-520, 590), (-590, 590)], 6, True, 3)] for y in np.linspace(-352, 352, 9)]))}, (-160, 0, -260), fig='SXJ-210', it=6, en='Crossmember, Front Lower')
     hf = P([(420, 700), (738, 700), (738, 980), (420, 980)]).difference(rect(592, 822, 772, 974, 20)).difference(rect(580, 716, 740, 800, 14)); pair('support_optique', 'Support de radiateur et de phare {} (soudé)', 'STR', {Q: panel(lambda p: np.c_[-552 + 0 * p[:, 0], p[:, 0], p[:, 1]], hf, 60, 2, 18, -1, thick=1.5)}, (-200, 160, 40), fig='SXJ-410', it=9, en='Panel, Radiator Support', acc=('droit', 'gauche'))
@@ -92,4 +93,4 @@ def build():
         part(f'arceau_{i+1}', ['Traverse de baie de pare-brise', 'Arceau de pavillon n° 1', 'Arceau de pavillon n° 2', 'Arceau de pavillon n° 3', 'Traverse arrière de pavillon'][i], 'STR', {Q: loft([[u + X(0, 0, -5), l + X(0, 0, -5), l + X(-4, 0, -5 - d), u + X(4, 0, -5 - d)] for u, l in zip(up, lo)])}, (0, 0, 380), fig='SXJ-1110', it=[2, 6, 7, 8, 9][i], en='Bow, Roof')
     # traverses de siège, renfort
     for i, x in enumerate((1010, 1390)):
-        for s, e_ in ((1, 'droite'), (-1, 'gauche')): part(f'traverse_siege_{i+1}_{e_[0]}', f'Traverse de siège {"avant" if i==0 else "arrière"} {e_} (soudée)', 'STR', {Q: outward(loft([[(x - 38, y, 494), (x - 26, y, 494 + h), (x + 26, y, 494 + h), (x + 38, y, 494)] for y, h in ((s * 235, 20), (s * 250, 66 if i == 0 else 52), (s * 700, 66 if i == 0 else 52), (s * 738, 40))]))}, (0, s * 40, 60), fig='SXJ-310', it=8, en='Crossmember, Seat')
+        for s, e_ in ((1, 'droite'), (-1, 'gauche')): part(f'traverse_siege_{i+1}_{e_[0]}', f'Traverse de siège {"avant" if i==0 else "arrière"} {e_} (soudée)', 'STR', {Q: outward(loft([[(x - 38, y, 494), (x - 26, y, 494 + h), (x + 26, y, 494 + h), (x + 38, y, 494)] for y, h in ((s * 235, 20), (s * 250, 66 if i == 0 else 52), (s * 636, 66 if i == 0 else 52), (s * 650, 10))]))}, (0, s * 40, 60), fig='SXJ-310', it=8, en='Crossmember, Seat')

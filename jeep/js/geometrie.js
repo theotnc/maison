@@ -8,9 +8,12 @@ function base64(morceaux, n) {
 export async function chargerGeometrie(base, progres, leger = false) {
   const nom = leger ? 'geometrie_legere' : 'geometrie';
   const tete = await (await fetch(base + nom + '.json')).json();
-  const rep = await fetch(base + nom + '.txt'); if (!rep.ok) throw new Error('modèle introuvable (' + rep.status + ')');
-  const total = tete.octets || 0, lect = rep.body.getReader(), morceaux = []; let recu = 0;
-  for (;;) { const { done, value } = await lect.read(); if (done) break; morceaux.push(value); recu += value.length; progres?.(recu, total); }
+  const total = tete.octets || 0; let recu = 0;
+  const lire = async i => {      // le texte est réparti sur un ou plusieurs fichiers, lus ensemble
+    const rep = await fetch(base + nom + (i ? '_' + (i + 1) : '') + '.txt'); if (!rep.ok) throw new Error('modèle introuvable (' + rep.status + ')');
+    const lect = rep.body.getReader(), l = []; for (;;) { const { done, value } = await lect.read(); if (done) return l; l.push(value); recu += value.length; progres?.(recu, total); }
+  };
+  const morceaux = (await Promise.all(Array.from({ length: tete.n || 1 }, (_, i) => lire(i)))).flat();
   const gz = base64(morceaux, recu), brut = new Uint8Array(await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
   const { v: NV, i: NI, o: NO, f: NF } = tete; let o = 0; const plan = n => { const a = brut.subarray(o, o + n); o += n; return a; };
   const xyz = []; for (let k = 0; k < 3; k++) xyz.push([plan(NV), plan(NV), plan(NV)]);

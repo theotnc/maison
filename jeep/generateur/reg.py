@@ -71,6 +71,14 @@ def _deoct(n):
 def _reorder(V, N, F):
     """Sommets dans l'ordre de première utilisation (compression)."""
     u, first = np.unique(F.reshape(-1), return_index=True); o = u[np.argsort(first)]; r = np.empty(len(V), int); r[o] = np.arange(len(o)); return V[o], N[o], r[F]
+def decouper(mat, m, ang, id='', court=.6):
+    """Normales, tri spatial et découpe en paquets de 40 000 triangles d'un maillage (V, F[, normales connues])."""
+    V, N, F = finish(m, ang, court); c = V[F].mean(1); F = F[np.lexsort(np.floor((c - V.min(0)) / 60).astype(int).T)] if len(F) > 3000 else F; out = []
+    for s in range(0, len(F), 40000):
+        v, n, f = _reorder(V, N, F[s:s + 40000])
+        if len(v) > 65535: raise ValueError(id)
+        out.append((mat, v.astype(np.float32), _oct(n), f.astype(np.int32)))
+    return out
 def preparer():
     """Calcule normales et découpe des maillages (étape coûteuse, faite dans chaque processus)."""
     for id in ORDER:
@@ -78,11 +86,7 @@ def preparer():
         if p.get('ref') or 'fini' in p: continue
         fini = []
         for mat, m in p['geo'].items():
-            V, N, F = finish(m, p.get('ang', 38)); c = V[F].mean(1); F = F[np.lexsort(np.floor((c - V.min(0)) / 60).astype(int).T)] if len(F) > 3000 else F
-            for s in range(0, len(F), 40000):
-                v, n, f = _reorder(V, N, F[s:s + 40000])
-                if len(v) > 65535: raise ValueError(id)
-                fini.append((mat, v.astype(np.float32), _oct(n), f.astype(np.int32)))
+            fini += decouper(mat, m, p.get('ang', 38), id)
         p['fini'] = fini; p['geo'] = None
 def alleger(ids, ao):
     """Version pour téléphones : les pièces moulées, les pneus et la sellerie sont décimés ; la carrosserie et les vitrages restent intacts."""
@@ -107,8 +111,9 @@ def alleger(ids, ao):
         for k, (js, i) in enumerate(CH[src]):
             a = [np.concatenate([np.asarray(ao[(id, j)][c]) for j in js]) for c in (0, 1)]; A_[(id, k)] = a if i is None else [x[i] for x in a]
     return F_, A_
+MORCEAU = 24_000_000   # taille maximale d'un fichier de géométrie
 def ecrire(out, nom, ids, fini, ao):
-    """Écrit nom.txt (données) et nom.json (découpage)."""
+    """Écrit nom.txt, nom_2.txt… (données) et nom.json (découpage)."""
     import occlusion
     head, P, NN, I, AO, FI = [], [], [], [], [], []; tris = 0; BB = {}
     for id in ids:
@@ -129,8 +134,9 @@ def ecrire(out, nom, ids, fini, ao):
     n = np.concatenate([zz((np.diff(x.astype(np.int64) >> (4 if f_ else 0), axis=0, prepend=0) + 128) % 256 - 128) for x, f_ in zip(NN, FI)]); plans(n[:, 0], 1); plans(n[:, 1], 1); b_ = [(x & 15) for x, f_ in zip(NN, FI) if f_]; b_ = np.concatenate(b_) if b_ else np.zeros((0, 2), int); buf.append((b_[:, 0] | b_[:, 1] << 4).astype(np.uint8).tobytes())
     idx = np.concatenate([zz(np.diff(i, prepend=0)) for i in I]); plans(idx, 3); na = sum(len(a) for a, _ in AO)
     for k in (0, 1): plans(np.concatenate([zz(np.diff(a[k].astype(np.int64), prepend=0)) for a in AO]), 1)
-    raw = b''.join(buf); gz = gzip.compress(raw, 9); open(f'{out}/{nom}.txt', 'wb').write(base64.b64encode(gz))   # texte : servi partout, contrairement à un .bin
-    json.dump(dict(v=len(pos), i=len(idx), o=na, f=len(b_), octets=4 * ((len(gz) + 2) // 3), sol=occlusion.ARG['cadre'], parts=head), open(f'{out}/{nom}.json', 'w'), separators=(',', ':'))
+    raw = b''.join(buf); gz = gzip.compress(raw, 9); b64 = base64.b64encode(gz); k = -(-len(b64) // MORCEAU)   # texte : servi partout, contrairement à un .bin
+    for i in range(k): open(f'{out}/{nom}{f"_{i + 1}" if i else ""}.txt', 'wb').write(b64[i * len(b64) // k:(i + 1) * len(b64) // k])
+    json.dump(dict(v=len(pos), i=len(idx), o=na, f=len(b_), octets=len(b64), n=k, sol=occlusion.ARG['cadre'], parts=head), open(f'{out}/{nom}.json', 'w'), separators=(',', ':'))
     return head, tris, len(pos), gz
 def export(out, only=None):
     """geometrie.txt : plans d'octets (positions, normales, index, occlusion) compressés ; geometrie.json : découpage par pièce."""

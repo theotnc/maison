@@ -6,6 +6,9 @@ from shapely.ops import unary_union
 import shapely, shapely.affinity, triangle as tri_lib
 
 A = np.asarray
+from scipy.spatial import cKDTree
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 def _f(v): return A(v, dtype=np.float64)
 
 # ---------- assemblage / transformations ----------
@@ -115,7 +118,7 @@ def _tri(pg, flags='pQ', extra=None):
         for g in pg.geoms:
             v, f = _tri(g, flags); V.append(v); F.append(f + o); o += len(v)
         return np.vstack(V), np.vstack(F)
-    pg = shapely.set_precision(pg, 1e-4)
+    og = shapely.get_coordinates(pg); pg = shapely.set_precision(pg, 1e-4)
     if isinstance(pg, MultiPolygon): return _tri(pg, flags, extra)
     rings = [pg.exterior] + list(pg.interiors); V, S, H, o = [], [], [], 0
     for i, r in enumerate(rings):
@@ -125,7 +128,7 @@ def _tri(pg, flags='pQ', extra=None):
     d = dict(vertices=np.vstack(V), segments=np.vstack(S))
     if H: d['holes'] = A(H)
     t = tri_lib.triangulate(d, flags)
-    v, f = t['vertices'], t['triangles']
+    v, f = t['vertices'].copy(), t['triangles']; nb = sum(map(len, V[:len(rings)])); d_, i_ = cKDTree(og).query(v[:nb]); v[:nb] = np.where((d_ < 2e-4)[:, None], og[i_], v[:nb])   # bord rendu à ses points exacts : il se soude aux faces voisines
     a, b, c = v[f[:, 0]], v[f[:, 1]], v[f[:, 2]]
     e, g = b - a, c - a; neg = e[:, 0] * g[:, 1] - e[:, 1] * g[:, 0] < 0; f = f.copy(); f[neg] = f[neg][:, ::-1]
     return v, f
@@ -164,7 +167,7 @@ def extrude(pg, h, bev=0, a='z', o=(0, 0, 0), bevb=None, simpl=.02):
     ms.append((np.vstack(V), np.vstack(F)))
     for (rings, z), up in ((lev[0], 0), (lev[-1], 1)):
         try:
-            p = Polygon(rings[0], rings[1:]); v, f = _tri(p if p.is_valid else p.buffer(0))
+            p = Polygon(rings[0], rings[1:]); v, f = _tri(p if p.is_valid else p.buffer(0), 'pq14YYQ' if len(rings) > 1 or len(rings[0]) > 12 else 'pQ')
         except Exception: v, f = _tri(pg)
         m = (np.c_[v, np.full(len(v), z)], f if up else f[:, ::-1]); ms.append(m)
     return move(ax(join(*ms), a), *o)
@@ -173,21 +176,37 @@ def box(x0, y0, z0, x1, y1, z1, r=1.5, bev=None):
     dx, dy, dz = x1 - x0, y1 - y0, z1 - z0; r = min(r, dx * .45, dy * .45); bev = min(r * .7 if bev is None else bev, dz * .45, r * .7)
     return extrude(rect(x0, y0, x1, y1, r, 3), dz, bev, 'z', (0, 0, z0))
 def cbox(c, d, r=1.5): return box(*(c[i] - d[i] / 2 for i in range(3)), *(c[i] + d[i] / 2 for i in range(3)), r)
+DENSE = 420.     # plafond de triangles des pièces moulées : DENSE·√aire + 9·aire (cm²)
 TOL, MOULE = .055, (1., 1.)     # flèche admise sur les pièces rondes (mm) ; finesse des pièces moulées (maille, triangles)
 def pas_rond(r, seg, tol=1.):
     """Nombre de facettes d'après le rayon et la flèche admise ; les formes volontairement polygonales (≤ 8) sont gardées."""
     if seg <= 8: return seg
     n = np.pi / np.arccos(np.clip(1 - TOL * tol / max(r, .3), 0, .99999)); return int(np.clip(np.ceil(n / 4) * 4, 12, 168))
+def disque(r, seg):
+    """Disque plein pavé régulièrement : couronnes concentriques de moins en moins divisées."""
+    t = 2 * np.pi * np.arange(seg) / seg; R = [np.c_[r * np.cos(t), r * np.sin(t)]]; n, q = seg, r
+    while n > 11:
+        q -= 1.05 * 2 * np.pi * q / n; n = max(6, int(round(n * .62))) if 2 * np.pi * q / n < 2 * np.pi * r / seg * 6 else max(6, int(2 * np.pi * q / (2 * np.pi * r / seg * 6)))
+        if q <= r * .06: break
+        t = 2 * np.pi * (np.arange(n) + .5) / n; R.append(np.c_[q * np.cos(t), q * np.sin(t)])
+    v, f = _tri(Polygon(R[0]), 'pQ', np.vstack(R[1:]) if len(R) > 1 else None); v = A(v); return v, f
 def rev(prof, seg=40, a='z', o=(0, 0, 0), arc=360, closed=False):
     """Révolution d'un profil [(r,z)…] autour de l'axe. Profil orienté extérieur -> sens croissant de z = faces sortantes."""
     P = _f(prof); n = len(P); full = arc >= 360; seg = pas_rond(np.abs(P[:, 0]).max(), seg); seg = seg if full else max(4, int(np.ceil(seg * arc / 360))); k = seg if full else seg + 1
     t = np.radians(np.linspace(0, arc, k, endpoint=not full)); c, s = np.cos(t), np.sin(t)
     V = np.stack([np.outer(c, P[:, 0]), np.outer(s, P[:, 0]), np.tile(P[:, 1], (k, 1))], 2).reshape(-1, 3)
-    F = []
+    F, cv = [], []
+    if full and seg > 16:      # disque fermé sur l'axe : pavage régulier au lieu d'un éventail de triangles pointus
+        for e in range(n if closed else n - 1):
+            q = (e + 1) % n
+            if min(abs(P[e, 0]), abs(P[q, 0])) < 1e-6 and max(P[e, 0], P[q, 0]) > 3: cv.append((e, q, disque(max(P[e, 0], P[q, 0]), seg)))
+    ev = [e for e, q, _ in cv]
     for i in range(seg):
-        a0, a1 = i * n, ((i + 1) % k) * n; j = np.arange(n if closed else n - 1); jj = (j + 1) % n
+        a0, a1 = i * n, ((i + 1) % k) * n; j = np.setdiff1d(np.arange(n if closed else n - 1), ev); jj = (j + 1) % n
         F.append(np.c_[a0 + j, a1 + j, a1 + jj]); F.append(np.c_[a0 + j, a1 + jj, a0 + jj])
-    V, F = V, np.vstack(F); keep = np.ones(len(F), bool)
+    F = np.vstack(F)
+    for e, q, (d, f) in cv:
+        up = P[e, 0] > P[q, 0]; c_, b_ = (q, e) if up else (e, q); z = P[c_, 1] + (P[b_, 1] - P[c_, 1]) * np.hypot(d[:, 0], d[:, 1]) / P[b_, 0]; F = np.vstack([F, (f if up else f[:, ::-1]) + len(V)]); V = np.vstack([V, np.c_[d, z]])
     p = V[F]; ar = np.linalg.norm(np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]), axis=1); keep = ar > 1e-7
     return move(ax((V, F[keep]), a), *o)
 def turn(prof, r=1, seg=40, a='z', o=(0, 0, 0)):
@@ -250,6 +269,14 @@ def spring(p0, p1, R, r, turns, seg=10, n=28, dead=.9, flat=True):
     p0, p1 = _f(p0), _f(p1); L = np.linalg.norm(p1 - p0); k = int(turns * n); t = np.linspace(0, turns, k + 1)
     z = np.interp(t, [0, dead, turns - dead, turns], [r, r + 2.2 * r * dead, L - r - 2.2 * r * dead, L - r]) if dead else r + (L - 2 * r) * t / turns
     a = 2 * np.pi * t; P = np.c_[R * np.cos(a), R * np.sin(a), z]; return place(tube(P, r, seg), p0, p1 - p0)
+def plat(s):
+    """Pavage régulier d'une section 3D presque plane ; None si elle est trop petite, vrillée ou croisée."""
+    if len(s) < 14: return None
+    c = s.mean(0); w = np.cross(s - c, np.roll(s, -1, 0) - c).sum(0); L = np.linalg.norm(w)
+    if L < 40: return None
+    w /= L; h = (s - c) @ w; a = np.cross(w, [0, 0, 1] if abs(w[2]) < .9 else [1, 0, 0]); a /= np.linalg.norm(a); b = np.cross(w, a); p = Polygon(np.c_[(s - c) @ a, (s - c) @ b])
+    if np.abs(h).max() > .3 or not p.is_valid: return None
+    v, f = _tri(p, 'pq14YYQ'); return c + v[:, :1] * a + v[:, 1:] * b, f
 def loft(secs, cap=True, closed=True):
     """Relie des sections 3D de même nombre de points."""
     S = _f(secs); n, m, _ = S.shape; V = S.reshape(-1, 3); F = []; k = m if closed else m - 1; j = np.arange(k); jj = (j + 1) % m
@@ -258,7 +285,9 @@ def loft(secs, cap=True, closed=True):
     ms = [(V, np.vstack(F))]
     if cap and closed:
         for s, up in ((S[0], 0), (S[-1], 1)):
-            c = s.mean(0); f = np.c_[np.full(m, m), np.arange(m), (np.arange(m) + 1) % m]; ms.append((np.vstack([s, c]), f if up else f[:, ::-1]))
+            c = s.mean(0); r_ = plat(s)
+            if r_: ms.append((r_[0], r_[1] if up else r_[1][:, ::-1])); continue
+            f = np.c_[np.full(m, m), np.arange(m), (np.arange(m) + 1) % m]; ms.append((np.vstack([s, c]), f if up else f[:, ::-1]))
     return join(*ms)
 def outward(m):
     """Oriente les faces vers l'extérieur (volume signé > 0)."""
@@ -272,16 +301,85 @@ def boolean(a, b, op='-'):
 
 # ---------- finitions ----------
 def weld(m, tol=1e-3, hint=False):
-    v, f = m[:2]; k = np.round(v / tol).astype(np.int64); _, idx, inv = np.unique(k, axis=0, return_index=True, return_inverse=True); f = inv.reshape(-1)[f]
-    ok = (f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])
+    """Soude les sommets confondus (deux grilles décalées : aucun couple n'échappe à l'arrondi), ôte les faces nulles ou en double."""
+    v, f = m[:2]; inv = np.arange(len(v)); idx = inv
+    for d in (0., .5):
+        k = np.floor(v[idx] / tol + .5 + d).astype(np.int64); _, i, r = np.unique(k, axis=0, return_index=True, return_inverse=True); idx = idx[i]; inv = r.reshape(-1)[inv]
+    f = inv[f]; ok = (f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2]); f = f[ok]
+    if len(f): f = f[np.sort(np.unique(np.sort(f, 1), axis=0, return_index=True)[1])]
     if hint:
         h = np.full((len(idx), 3), np.nan)
-        if len(m) > 2: good = ~np.isnan(m[2][:, 0]); h[inv.reshape(-1)[good]] = m[2][good]
-        return v[idx], f[ok], h
-    return v[idx], f[ok]
-def finish(m, ang=38):
+        if len(m) > 2: good = ~np.isnan(m[2][:, 0]); h[inv[good]] = m[2][good]
+        return v[idx], f, h
+    return v[idx], f
+def moities(v, f, ec=50, pl=25):
+    """Pour chaque triangle, le voisin avec lequel il forme un quadrilatère régulier (angles droits à ec degrés, plan à pl degrés), ou -1."""
+    n = len(f); t = v[f]; nn = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]); nn /= np.maximum(np.linalg.norm(nn, axis=1), 1e-12)[:, None]
+    K = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); op = np.concatenate([f[:, 2], f[:, 0], f[:, 1]]); tr = np.tile(np.arange(n), 3); k = np.sort(K, 1); o = np.lexsort((k[:, 1], k[:, 0])); s = (k[o][1:] == k[o][:-1]).all(1); i, j = o[:-1][s], o[1:][s]; g = tr[i] != tr[j]; i, j = i[g], j[g]
+    Q = np.stack([v[K[i, 0]], v[op[j]], v[K[i, 1]], v[op[i]]], 1); e = np.roll(Q, -1, 1) - Q; e /= np.maximum(np.linalg.norm(e, axis=2), 1e-9)[..., None]; an = np.degrees(np.arccos(np.clip(-(np.roll(e, 1, 1) * e).sum(2), -1, 1))); a = np.abs(an - 90).max(1); b = np.degrees(np.arccos(np.clip((nn[tr[i]] * nn[tr[j]]).sum(1), -1, 1))); g = (a < ec) & (b < pl); i, j, c = tr[i][g].tolist(), tr[j][g].tolist(), (a + b)[g]; P = [-1] * n
+    for q in np.argsort(c, kind='stable').tolist():
+        if P[i[q]] < 0 and P[j[q]] < 0: P[i[q]] = j[q]; P[j[q]] = i[q]
+    return A(P)
+def basculer(v, f, tours=7, plan=1.5):
+    """Échange la diagonale des couples de facettes coplanaires quand les triangles y gagnent en régularité."""
+    if not len(f): return f
+    f = f.copy(); qual = lambda a, b, c: (lambda n: (n, 6.93 * np.linalg.norm(n, axis=1) / 2 / np.maximum(((b - a) ** 2).sum(1) + ((c - b) ** 2).sum(1) + ((a - c) ** 2).sum(1), 1e-12)))(np.cross(b - a, c - a))
+    for _ in range(tours):
+        n, q = qual(*v[f].transpose(1, 0, 2)); mal = q < .3
+        if not mal.any(): break
+        m = len(f); K = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); op = np.concatenate([f[:, 2], f[:, 0], f[:, 1]]); tr = np.tile(np.arange(m), 3); L = np.sort(K, 1); cle = L[:, 0].astype(np.int64) * len(v) + L[:, 1]; o = np.argsort(cle, kind='stable'); u, st, ct = np.unique(cle[o], return_index=True, return_counts=True); st = st[ct == 2]; i, j = o[st], o[st + 1]; g = (mal[tr[i]] | mal[tr[j]]) & (K[i, 0] == K[j, 1]); i, j = i[g], j[g]
+        a, b, c, d = K[i, 0], K[i, 1], op[i], op[j]; n1, q1 = qual(v[a], v[d], v[c]); n2, q2 = qual(v[d], v[b], v[c]); na, nb = n[tr[i]], n[tr[j]]; ref = na + nb; lr = np.maximum(np.linalg.norm(ref, axis=1), 1e-12); lim = np.cos(np.radians(plan)); pl = lambda x: (x * ref).sum(1) > lim * np.linalg.norm(x, axis=1) * lr
+        nul = lambda x: np.linalg.norm(x, axis=1) < 2e-3 * lr
+        ok = (pl(na) | nul(na)) & (pl(nb) | nul(nb)) & pl(n1) & pl(n2) & (np.minimum(q1, q2) > 1.15 * np.minimum(q[tr[i]], q[tr[j]]) + 1e-3) & (c != d); lo, hi = np.minimum(c, d), np.maximum(c, d); ok &= ~np.isin(lo.astype(np.int64) * len(v) + hi, u); w = np.nonzero(ok)[0]
+        if not len(w): break
+        w = w[np.argsort(np.minimum(q[tr[i[w]]], q[tr[j[w]]]) - np.minimum(q1[w], q2[w]), kind='stable')]; pris = np.zeros(m, bool); vu = set(); z = []
+        for k, x, y, e in zip(w.tolist(), tr[i[w]].tolist(), tr[j[w]].tolist(), (lo[w].astype(np.int64) * len(v) + hi[w]).tolist()):
+            if pris[x] or pris[y] or e in vu: continue
+            pris[x] = pris[y] = True; vu.add(e); z.append(k)
+        z = np.array(z); f[tr[i[z]]] = np.c_[a[z], d[z], c[z]]; f[tr[j[z]]] = np.c_[d[z], b[z], c[z]]
+    return f
+def nettoyer(v, f, h, court=.6, tours=3):
+    """Referme les arêtes minuscules qui font des triangles en aiguille (hors moitiés de rectangles réguliers, comme les chanfreins)."""
+    for _ in range(tours):
+        t = v[f]; e = np.stack([np.linalg.norm(t[:, (k + 1) % 3] - t[:, k], axis=1) for k in range(3)], 1); c = e.min(1); g = np.nonzero((c < court) & (e.max(1) > 12 * c) & (e.max(1) > 4))[0]
+        if not len(g): break
+        g = g[moities(v, f)[g] < 0]
+        if not len(g): break
+        k = e[g].argmin(1); a, b = f[g, k], f[g, (k + 1) % 3]; r = np.arange(len(v)); pris = np.zeros(len(v), bool)
+        for q in np.argsort(c[g]).tolist():
+            if not (pris[a[q]] or pris[b[q]]): r[b[q]] = a[q]; pris[a[q]] = pris[b[q]] = True
+        f = r[f]; f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]
+    return v, basculer(v, f), h
+def orienter(v, f):
+    """Toutes les facettes d'un même corps tournent dans le même sens, et vers l'extérieur quand il est fermé (les cavités gardent le leur)."""
+    m = len(f)
+    if not m: return f
+    f = f.copy(); K = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); tr = np.tile(np.arange(m), 3); L = np.sort(K, 1); c = L[:, 0].astype(np.int64) * len(v) + L[:, 1]; o = np.argsort(c, kind='stable'); u, st, ct = np.unique(c[o], return_index=True, return_counts=True)
+    i, j = o[st[ct == 2]], o[st[ct == 2] + 1]; meme = K[i, 0] == K[j, 0]; g = lambda a, b, n: connected_components(coo_matrix((np.ones(len(a)), (a, b)), shape=(n, n)), directed=False)
+    q = v[f]; aire = np.linalg.norm(np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]), axis=1)
+    if meme.any():
+        n, l = g(tr[i[~meme]], tr[j[~meme]], m); a, b = l[tr[i[meme]]], l[tr[j[meme]]]; k = a != b; E = {}
+        for x, y in np.unique(np.c_[a[k], b[k]], axis=0).tolist(): E.setdefault(x, set()).add(y); E.setdefault(y, set()).add(x)
+        S = np.bincount(l, aire, n); sens = {}
+        for x in sorted(E, key=lambda x: -S[x]):       # le plus grand morceau donne le sens
+            if x in sens: continue
+            sens[x] = 1; P = [x]
+            while P:
+                y = P.pop()
+                for z in E[y]:
+                    if z not in sens: sens[z] = -sens[y]; P.append(z)
+        r = np.array([x for x, y in sens.items() if y < 0], int); r = np.isin(l, r); f[r] = f[r][:, ::-1]
+    n, l = g(tr[i], tr[j], m); ouvert = np.zeros(n, bool); ouvert[l[tr[o[np.repeat(ct, ct) != 2]]]] = True
+    if ouvert.all(): return f
+    q = v[f]; o_ = np.zeros((n, 3)); o_[l] = q[:, 0]; q = q - o_[l][:, None]; V = np.bincount(l, np.einsum('ij,ij->i', q[:, 0], np.cross(q[:, 1], q[:, 2])) / 6, n); neg = np.nonzero((V < -.01) & ~ouvert)[0]
+    if len(neg):
+        q = v[f]; lo, hi = np.full((n, 3), np.inf), np.full((n, 3), -np.inf)
+        np.minimum.at(lo, l, q.min(1)); np.maximum.at(hi, l, q.max(1)); pos = ~ouvert & (V > 0)
+        r = [x for x in neg if not (pos & (V > -V[x]) & (lo <= lo[x]).all(1) & (hi >= hi[x]).all(1)).any()]; r = np.isin(l, r); f[r] = f[r][:, ::-1]
+    return f
+def finish(m, ang=38, court=.6):
     """Normales pondérées par l'aire avec seuil d'angle -> (V,N,F) sommets dédoublés sur arêtes vives."""
-    v, f, hn = weld(m, hint=True); p = v[f]; fn = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]); ar = np.linalg.norm(fn, axis=1); ok = ar > 1e-9
+    v, f, hn = nettoyer(*weld(m, hint=True), court, 3 if court < 1 else 6); f = orienter(v, f); p = v[f]; fn = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]); ar = np.linalg.norm(fn, axis=1); ok = ar > 1e-9
     f, fn, ar = f[ok], fn[ok], ar[ok]; u = fn / ar[:, None]; nf = len(f)
     cv = f.reshape(-1); cf = np.repeat(np.arange(nf), 3); o = np.argsort(cv, kind='stable'); cv, cf = cv[o], cf[o]
     cnt = np.bincount(cv, minlength=len(v)); st = np.r_[0, np.cumsum(cnt)[:-1]]
@@ -293,11 +391,13 @@ def finish(m, ang=38):
     H = hn[cv]; use = np.einsum('ij,ij->i', np.nan_to_num(H), u[cf]) > .55; N[use] = H[use]
     key = np.c_[cv, np.round(N * 60).astype(np.int64)]; _, idx, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
     F = np.empty(nf * 3, int); F[o] = inv.reshape(-1); return v[cv[idx]], N[idx], F.reshape(-1, 3)
-def decim(m, n):
-    import fast_simplification as fs
+def decim(m, n, plan=.12):
+    """Ramène un maillage à n triangles sans étirer les facettes : les zones planes gardent des triangles réguliers, qui s'assemblent en quadrilatères."""
     v, f = weld(m)
     if len(f) <= n: return (v, f)
-    v2, f2 = fs.simplify(v.astype(np.float32), f.astype(np.int32), target_reduction=1 - n / len(f), agg=4); return (v2.astype(float), f2.astype(int))
+    if len(f) > max(24 * n, 500000): import fast_simplification as fs; v, f = fs.simplify(v.astype(np.float32), f.astype(np.int32), target_count=int(max(24 * n, 500000)), agg=0)
+    import pymeshlab as ml
+    M = ml.MeshSet(); M.add_mesh(ml.Mesh(np.asarray(v, float), np.asarray(f, np.int32))); M.meshing_decimation_quadric_edge_collapse(targetfacenum=int(n), qualitythr=.5, planarquadric=True, planarweight=plan, preservenormal=True, preserveboundary=True, preservetopology=True, optimalplacement=True); c = M.current_mesh(); return c.vertex_matrix().copy(), c.face_matrix().astype(int).copy()
 
 # ---------- champs de distance (pièces de fonderie) ----------
 class S:
@@ -384,6 +484,7 @@ def cast(s, h=3., n=6000):
     for _ in range(2):
         d = s.f(v.astype(np.float32)); e = .4; gr = np.stack([s.f((v + e * np.eye(3)[k]).astype(np.float32)) - s.f((v - e * np.eye(3)[k]).astype(np.float32)) for k in range(3)], 1) / (2 * e)
         g2 = np.maximum((gr * gr).sum(1), .25); v = v - (np.clip(d, -h, h) / g2)[:, None] * gr * .8
+    q = v[m[1]]; aire = np.linalg.norm(np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]), axis=1).sum() / 200; n = int(min(n, max(700, DENSE * aire ** .5 + 9 * aire)))   # pas plus serré que l'œil ne le voit
     v, f = decim((v, m[1]), n)
     # normales : celles du champ là où la surface est lisse, celles des facettes (NaN) près des arêtes
     e = min(.5, h * .2); gr = np.stack([s.f((v + e * np.eye(3)[k]).astype(np.float32)) - s.f((v - e * np.eye(3)[k]).astype(np.float32)) for k in range(3)], 1).astype(float); gr /= np.maximum(np.linalg.norm(gr, axis=1), 1e-9)[:, None]
