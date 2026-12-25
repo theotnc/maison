@@ -21,7 +21,7 @@ def retros():
     pg = rect(990 - 101, 1192 - 63, 990 + 101, 1192 + 63, 30, 8); miroir = panel(lambda p: np.c_[798 - .5 * (((p[:, 0] - 990) / 100) ** 2 + ((p[:, 1] - 1192) / 63) ** 2) * 3, p[:, 0], p[:, 1]], pg, 18, 1.2, 4, 1)
     socle = extrude(P([(672, 1122), (764, 1126), (804, 1266)]).buffer(-8).buffer(8), 9, 3, 'y', (0, float(_ub(740) - .39 * 40) - 6, 0)); socle = rot(socle, 'x', 18, (740, 822, 1180))
     joint = rot(extrude(P([(666, 1118), (768, 1122), (810, 1276)]).buffer(-8).buffer(8), 3, 1, 'y', (0, float(_ub(740) - .39 * 40) - 9, 0)), 'x', 18, (740, 822, 1180))
-    pair('retro', 'Rétroviseur extérieur {}', 'CAR', {'plastique_grain': [corps, socle], 'caoutchouc': joint, 'miroir': miroir}, (-120, 1250, 120), fig='DXJ-510', it=1, it2=1, en='Mirror, Outside Rearview'); bolts2('retro', 6, 20, [(700, 800, 1136), (752, 800, 1138), (782, 780, 1215)], (0, -1, 0), kind='nut', t=5, n='Écrou de rétroviseur (sous cache intérieur)', key=10)
+    pair('retro', 'Rétroviseur extérieur {}', 'CAR', {'plastique_grain': [corps, socle], 'caoutchouc': joint, 'miroir': miroir}, (-120, 1250, 120), fig='DXJ-510', it=1, it2=1, en='Mirror, Outside Rearview'); bolts2('retro', 6, 20, [(700, 800, 1136), (752, 800, 1138), (736, 794, 1172)], (0, -1, 0), kind='nut', t=5, n='Écrou de rétroviseur (sous cache intérieur)', key=10)
 # ---------- feux arrière ----------
 def feux_ar(rear, ye):
     zl0, zl1 = 718, 1050; lampz = lambda z0, z1: P([(700, z0), (float(ye(z0)) + 2, z0), (float(ye(z1)) + 2, z1), (700, z1)])
@@ -72,7 +72,7 @@ def divers(rear):
     pr = rect(30, 914, 84, 938, 8, 6); cab = lambda p: g(p, 5 + 5 * (dedans(pr)(p) / 9).clip(0, 1) ** .6); inn = lambda p: g(p, 3 + 1.5 * np.abs(np.sin(p[:, 0] * np.pi / 6)))
     pair('repetiteur', "Répétiteur d'aile {}", 'ECL', {'ambre': panel(cab, pr, 4, 1, 6, -1, estep=3), 'fond_ambre': outward_y(grid2(inn, pr.buffer(-1.5), 1.2)), 'plastique_noir': panel(lambda p: g(p, 1.5), pr.buffer(2.5), 6, 1, 4, -1, estep=4)}, (0, 900, 60), fig=fig, it=6, en='Lamp, Side Repeater, Europe')
     x4 = trait('4x4', 26, 1.15, .24, .16, 12)
-    for s, e in ((1, 'droit'), (-1, 'gauche')): xm = 3130 if s > 0 else 3215; part('monogramme_4x4_' + e, f'Monogramme « 4x4 » {e}', 'CAR', {'logo': place(extrude(x4, 1.5, .4), (xm, s * (float(Y(xm, 1016)) + .2), 1016), (0, s, 0), up=(0, 0, 1))}, (200, s * 1050, 60), fig='EXJ-310', it=3, en='Decal, 4x4')
+    for s, e in ((1, 'droit'), (-1, 'gauche')): xm = 3130 if s > 0 else 3215; part('monogramme_4x4_' + e, f'Monogramme « 4x4 » {e}', 'CAR', {'logo': place(extrude(x4, 1.5, .4), (xm, s * (float(Y(xm, 1058)) + .2), 1058), (0, s, 0), up=(0, 0, 1))}, (200, s * 1050, 60), fig='EXJ-310', it=3, en='Decal, 4x4')
     o = rear(np.array([[-520., 880.]]), -.4)[0]; n = surf_n(rear, np.array([[-520., 880.]]))[0]; n = n * np.sign(n[0]); part('monogramme_hayon', 'Monogramme « Jeep » de hayon', 'CAR', {'logo': place(extrude(jeep(24), 2, .6), o, n, up=(0, 0, 1))}, (1080, 0, 0), fig='EXJ-110', it=2, en='Nameplate, Jeep')
 def outward_y(m):
     p = m[0][m[1]]; return m if np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]).sum(0)[1] > 0 else flip(m)
@@ -85,4 +85,4 @@ def essuie_glaces():
         lam = [sweep([at_(k, 1.5) for k in np.linspace(0, 1, 30)], [(-4, -1), (4, -1), (4, 1.4), (-4, 1.4)]), sweep([at_(k, -2) for k in np.linspace(0, 1, 30)], [(-1, -4.5), (1, -4.5), (2.4, 2.5), (-2.4, 2.5)])]
         part('essuie_' + nm, f'Essuie-glace côté {nm}', 'CAR', {'peinture_noire': bras + et, 'caoutchouc': lam}, (-420, 0, 820), fig='23D-222', it=1 if nm == 'conducteur' else 3, en='Arm and Blade, Wiper'); bolt('essuie_' + nm, 8, 6, p0 + X(0, 0, 16), (0, 0, 1), kind='nut', t=24, n="Écrou de bras d'essuie-glace", key=13)
 def antenne():
-    a0 = X(430, -742, 1096); part('antenne', "Antenne", 'CAR', {'chrome': [cyl(a0 + X(0, 0, 24), a0 + X(0, 0, 780), 1.7, 1.1, 12), sphere(a0 + X(0, 0, 782), 3.2, 16)], 'plastique_noir': turn([(19, -1), (19, 3), (15, 8), (9, 13), (6.5, 22), (5, 26)], 2, 40, 'z', a0)}, (0, -160, 760), fig='08A-330', it=1, en='Antenna')
+    a0 = X(430, -742, float(np.interp(742, [float(seam_y(430)) - 0, 830], [float(seam_f(430)), 1070])) + 1); part('antenne', "Antenne", 'CAR', {'chrome': [cyl(a0 + X(0, 0, 24), a0 + X(0, 0, 780), 1.7, 1.1, 12), sphere(a0 + X(0, 0, 782), 3.2, 16)], 'plastique_noir': turn([(19, -1), (19, 3), (15, 8), (9, 13), (6.5, 22), (5, 26)], 2, 40, 'z', a0)}, (0, -160, 760), fig='08A-330', it=1, en='Antenna')

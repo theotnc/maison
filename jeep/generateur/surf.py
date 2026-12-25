@@ -24,6 +24,7 @@ hood_c = doux([(-632, 985), (-618, 1006), (-590, 1023), (-545, 1038), (-400, 105
 seam_z = doux([(-632, 975), (-618, 990), (-590, 1000), (-400, 1027), (-200, 1053), (0, 1077), (200, 1091), (350, 1098), (470, 1102), (560, 1122), (620, 1140)], 16)
 seam_y = lambda x: 668 + (np.asarray(x) + 620) * (762 - 668) / 1200.
 shld_z = doux([(-640, 975), (-620, 990), (-590, 995), (-300, 1025), (0, 1049), (300, 1064), (480, 1068), (560, 1083), (620, 1105), (660, 1125)], 16)
+seam_f = lambda x: seam_z(x) - 9 * sig((np.asarray(x) + 560) / 120)      # arête haute de l'aile, au ras du capot
 def hood(p):
     x, y = p[:, 0], p[:, 1]; s = np.abs(y) / seam_y(x); c, e = hood_c(x), seam_z(x)
     z = c - (c - e) * (.42 * s ** 2 + .58 * s ** 7)
@@ -31,10 +32,10 @@ def hood(p):
     b = 9 * sig((245 + (x + 600) * .075 - np.abs(y)) / 26) * sig((x + 560) / 120); return np.c_[x, y, z + b - 9 * sig((x + 560) / 120)]
 def fender(p):
     """v=z jusqu'à 930 puis coupe déroulée 930→1130 vers le joint de capot."""
-    x, v = p[:, 0], p[:, 1]; o = np.zeros((len(x), 3)); n = 9
-    for d in np.linspace(-.13, .13, n):
+    x, v = p[:, 0], p[:, 1]; o = np.zeros((len(x), 3)); D = np.linspace(-.17, .17, 35); W_ = 1 + np.cos(np.pi * D / .18); W_ /= W_.sum()
+    for d, pw in zip(D, W_):
         s = np.clip((v - 930) / 200 + d * np.clip((v - 930) / 40, 0, 1) * np.clip((1130 - v) / 30, 0, 1), -5, 1); zs = shld_z(x); t = np.clip(s / .5, None, 1); z = np.where(v < 930, v, 930 + (zs - 930) * np.maximum(t, 0)); y = Y(x, np.minimum(z, 1090))
-        w = np.clip((s - .5) / .5, 0, 1); o += np.c_[x, y + (seam_y(x) + 2.5 - y) * w, z + (seam_z(x) - z) * w] / n
+        w = np.clip((s - .5) / .5, 0, 1); o += np.c_[x, y + (seam_y(x) + 2.5 - y) * w, z + (seam_f(x) - z) * w] * pw
     lo = v <= 930; o[lo] = np.c_[x[lo], Y(x[lo], v[lo]), v[lo]]; return o
 # pavillon : profil au centre, gouttière
 roof_c = doux([(960, 1512), (985, 1531), (1010, 1546), (1050, 1561), (1120, 1573), (1300, 1587), (1600, 1602), (2000, 1613), (2400, 1619), (2800, 1621), (3000, 1620), (3060, 1617), (3110, 1607), (3140, 1594)], 18)
@@ -66,3 +67,10 @@ GUTTER = [(640, 1120), (760, 1235), (880, 1346), (1000, 1455), (1060, 1503), (11
 def gutter(x0, x1, n=24): x = np.linspace(x0, x1, n); return np.c_[x, gut_z(x) - 5]
 FLARE_F = (smooth([(-540, 437), (-430, 700), (-340, 832), (-290, 863), (-210, 885), (0, 892), (200, 886), (262, 860), (312, 820), (390, 650), (480, 425)], 8), smooth([(-475, 428), (-360, 690), (-300, 780), (-240, 815), (-180, 826), (0, 828), (140, 826), (200, 812), (260, 770), (320, 670), (415, 427)], 8))
 FLARE_R = (smooth([(2032, 427), (2130, 650), (2255, 830), (2310, 865), (2390, 886), (2576, 892), (2790, 886), (2850, 862), (2900, 815), (2960, 720), (3045, 495)], 8), smooth([(2100, 427), (2230, 700), (2290, 780), (2350, 815), (2400, 826), (2576, 828), (2740, 826), (2800, 805), (2860, 740), (2920, 640), (2980, 495)], 8))
+
+def toit_z(x, y):
+    """Hauteur du pavillon au-dessus du point (x, y)."""
+    y = np.abs(y); c, e, g = roof_c(x), gut_z(x), gut_y(x); q = np.clip((y - g + 92) / 92, 0, 1); return c - 16 * (np.minimum(y, g) / g) ** 2 - (c - e - 16) * (1 - np.sqrt(1 - q * q))
+def toit_v(x, y):
+    """Paramètre transversal de roof() pour une ordonnée y."""
+    g = gut_y(x); a = np.abs(y); q = np.clip((a - g + 92) / 92, 0, 1); return np.sign(y) * 700 * np.where(a < g - 92, .8 * a / (g - 92), .8 + .2 * np.arcsin(q) * 2 / np.pi)

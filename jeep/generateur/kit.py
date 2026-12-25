@@ -384,7 +384,11 @@ def cast(s, h=3., n=6000):
     for _ in range(2):
         d = s.f(v.astype(np.float32)); e = .4; gr = np.stack([s.f((v + e * np.eye(3)[k]).astype(np.float32)) - s.f((v - e * np.eye(3)[k]).astype(np.float32)) for k in range(3)], 1) / (2 * e)
         g2 = np.maximum((gr * gr).sum(1), .25); v = v - (np.clip(d, -h, h) / g2)[:, None] * gr * .8
-    return decim((v, m[1]), n)
+    v, f = decim((v, m[1]), n)
+    # normales : celles du champ là où la surface est lisse, celles des facettes (NaN) près des arêtes
+    e = min(.5, h * .2); gr = np.stack([s.f((v + e * np.eye(3)[k]).astype(np.float32)) - s.f((v - e * np.eye(3)[k]).astype(np.float32)) for k in range(3)], 1).astype(float); gr /= np.maximum(np.linalg.norm(gr, axis=1), 1e-9)[:, None]
+    q = v[f]; fn = np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]); fn /= np.maximum(np.linalg.norm(fn, axis=1), 1e-12)[:, None]; pire = np.ones(len(v)); np.minimum.at(pire, f.reshape(-1), np.repeat(fn, 3, 0)[np.arange(len(f) * 3)].__mul__(gr[f.reshape(-1)]).sum(1)); gr[pire < .84] = np.nan
+    return v, f, gr
 
 # ---------- tôles : polygone tracé dans un espace (u,v) puis posé sur une surface f(u,v)->xyz ----------
 def resample(ring_xy, step):
@@ -395,7 +399,7 @@ def resample(ring_xy, step):
 def surf_n(f, uv, e=.5):
     d = f(uv + [e, 0]) - f(uv - [e, 0]); g = f(uv + [0, e]) - f(uv - [0, e]); n = np.cross(d, g); return n / np.maximum(np.linalg.norm(n, axis=1), 1e-12)[:, None]
 REFLET = [0.]      # écart admis (degrés) entre normale interpolée et normale vraie des tôles ; 0 = pas de raffinement
-def affiner(f, inner, P, v, fa, NS, sgn, tol, tours=4, mini=2.2):
+def affiner(f, inner, P, v, fa, NS, sgn, tol, lignes=None, tours=4, mini=2.2):
     """Ajoute des points là où la normale interpolée s'écarte de la surface : les reflets restent continus dans les plis."""
     for _ in range(tours):
         e = np.sort(np.vstack([fa[:, [0, 1]], fa[:, [1, 2]], fa[:, [2, 0]]]), axis=1); e, c = np.unique(e, axis=0, return_counts=True); e = e[c == 2]; a, b = v[e[:, 0]], v[e[:, 1]]; L = np.linalg.norm(a - b, axis=1); e, a, b, L = (x[L > mini] for x in (e, a, b, L))
@@ -403,8 +407,16 @@ def affiner(f, inner, P, v, fa, NS, sgn, tol, tours=4, mini=2.2):
         m = (a + b) / 2; nv = surf_n(f, m) * sgn; ni = NS[e[:, 0]] + NS[e[:, 1]]; ni /= np.maximum(np.linalg.norm(ni, axis=1), 1e-9)[:, None]; k = (nv * ni).sum(1) < np.cos(np.radians(tol))
         if k.sum() < 4: break
         q = m[k]; q = q[np.unique(np.round(q / (mini * .6)), axis=0, return_index=True)[1]]; q = q[shapely.distance(shapely.points(q), inner.boundary) > mini * .4]
+        if lignes is not None: q = q[shapely.distance(shapely.points(q), lignes) > 7]      # les rangées des lignes de forme restent intactes
+        if len(q) < 1: break
         P = q if P is None else np.vstack([P, q]); v, fa = _tri(inner, 'pQ', P); NS = surf_n(f, v) * sgn
     return v, fa, NS
+def anneaux(pg, ks, pas=14, lisse=2):
+    """Contours parallèles au bord de pg, décalés de k vers l'intérieur, dont les points se font face d'un contour à l'autre :
+    la triangulation suit les rangées sans en sauter. À passer dans extra de panel()."""
+    c = resample(shapely.geometry.polygon.orient(pg).exterior.coords, pas)[:-1]; e = np.roll(c, -1, 0) - np.roll(c, 1, 0); e /= np.maximum(np.linalg.norm(e, axis=1), 1e-9)[:, None]; n = np.c_[-e[:, 1], e[:, 0]]
+    for _ in range(lisse): n = n * .5 + (np.roll(n, 1, 0) + np.roll(n, -1, 0)) * .25; n /= np.linalg.norm(n, axis=1)[:, None]
+    return [(np.vstack([c + n * k, (c + n * k)[:1]]), pas, 1, True) for k in ks]
 def panel(f, pg, step=22, hem=3.5, skirt=14, sgn=1, extra=None, thick=0, estep=None, arr=(30, 60, 90)):
     """Tôle : surface f(uv), contour pg (shapely), bord roulé de rayon hem puis retour skirt vers l'intérieur.
     sgn oriente la normale extérieure. extra : lignes [(pts,step)] où densifier."""
@@ -422,7 +434,7 @@ def panel(f, pg, step=22, hem=3.5, skirt=14, sgn=1, extra=None, thick=0, estep=N
         for g_ in (1, 0):
             q = [e for e in extra if (e[2] if len(e) > 2 else 0) == g_]
             if not q: continue
-            Pq = np.vstack([resample(e[0], e[1]) for e in q])
+            Pq = np.vstack([A(e[0]) if len(e) > 3 else resample(e[0], e[1]) for e in q])
             if done: Pq = Pq[shapely.distance(shapely.points(Pq), shapely.multilinestrings([shapely.linestrings(A(e[0])) for e in done])) > 8]
             pts.append(Pq); done += q
         if len(pts) > len(set(e[2] if len(e) > 2 else 0 for e in extra)): pts[0] = pts[0][shapely.distance(shapely.points(pts[0]), shapely.multilinestrings([shapely.linestrings(A(e[0])) for e in extra])) > min(e[1] for e in extra) * .62]
@@ -431,7 +443,7 @@ def panel(f, pg, step=22, hem=3.5, skirt=14, sgn=1, extra=None, thick=0, estep=N
         P = np.vstack(pts); P = P[shapely.contains_xy(core, P[:, 0], P[:, 1])]; P = P[np.unique(np.round(P / 1.5), axis=0, return_index=True)[1]]
     else: P = None
     v, fa = _tri(inner, 'pQ', P); NS = surf_n(f, v) * sgn
-    if REFLET[0]: v, fa, NS = affiner(f, inner, P, v, fa, NS, sgn, REFLET[0])
+    if REFLET[0]: v, fa, NS = affiner(f, inner, P, v, fa, NS, sgn, REFLET[0], shapely.multilinestrings([shapely.linestrings(A(e[0])) for e in extra]) if extra else None)
     X = f(v); ms = [(X, fa if sgn > 0 else fa[:, ::-1], NS)]
     if hem or skirt:
         rings = [shapely.geometry.polygon.orient(pg).exterior] + list(shapely.geometry.polygon.orient(pg).interiors)

@@ -4,7 +4,7 @@ from surf import _ub, _us
 from reg import *
 from kit import _ring_strip
 import shapely, shapely.affinity
-from carrosserie import rear, ye, xe, P, X, outward2
+from carrosserie import rear, ye, xe, P, X, outward2, BORD_AR
 Q = 'peinture_int'
 # ---- longerons : axe, demi-largeur, dessus, dessous
 R_Y = interp([(-592, 385), (-300, 384), (-100, 376), (40, 368), (150, 376), (260, 398), (400, 425), (600, 440), (900, 444), (1900, 444), (2150, 450), (2400, 458), (2700, 464), (3340, 464)])
@@ -80,14 +80,16 @@ def build():
     qi = P([(2420, 900), (2440, 1100), (2336, 1548), (3064, 1545), (3205, 1140), (3260, 1080), (3300, 1040), (3300, 700), (2980, 700), (2900, 850)]).difference(poly([(2456, 1146), (2372, 1510), (3040, 1510), (3166, 1152)], 24)); pair('custode_int', 'Doublure de custode {} (soudée)', 'STR', {Q: panel(ss(60), qi, 46, 3, 0, 1)}, (60, 420, 40), fig='SXJ-910', it=4, en='Panel, Quarter Inner', acc=('droite', 'gauche'))
     # ---- arrière : jupe et encadrement de hayon
     part('jupe_ar', 'Panneau arrière inférieur (soudé)', 'STR', {Q: [panel(lambda p: np.c_[3392 - 30 * (np.abs(p[:, 0]) / 780) ** 2.4, p[:, 0], p[:, 1]], rect(-770, 566, 770, 712, 8), 44, 5, 12, 1), box(3336, -742, 690, 3392, 742, 702, 3)]}, (260, 0, -60), fig='SXJ-1210', it=1, en='Panel, Tailgate Opening Lower')
-    e = [(float(ye(min(z, 1562))) - 2 - (max(z - 1562, 0)) * 1.3, z) for z in np.linspace(700, 1586, 36)]; o = P(e + [(0, 1604)] + [(-y, z) for y, z in e[::-1]]).buffer(0); hn = P([(-672, 694), (672, 694), (672, 1040), (742, 1066), (596, 1540), (0, 1556), (-596, 1540), (-742, 1066), (-672, 1040)]); hr = o.difference(hn)
+    e = [(float(ye(z)) - 22, z) for z in np.linspace(700, BORD_AR[-1, 1] - 40, 34)] + [(y - 22 * y / BORD_AR[-1, 0], z - 26) for y, z, x in BORD_AR[::-1]]; o = P(e + [(-y, z) for y, z in e[-2::-1]]).buffer(0); hn = P([(-672, 694), (672, 694), (672, 1040), (742, 1066), (596, 1540), (0, 1556), (-596, 1540), (-742, 1066), (-672, 1040)]); hr = o.difference(hn)
     part('encadrement_hayon', 'Encadrement de hayon et montants D (soudé)', 'STR', {Q: panel(lambda p: rear(p, 58), hr, 30, 3, 26, -1, estep=22)}, (200, 0, 60), fig='SXJ-1210', it=3, en='Frame, Liftgate Opening')
     jt = resample(hn.buffer(6).exterior.coords, 30); jt = rear(jt, 50); part('joint_hayon', 'Joint de hayon', 'OUV', {'caoutchouc': tube(np.vstack([jt, jt[:1]]), 9, 8, cap=False)}, (420, 0, 100), fig='SXJ-1310', it=20, en='Weatherstrip, Liftgate')
     # logement de feu AR
     zz = lambda z: float(ye(z)); pair('caisson_feu', 'Caisson de feu arrière {} (soudé)', 'STR', {Q: panel(lambda p: rear(p, 40), P([(690, 706), (zz(706) + 1, 706), (zz(1056) + 1, 1056), (690, 1056)]), 40, 0, 0, 1, thick=1.5)}, (220, 80, 0), fig='SXJ-1210', it=5, en='Panel, Tail Lamp Mounting', acc=('droit', 'gauche'))
     # ---- pavillon : arceaux
     for i, (x, w) in enumerate(((1040, 60), (1610, 44), (2150, 44), (2640, 44), (3070, 56))):
-        v = np.linspace(-690, 690, 31); up = roof(np.c_[np.full(31, x), v]); lo = roof(np.c_[np.full(31, x + w), v]); d = 14 if 0 < i < 4 else 22
+        v = np.linspace(-690, 690, 31); xa = np.full(31, float(x)); xb = xa + w
+        if i == 4: vb = toit_v(BORD_AR[:, 2], BORD_AR[:, 0]); xb = np.interp(np.abs(v), vb, BORD_AR[:, 2]) - 12; xa = xb - w
+        up = roof(np.c_[xa, v]); lo = roof(np.c_[xb, v]); d = 14 if 0 < i < 4 else 22
         part(f'arceau_{i+1}', ['Traverse de baie de pare-brise', 'Arceau de pavillon n° 1', 'Arceau de pavillon n° 2', 'Arceau de pavillon n° 3', 'Traverse arrière de pavillon'][i], 'STR', {Q: loft([[u + X(0, 0, -5), l + X(0, 0, -5), l + X(-4, 0, -5 - d), u + X(4, 0, -5 - d)] for u, l in zip(up, lo)])}, (0, 0, 380), fig='SXJ-1110', it=[2, 6, 7, 8, 9][i], en='Bow, Roof')
     # traverses de siège, renfort
     for i, x in enumerate((1010, 1390)):
