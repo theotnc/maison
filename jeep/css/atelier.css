@@ -67,7 +67,7 @@ form{display:grid;gap:8px}form .rangee{justify-content:space-between;align-items
   .cfg{gap:8px}.cfg label{font-size:0;gap:0}.cfg select{font-size:14px;max-width:210px}
 }
 @media(max-width:620px){
-  header{padding-block:6px;flex-wrap:wrap;gap:6px}h1{font-size:18px;width:100%}.cfg{margin:0;width:100%}.cfg label{flex:1 1 0}.cfg select{width:100%;font-size:16px}.cfg p{flex:1 1 auto}
+  header{padding-block:6px;flex-wrap:wrap;gap:6px}h1{font-size:18px;width:100%}.cfg{margin:0;width:100%}.cfg label{flex:1 1 0}.cfg select{width:100%;font-size:16px}.cfg p{display:none}.cfg label:first-of-type{flex-grow:1.7}
   #outils button span{display:none}#outils button{width:44px;padding:0;justify-content:center}#outils{left:8px;top:8px;gap:4px}#menu-vues{left:60px;top:8px;max-width:calc(100% - 68px)}#reglage{left:60px;right:8px;bottom:8px;max-width:none;padding:8px;gap:5px}#reglage p,#reglage button:last-child{display:none}#reglage button{padding:0 8px;font-size:13px}#reglage input{flex:1 0 100%;order:9}#menu-vues button{padding:0 8px}
   #quai{padding:7px 12px}#quai>div{gap:7px}#b-prec,#b-suiv{padding:0 8px}#b-fin,#b-vitesse{padding:0 9px}#quai-film .piste{order:9;flex:1 0 100%}#quai-film{flex-wrap:wrap}#b-vitesse{margin-left:auto}
   #annonce b{font-size:17px}#annonce{font-size:14px}#onglets button{font-size:13px;padding:0 2px}#corps{padding:14px 16px 24px}

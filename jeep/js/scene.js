@@ -6,9 +6,9 @@ import { chargerTrames, communs } from './materiaux.js';
 export const VUES = { 'Trois quarts avant': [-1, .42, -.95], 'Trois quarts arrière': [1, .45, .95], 'Côté droit': [0, .08, -1], 'Côté gauche': [0, .08, 1], Face: [-1, .1, 0], Arrière: [1, .1, 0], Dessus: [0.001, 1, 0], Dessous: [-.25, -1, -.2] };
 const reduit = matchMedia('(prefers-reduced-motion: reduce)');
 export class Scene {
-  constructor(hote) {
+  constructor(hote, fin = true) {
     this.hote = hote; const r = this.rendu = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' }); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = false; r.setClearColor(0, 0); hote.prepend(r.domElement); this.toile = r.domElement; this.toile.tabIndex = 0; this.toile.setAttribute('aria-label', 'Modèle 3D du véhicule : glisser pour tourner, pincer ou molette pour zoomer, toucher une pièce pour ouvrir sa fiche');
-    const s = this.scene = new THREE.Scene(), d = this.decor = new Decor(r, s); this.soleil = d.soleil; this.sol = d.sol; if (matchMedia('(pointer: coarse)').matches) d.soleil.shadow.mapSize.set(2048, 2048);
+    const s = this.scene = new THREE.Scene(), d = this.decor = new Decor(r, s); this.soleil = d.soleil; this.sol = d.sol; d.fin = fin; d.finEnv = !matchMedia('(pointer: coarse)').matches; d.auDetail = () => this.salir(); if (matchMedia('(pointer: coarse)').matches) d.soleil.shadow.mapSize.set(2048, 2048);
     this.cam = new THREE.PerspectiveCamera(32, 1, .03, 130); this.cam.position.set(-5.4, 2.5, -5.2); const c = this.ctrl = new OrbitControls(this.cam, this.toile); c.enableDamping = true; c.dampingFactor = .12; c.zoomToCursor = true; c.minDistance = .06; c.maxDistance = 24; c.target.set(1.3, .72, 0); c.addEventListener('change', () => this.salir()); c.addEventListener('start', () => { this.trajet = null; this.auClic?.(); }); this.sale = true; this.ombre = true; this.temps = 0; this.ticks = []; this.lent = 0; this.reel = 0;
     this.plan = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0); this.mes = new THREE.Group(); s.add(this.mes); new ResizeObserver(() => this.taille()).observe(hote); this.taille(); r.setAnimationLoop(t => this.boucle(t));
   }
@@ -28,7 +28,7 @@ export class Scene {
   /** L'œil s'habitue à la pénombre de l'habitacle ; sous la voiture et en vue transparente, une lampe d'atelier suit la caméra. */
   exposer() {
     const p = this.cam.position, d = Math.max(.75 - p.x, p.x - 3.25, Math.abs(p.z) - .7, .55 - p.y, p.y - 1.56), k = Math.min(1, Math.max(0, .5 - d * 8)), e = k * k * (3 - 2 * k), v = Math.min(1, Math.max(0, (.34 - p.y) / .32)), b = Math.max(v * v * (3 - 2 * v) * (1 - e), this.fouille?.() ? .8 : 0);
-    communs.uRebond.value = .26 * e + .17 * b; this.rendu.toneMappingExposure = 1.05 * (1 + e * (this.decor.nom === 'studio' ? 2.4 : 1.35) + b * .25); this.decor.dessous(b, p, this.ctrl.target);
+    communs.uRebond.value = Math.max(.26 * e, .16 * (this.ouverture?.() || 0)) + .17 * b; this.rendu.toneMappingExposure = 1.05 * (this.decor.expo || 1) * (1 + e * (this.decor.nom === 'studio' ? 2.4 : .95) + b * .25); this.decor.dessous(b, p, this.ctrl.target);
   }
   peindre() { const haut = this.cam.position.y > this.sol.position.y + .02; this.exposer(); this.decor.ombre.visible = haut && !this.sansSol; this.decor.contact.material.opacity = Math.max(0, communs.uOcc.value * 2 - 1); this.decor.contact.visible = haut && !!this.decor.pretContact && this.decor.contact.material.opacity > 0; this.decor.fond.visible = haut; this.scene.background = haut ? null : this.decor.fosse; this.rendu.render(this.scene, this.cam); this.apres?.(); }
   sph = new THREE.Spherical();

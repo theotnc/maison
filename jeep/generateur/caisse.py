@@ -41,7 +41,7 @@ def build():
     fw = P([(-742, 482), (742, 482), (742, 1092), (-742, 1092)]).difference(union(circ(372, 800, 44), rect(300, 905, 420, 1010, 24), circ(-250, 930, 34), circ(-160, 930, 24), circ(-420, 880, 30), circ(170, 760, 22), circ(560, 960, 32)))
     part('tablier', 'Tablier (cloison moteur, version RHD)', 'STR', {Q: panel(fire, fw, 44, 0, 0, -1, [([(s * v, 500), (s * v, 1080)], 50) for s in (1, -1) for v in (220, 235, 250, 262)], thick=1.6), 'mousse': panel(lambda p: fire(p) + [14, 0, 0], fw.buffer(-40), 60, 0, 0, 1)}, (-120, 0, 40), fig='SXJ-620', it=1, en='Panel, Dash (RHD)')
     # caisson d'auvent
-    cw = [(484, 1092), (500, 1040), (640, 1040), (664, 1160), (656, 1160), (634, 1050), (508, 1050), (492, 1094)]
+    cw = [(484, 1092), (500, 1040), (640, 1040), (650, 1098), (642, 1098), (634, 1050), (508, 1050), (492, 1094)]
     part('caisson_auvent', "Caisson d'auvent (prise d'air habitacle)", 'STR', {Q: extrude(P(cw), 1484, 0, 'y', (0, -742, 0))}, (-80, 0, 300), fig='SXJ-620', it=4, en='Plenum, Cowl')
     # ---- doublures d'aile avant : tôle verticale + passage de roue + tour d'amortisseur
     def apr(p): x, z = p[:, 0], p[:, 1]; y = 560 + 122 * sig((z - 860) / 150) + 25 * sig((-x - 380) / 120); return np.c_[x, y, z]
@@ -87,7 +87,7 @@ def build():
     zz = lambda z: float(ye(z)); pair('caisson_feu', 'Caisson de feu arrière {} (soudé)', 'STR', {Q: panel(lambda p: rear(p, 40), P([(690, 706), (zz(706) + 1, 706), (zz(1056) + 1, 1056), (690, 1056)]), 40, 0, 0, 1, thick=1.5)}, (220, 80, 0), fig='SXJ-1210', it=5, en='Panel, Tail Lamp Mounting', acc=('droit', 'gauche'))
     # ---- pavillon : arceaux
     for i, (x, w) in enumerate(((1040, 60), (1610, 44), (2150, 44), (2640, 44), (3070, 56))):
-        v = np.linspace(-690, 690, 31); xa = np.full(31, float(x)); xb = xa + w
+        v = np.linspace(-690, 690, 31) * (.925 if 0 < i < 4 else 1); xa = np.full(31, float(x)); xb = xa + w
         if i == 4: vb = toit_v(BORD_AR[:, 2], BORD_AR[:, 0]); xb = np.interp(np.abs(v), vb, BORD_AR[:, 2]) - 12; xa = xb - w
         up = roof(np.c_[xa, v]); lo = roof(np.c_[xb, v]); d = 14 if 0 < i < 4 else 22
         part(f'arceau_{i+1}', ['Traverse de baie de pare-brise', 'Arceau de pavillon n° 1', 'Arceau de pavillon n° 2', 'Arceau de pavillon n° 3', 'Traverse arrière de pavillon'][i], 'STR', {Q: loft([[u + X(0, 0, -5), l + X(0, 0, -5), l + X(-4, 0, -5 - d), u + X(4, 0, -5 - d)] for u, l in zip(up, lo)])}, (0, 0, 380), fig='SXJ-1110', it=[2, 6, 7, 8, 9][i], en='Bow, Roof')

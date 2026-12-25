@@ -14,9 +14,9 @@ def f(o=0): return lambda p: np.c_[F(p[:, 0], p[:, 1]) + o, p[:, 0], p[:, 1]]
 def cote(y): return s_((y + 176) / 44)                                    # 0 côté passager, 1 bloc central et conducteur
 def sect(y):
     """Section de la casquette à l'abscisse y : dessus, nez arrondi, retour sous la lèvre."""
-    k, b = float(cote(y)), float(bout(np.array([y]))[0]); x0 = float(ws_c(1150)) + 50 * (abs(y) / 760) ** 2.3 + 40; cen = float(s_((np.array([150.]) - abs(y)) / 22)[0]); con = float(s_(np.array([(y - 146) / 24]))[0]) * (1 - .75 * b)
+    k, b = float(cote(y)), float(bout(np.array([y]))[0]); x0 = float(ws_c(1150)) + 50 * (abs(y) / 760) ** 2.3 + 14; cen = float(s_((np.array([150.]) - abs(y)) / 22)[0]); con = float(s_(np.array([(y - 146) / 24]))[0]) * (1 - .75 * b)
     zt = 1121 + 21 * k - 30 * b; xr = 948 + 24 * k + 16 * con - 58 * b; zr = zt - 6 - 5 * (1 - k); zb = 1076 + 48 * cen * k + 42 * con - 6 * b; xi = xr - 9 - 34 * con
-    q = [(x0, 1106), (x0 + 46, 1115), (770, 1121 + 13 * k - 10 * b), (xr, zt + 1 - 3 * (1 - k)), (xr - 1, zb), (xi, zb - 3 - 9 * con), (xi - 30, zb + 6), (x0 + 60, 1088), (x0 + 4, 1096)]
+    q = [(x0, 1149 - 8 * b), (x0 + 44, 1147 - 12 * b), (770, 1131 + 10 * k - 20 * b), (xr, zt + 1 - 3 * (1 - k)), (xr - 1, zb), (xi, zb - 3 - 9 * con), (xi - 30, zb + 6), (x0 + 90, 1090), (x0 + 6, 1134)]
     return fillet(q, [5, 60, 200, 34 - 16 * con - 8 * cen * k, 6, 6, 8, 20, 3], True, 9, 6)
 def casquette():
     ys = np.unique(np.round(np.r_[np.linspace(-YB, YB, 101), np.linspace(-180, -124, 22), np.linspace(120, 176, 20), np.linspace(590, YB, 22), np.linspace(-YB, -590, 22)], 2)); L_ = [np.array(sect(y)) for y in ys]; n = 150; R_ = []
@@ -38,8 +38,13 @@ ABG = poly([(-624, 962), (-624, 1068), (-153, 1068), (-153, 962)], [12, 12, 5, 5
 def VENT(s): return rect(646, 972, 690, 1070, 9, 8) if s > 0 else rect(-690, 972, -646, 1070, 9, 8)
 def rang(pg, ks=(-1, 0, 1.2, 2.6, 4.4, 6.6, 9.5, 13), pas=9): return anneaux(pg, ks, pas)
 def planche():
-    dg = lambda x, y: float(np.interp(x, [640, 700, 770, 880], [1112, 1118, 1121 + 13 * float(cote(y)), 1122 + 21 * float(cote(y))])); gr = [panel(lambda p: np.c_[p[:, 0], p[:, 1], [dg(a, b) + 1.6 for a, b in p]], rect(664, a, 716, b, 6).difference(union(*[rect(669 + 7.4 * i, y, 672.6 + 7.4 * i, min(y + 62, b - 5), 1.6) for i in range(6) for y in np.arange(a + 5, b - 20, 68)])), 26, 1, 4, 1, estep=12) for a, b in ((-560, -190), (-184, 184), (190, 560))]
-    part('tdb_dessus', 'Dessus de planche de bord (casquette)', 'HAB', {'planche': casquette(), 'plastique_mat': gr + [box(662, a, 1104, 718, b, 1110, 1) for a, b in ((-560, -190), (-184, 184), (190, 560))]}, (0, 0, 420), fig='08A-122', it=1, en='Pad, Instrument Panel (RHD)'); bolts('tdb_dessus', 5, 16, [(930 + 30 * float(cote(y)), y, 1072 + 44 * float(cote(y))) for y in (-560, -300, -190, 220, 400, 560)], (0, 0, -1), kind='ph', t=2, n='Vis de dessus de planche', key='PH2')
+    mem = {}
+    def dg(x, y):
+        k = round(float(y) / 4) * 4
+        if k not in mem: c = np.array(sect(float(k))); c = c[:int(np.argmax(c[:, 0])) + 1]; mem[k] = c[np.argsort(c[:, 0])]
+        return float(np.interp(x, mem[k][:, 0], mem[k][:, 1]))
+    gr = [panel(lambda p: np.c_[p[:, 0], p[:, 1], [dg(a, b) + 1.4 for a, b in p]], rect(664, a, 716, b, 6).difference(union(*[rect(669 + 7.4 * i, y, 672.6 + 7.4 * i, min(y + 62, b - 5), 1.6) for i in range(6) for y in np.arange(a + 5, b - 20, 68)])), 26, 1, 4, 1, estep=12) for a, b in ((-560, -190), (-184, 184), (190, 560))]
+    part('tdb_dessus', 'Dessus de planche de bord (casquette)', 'HAB', {'planche': casquette(), 'plastique_mat': gr + [panel(lambda p: np.c_[p[:, 0], p[:, 1], [dg(a, b) + .5 for a, b in p]], rect(663, a - 1, 717, b + 1), 26, 0, 0, 1) for a, b in ((-560, -190), (-184, 184), (190, 560))]}, (0, 0, 420), fig='08A-122', it=1, en='Pad, Instrument Panel (RHD)'); bolts('tdb_dessus', 5, 16, [(930 + 30 * float(cote(y)), y, 1072 + 44 * float(cote(y))) for y in (-560, -300, -190, 220, 400, 560)], (0, 0, -1), kind='ph', t=2, n='Vis de dessus de planche', key='PH2')
     ext = poly([(-698, 800), (-698, 1084), (698, 1084), (698, 800), (610, 700), (150, 700), (140, 736), (-140, 736), (-150, 736), (-610, 736)], [50, 8, 8, 50, 40, 8, 6, 6, 8, 40], 10); ext = ext.union(BC.buffer(1)).union(rect(141, 1060, 640, 1110, 6)); trous = [VOL, CEN, ABG, BG, GEN, VENT(1), VENT(-1)]; bc = rang(BC.buffer(12), (-1.5, 0, 1.5, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21.5), 10)
     part('tdb_ossature', 'Ossature de planche de bord', 'HAB', {'planche': panel(f(), ext.difference(union(*[t.buffer(1.1) for t in trous], circ(YD, 968, 74, 72))), 18, 2, 22, 1, bc + [([(s * 588 + s * k, 745), (s * 588 + s * k, 1082)], 12) for s in (1, -1) for k in (0, 14, 28, 42, 56, 70, 84, 98)], thick=2.4, estep=8), 'plastique_noir': [panel(f(-10.5), t.buffer(4).difference(t.buffer(-9)).difference(circ(YD, 968, 76, 72)), 16, 0, 0, 1, estep=10) for t in (ABG, BG, GEN, VOL, CEN)], 'peinture_noire': [cyl((840, -690, 960), (840, 690, 960), 21, None, 32)] + [box(836, y - 16, 800, 844, y + 16, 962, 2) for y in (-660, -180, 180, 660)]}, (160, 0, 60), fig='08A-122', it=2, en='Panel, Instrument (structure, RHD)'); bolts('tdb_ossature', 8, 25, [(850, s * 690, z) for s in (1, -1) for z in (820, 940)], (0, 1, 0), t=12, n='Fixations latérales de planche de bord', key=13)
     interieur.combine(); encadrement(); facade_()

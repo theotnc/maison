@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Vehicule, SYSTEMES, TOURNE, SILHOUETTE } from './vehicule.js';
 import { DECORS } from './decor.js';
+import { ETATS, communs } from './materiaux.js';
 import { Scene, VUES } from './scene.js';
 import { Lecteur } from './lecteur.js';
 import { Donnees, taille, nomCle, vin, norm, options } from './donnees.js';
@@ -11,19 +12,23 @@ const BASE = new URL('..', import.meta.url).href, OCT = 9.8e6, hot = window.clau
 const memo = { lire() { try { return JSON.parse(localStorage.getItem('atelier-xj-2') || '{}'); } catch { return {}; } }, ecrire(o) { try { localStorage.setItem('atelier-xj-2', JSON.stringify({ ...this.lire(), ...o })); } catch { /* stockage indisponible */ } } };
 const ONGLETS = { pieces: 'Pièces', fiche: 'Fiche', film: 'Désossage', donnees: 'Données', question: 'Question' }, NIV = ['', 'Facile', 'Accessible', 'Exigeant', 'Lourd, outillage spécial'], fr = n => Math.round(n).toLocaleString('fr-FR');
 
+/** Appareil tactile : grande dalle (tablette) en détail maximal, téléphone en détail allégé. Si le chargement complet a fait tomber la page, on repart en allégé. */
+const tactile = matchMedia('(pointer: coarse)').matches, grande = Math.min(screen.width, screen.height) >= 700;
+const essai = { lire() { try { return sessionStorage.getItem('atelier-xj-essai'); } catch { return '1'; } }, poser(v) { try { v ? sessionStorage.setItem('atelier-xj-essai', '1') : sessionStorage.removeItem('atelier-xj-essai'); } catch { /* stockage indisponible */ } } };
 class App {
   constructor() { this.etat = { onglet: 'pieces', sel: null, q: '', suivre: true, mode: 'libre' }; }
   async demarrer(init) {
-    this.sc = new Scene($('vue')); this.veh = new Vehicule(); this.db = new Donnees(this.veh);
-    const s = { ...memo.lire(), ...init }; this.nomDecor = DECORS[s.decor] ? s.decor : 'exterieur'; const decor = this.sc.preparer(this.nomDecor, this.nuit).catch(e => console.warn('décor', e));
-    await this.veh.charger(BASE, (n, t) => { const x = Math.min(1, n / (t || OCT)); $('attente-txt').textContent = `${(n / 1e6).toFixed(1).replace('.', ',')} Mo sur ${((t || OCT) / 1e6).toFixed(1).replace('.', ',')}`; $('attente-barre').style.width = x * 100 + '%'; }, typeof s.leger === 'boolean' ? s.leger : matchMedia('(pointer: coarse)').matches);
+    const tombe = tactile && !!essai.lire(); if (tactile) essai.poser(true);
+    this.sc = new Scene($('vue'), !tactile || (grande && !tombe)); this.veh = new Vehicule(); this.db = new Donnees(this.veh);
+    const s = { ...memo.lire(), ...init }; this.nomDecor = DECORS[s.decor] ? s.decor : 'route'; this.patine(s.etat); const decor = this.sc.preparer(this.nomDecor, this.nuit).catch(e => console.warn('décor', e));
+    await this.veh.charger(BASE, (n, t) => { const x = Math.min(1, n / (t || OCT)); $('attente-txt').textContent = `${(n / 1e6).toFixed(1).replace('.', ',')} Mo sur ${((t || OCT) / 1e6).toFixed(1).replace('.', ',')}`; $('attente-barre').style.width = x * 100 + '%'; }, tombe || (typeof s.leger === 'boolean' ? s.leger : tactile && !grande)); if (tombe) this.annonceTombe = true;
     await this.db.charger(BASE); this.lect = new Lecteur(this.veh); this.ia = new Assistant(this); this.sc.scene.add(this.veh.groupe); this.sc.auClic = () => { if (this.lect.joue || this.lect.etapes.length) this.etat.libre = true; };
     await decor; if (this.veh.solAO) await this.sc.decor.contactSol(this.veh.solAO);
-    this.sc.fouille = () => this.veh.rayonx || !!this.veh.fantomes || !!this.veh.coupe; this.interface(); this.veh.maj(); this.sc.salir(true); this.sc.ticks.push(dt => this.tic(dt)); this.sc.apres = () => this.etiquette(); this.sc.cadrer(this.veh.boite(this.veh.parts.keys()), VUES['Trois quarts avant'], { marge: .84, d: .001 });
-    this.restaurer(s, init); $('attente').remove(); this.pret = true;
+    this.sc.ouverture = () => { let m = 0; for (const [id, k] of this.veh.ouvertures) if (/^(porte|hayon)/.test(id) && k > m) m = k; return m; }; this.sc.fouille = () => this.veh.rayonx || !!this.veh.fantomes || !!this.veh.coupe; this.interface(); this.veh.maj(); this.sc.salir(true); this.sc.ticks.push(dt => this.tic(dt)); this.sc.apres = () => this.etiquette(); this.sc.cadrer(this.veh.boite(this.veh.parts.keys()), VUES['Trois quarts avant'], { marge: .84, d: .001 });
+    this.restaurer(s, init); $('attente').remove(); this.pret = true; if (tactile) setTimeout(() => essai.poser(false), 12000); if (this.annonceTombe) { this.annonce('Détail allégé', 'La version complète n\u2019a pas tenu sur cet appareil. Tu peux réessayer depuis « Vues ».'); setTimeout(() => this.annonce(''), 7000); }
     addEventListener('hashchange', () => this.ancre()); if (!init?.cam) this.ancre(); hot?.snapshot?.(() => this.photo());
   }
-  photo() { const c = this.sc.cam.position, t = this.sc.ctrl.target; return { decor: this.nomDecor, onglet: this.etat.onglet, sel: this.etat.sel, q: this.etat.q, e: this.veh.e, cam: [c.x, c.y, c.z, t.x, t.y, t.z], film: this.lect.etapes.length ? { cible: this.lect.cible, t: this.lect.t } : null, fil: this.ia.fil.filter(m => !m.cours).slice(-12), brouillon: $('q-texte')?.value || this.brouillon || '', vin: this.vin || '' }; }
+  photo() { const c = this.sc.cam.position, t = this.sc.ctrl.target; return { decor: this.nomDecor, etat: this.nomEtat, onglet: this.etat.onglet, sel: this.etat.sel, q: this.etat.q, e: this.veh.e, cam: [c.x, c.y, c.z, t.x, t.y, t.z], film: this.lect.etapes.length ? { cible: this.lect.cible, t: this.lect.t } : null, fil: this.ia.fil.filter(m => !m.cours).slice(-12), brouillon: $('q-texte')?.value || this.brouillon || '', vin: this.vin || '' }; }
   restaurer(s, init) {
     if (Array.isArray(init?.fil)) this.ia.fil = init.fil; this.brouillon = init?.brouillon || ''; this.vin = init?.vin || ''; if (init?.q) this.etat.q = init.q; if (init?.film) { init.film.cible ? this.deposer(init.film.cible, { joue: false }) : this.desosser({ joue: false }); this.lect.aller(init.film.t); this.film(true); }
     if (init?.sel && this.veh.parts.has(init.sel)) this.choisir(init.sel, { onglet: false }); if (init?.e) this.eclater(init.e, false); if (init?.onglet in ONGLETS) this.etat.onglet = init.onglet; if (init?.cam?.length === 6) { this.sc.trajet = null; this.sc.cam.position.fromArray(init.cam); this.sc.ctrl.target.fromArray(init.cam, 3); } this.maj(); this.onglet(this.etat.onglet);
@@ -43,10 +48,14 @@ class App {
   get nuit() { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; }
   sombre() { this.veh.fond(this.nuit); this.sc.changerDecor(this.nomDecor, this.nuit); }
 
+  /** État de surface : lavée, d'usage ou sale. */
+  patine(n) { this.nomEtat = ETATS[n] ? n : 'usage'; [, communs.uPatine.value, communs.uSale.value] = ETATS[this.nomEtat]; this.sc.salir(); }
+
   // ---- interface fixe
   interface() {
     this.sombre(); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => this.sombre()); this.obsTheme = new MutationObserver(() => this.sombre()); this.obsTheme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     for (const k in DECORS) $('cfg-decor').append(h('option', { value: k }, DECORS[k])); $('cfg-decor').value = this.nomDecor; $('cfg-decor').onchange = e => { this.nomDecor = e.target.value; memo.ecrire({ decor: this.nomDecor }); this.sc.changerDecor(this.nomDecor, this.nuit); };
+    for (const k in ETATS) $('cfg-etat').append(h('option', { value: k }, ETATS[k][0])); $('cfg-etat').value = this.nomEtat; $('cfg-etat').onchange = e => { this.patine(e.target.value); memo.ecrire({ etat: this.nomEtat }); };
     const B = [['vue', 'Vues', () => this.menuVues()], ['rayon', 'Rayons X', b => { this.veh.rayonx = !this.veh.rayonx; this.maj(); return this.veh.rayonx; }], ['coupe', 'Coupe', b => this.menuCoupe()], ['mesure', 'Mesurer', b => this.mesurer()], ['marche', 'En marche', b => this.enMarche()], ['porte', 'Ouvrants', b => this.ouvrants()], ['zero', 'Remettre à zéro', () => this.zero()]];
     this.btn = {}; for (const [i, n, f] of B) { const b = this.btn[i] = h('button', { title: n, 'aria-label': n, 'aria-pressed': i === 'zero' ? null : 'false', on: { click: () => { const r = f(b); if (i !== 'zero') b.setAttribute('aria-pressed', String(!!r)); } } }, icone(i), h('span', null, n)); $('outils').append(b); }
     $('menu-vues').append(...Object.entries(VUES).map(([n, d]) => h('button', { on: { click: () => { this.fermerVues(); this.sc.cadrer(this.veh.boite(this.etat.sel && this.veh.isoles ? this.veh.isoles : this.veh.parts.keys()), d, { marge: .9 }); } } }, n)), h('button', { id: 'b-detail', on: { click: () => this.detail() } }, this.veh.leger ? 'Passer en détail maximal' : 'Passer en détail allégé'));

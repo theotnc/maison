@@ -1,28 +1,32 @@
-"""Prépare les images de rendu : décor extérieur (HDR Poly Haven « Driving School », CC0) et trames de matière (ambientCG, CC0).
-python3 ambiances.py <dossier des sources téléchargées> : écrit ../decor/*. Sources : hdri/driving_school_4k.hdr et tex/<matière>/*_1K-JPG_*.jpg"""
+"""Prépare les images de rendu : décors (HDRI Poly Haven, CC0) et trames de matière (ambientCG, CC0).
+python3 ambiances.py <dossier des sources téléchargées> [decors] [studio] [trames] : écrit ../decor/*.
+Sources : hdri/<nom>.hdr (16K pour les extérieurs, 4K pour le studio) et tex/<matière>/*_1K-JPG_*.jpg. Demande opencv-python-headless pour les HDR."""
 import sys, os, glob, json, numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter
 ICI = os.path.dirname(os.path.abspath(__file__)); OUT = f'{ICI}/../decor'
 def lire_hdr(f):
-    b = open(f, 'rb').read(); i = b.index(b'\n\n') + 2; j = b.index(b'\n', i); t = b[i:j].split(); h, w = int(t[1]), int(t[3]); d = np.frombuffer(b, np.uint8, offset=j + 1); o = np.empty((h, w, 4), np.uint8); p = 0
-    for y in range(h):
-        p += 4
-        for c in range(4):
-            x = 0
-            while x < w:
-                n = int(d[p]); p += 1
-                if n > 128: n -= 128; o[y, x:x + n, c] = d[p]; p += 1
-                else: o[y, x:x + n, c] = d[p:p + n]; p += n
-                x += n
-    return o[..., :3].astype(np.float32) * np.ldexp(1., o[..., 3].astype(int) - 136)[..., None].astype(np.float32)
+    os.environ.setdefault('OPENCV_IO_MAX_IMAGE_PIXELS', str(2 ** 31)); import cv2; return cv2.imread(f, cv2.IMREAD_UNCHANGED)[..., ::-1]
 def srgb(x): return np.where(x <= .0031308, 12.92 * x, 1.055 * np.maximum(x, 1e-6) ** (1 / 2.4) - .055)
-def decor(src):
-    H = lire_hdr(f'{src}/hdri/driving_school_4k.hdr'); lum = H @ np.float32([.2126, .7152, .0722]); h, w = lum.shape; s = gaussian_filter(lum, 3); y, x = np.unravel_index(s.argmax(), s.shape)
-    sun = [(x + .5) / w, (y + .5) / h]; ciel = np.median(lum[int(h * .1):int(h * .45)]); k = .42 / float(np.percentile(lum, 55)); print('soleil', sun, 'max', lum.max(), 'médiane ciel', ciel, 'exposition', k)
-    L = np.clip(H * k, 0, 1); Image.fromarray(np.uint8(srgb(L) * 255 + .5)).save(f'{OUT}/exterieur.jpg', quality=80, optimize=True, progressive=True)
-    lin = np.maximum(L @ np.float32([.2126, .7152, .0722]), 1e-3); f = 8; a = (lum * k).reshape(h // f, f, w // f, f).mean((1, 3)); b = lin.reshape(h // f, f, w // f, f).mean((1, 3)); g = np.log2(np.maximum(a / b, 1)); print('gain max', g.max())
-    Image.fromarray(np.uint8(np.clip(g / 12, 0, 1) * 255 + .5)).save(f'{OUT}/exterieur_gain.png', optimize=True); return dict(soleil=[round(v, 5) for v in sun])
+def ecrire(L, f, q=84):
+    """Image 8 bits qui garde les hautes lumières : t = L / (1 + L), puis courbe sRVB. La page retrouve L = t / (1 - t)."""
+    L = np.maximum(L, 0); f = f'{OUT}/{f}.webp'; Image.fromarray(np.uint8(srgb(L / (1 + L)) * 255 + .5)).save(f, quality=q, method=6); print(os.path.basename(f), L.shape[1], 'x', L.shape[0], round(os.path.getsize(f) / 1e6, 2), 'Mo')
+# nom : (fichier, luminance visée au 55e centile, hauteur de prise de vue en m)
+EXTERIEURS = {'route': ('rural_asphalt_road', .36, 1.65), 'piste': ('goegap_road', .30, 1.65), 'londres': ('canary_wharf', .34, 1.65)}
+BANDE = (-20, 22); SOL = 10.; PLAFOND = 6.   # élévations de la bande d'horizon (degrés) ; côté du carré de sol (m) ; au-delà du plafond, la lumière revient au soleil direct
+def decors(src, noms=None):
+    """Trois images par lieu : sphère entière en 4K, bande d'horizon en 12K, sol redressé vu de dessus autour de la voiture."""
+    import cv2; J = {}
+    for nom in noms or EXTERIEURS:
+        fic, vise, ht = EXTERIEURS[nom]; H = lire_hdr(f'{src}/hdri/{fic}.hdr'); h, w = H.shape[:2]; p = cv2.resize(H, (2048, 1024), interpolation=cv2.INTER_AREA); lum = p @ np.float32([.2126, .7152, .0722]); y, x = np.unravel_index(gaussian_filter(lum, 2).argmax(), lum.shape); k = np.float32(vise / np.percentile(lum, 55))
+        ecrire(cv2.resize(H, (4096, 2048), interpolation=cv2.INTER_AREA) * k, nom); a, b = (int((90 - e) / 180 * h) for e in BANDE[::-1]); hb = round(12288 / w * (b - a)); ecrire(cv2.resize(H[a:b], (12288, hb), interpolation=cv2.INTER_AREA) * k, nom + '_horizon', 86)
+        n = 3072; g = (np.arange(n * 2) + .5) / (n * 2) * SOL - SOL / 2; X, Z = np.meshgrid(g.astype(np.float32), g.astype(np.float32)); r = np.hypot(X, Z); u = (np.arctan2(Z, X) / (2 * np.pi) + .5) * w - .5; v = (.5 + np.arctan2(ht, r) / np.pi) * h - .5
+        S = cv2.remap(np.concatenate([H[h // 2:], H[h // 2:, :8]], 1), u.astype(np.float32), (v - h // 2).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); ecrire(cv2.resize(S, (n, n), interpolation=cv2.INTER_AREA) * k, nom + '_sol', 86)
+        P_ = p * k; dw = (2 * np.pi / 2048) * (np.pi / 1024) * np.sin((np.arange(1024) + .5) / 1024 * np.pi)[:, None]; e_ = np.maximum(P_ - np.minimum(P_, PLAFOND), 0) * dw[..., None]; Is = e_.sum((0, 1)); el = np.pi / 2 - (y + .5) / 1024 * np.pi; Ec = (np.minimum(P_, PLAFOND) @ np.float32([.2126, .7152, .0722]) * dw * np.maximum(np.cos((np.arange(1024) + .5) / 1024 * np.pi), 0)[:, None]).sum(); Il = float(Is @ [.2126, .7152, .0722])
+        J[nom] = dict(lumiere=round(Il, 2), couleur=[round(float(c), 3) for c in Is / Is.max()], ombre=round(Il * np.sin(el) / (Il * np.sin(el) + Ec), 3), soleil=[round(float(x + .5) / 2048, 5), round(float(y + .5) / 1024, 5)], bande=[round(.5 + BANDE[0] / 180, 5), round(.5 + BANDE[1] / 180, 5)]); print(nom, J[nom])
+    return J
+def studio(src):
+    import cv2; H = lire_hdr(f'{src}/hdri/studio_small_09.hdr'); lum = H @ np.float32([.2126, .7152, .0722]); ecrire(cv2.resize(H, (2048, 1024), interpolation=cv2.INTER_AREA) * np.float32(.36 / np.percentile(lum, 55)), 'studio', 88); print('studio max', lum.max() * .36 / np.percentile(lum, 55)); return {}
 N = 512
 def relief(h, k):
     """Normale (tangente) d'un champ de hauteur répétable."""
@@ -52,11 +56,32 @@ def trames(src):
     r = scan(src, 'Rust009', 'Color'); T['rouille'] = r
     a = gaussian_filter(np.random.default_rng(12).standard_normal((N, N)), (0.6, 26), mode='wrap'); a /= a.std(); T['brosse'] = (relief(a, .16), a * .8)
     T['tache'] = scan(src, 'Metal046B'); o = bruit(5.5, 13) + .3 * bruit(14, 14); T['laque'] = (relief(o, .05), o * .5)
+    # patine de la carrosserie : micro-rayures de lavage (260 mm), voile et ondulation du vernis (1,4 m), salissures (0,7 m)
+    from PIL import ImageDraw; r = np.random.default_rng(31); M = 2; im = Image.new('L', (N * M * 3, N * M * 3), 0); d = ImageDraw.Draw(im)
+    for _ in range(1500):
+        x, y, a, c, l = *(N * M * (1 + r.random(2))), r.random() * 2 * np.pi, r.normal(0, .0016), r.exponential(110) + 25; q = np.linspace(-l, l, 14); t = a + c * q; p = [(float(x + u * np.cos(w)), float(y + u * np.sin(w))) for u, w in zip(q, t)]; g = int(40 + 180 * r.random() ** 2.2)
+        for i in (-1, 0, 1):
+            for j in (-1, 0, 1): d.line([(X_ + i * N * M, Y_ + j * N * M) for X_, Y_ in p], fill=g, width=1 if r.random() < .8 else 2)
+    ry = np.asarray(im.crop((N * M, N * M, 2 * N * M, 2 * N * M)).resize((N, N), Image.BOX)).astype(np.float32) / 255; dn = gaussian_filter(ry, 7, mode='wrap'); T['rayure'] = (relief(-ry, 1.6), ry / ry.std() * .9 + (dn - dn.mean()) / dn.std() * .6 - .8)
+    im = Image.new('F', (N * 3, N * 3), 0.); W_ = np.zeros((N, N), np.float32)     # passages de chiffon : larges traînées courbes
+    for k in range(46):
+        im = Image.new('L', (N * 3, N * 3), 0); d = ImageDraw.Draw(im); x, y = N * (1 + r.random(2)); R = r.uniform(70, 260); a0 = r.random() * 360
+        for i in (-1, 0, 1):
+            for j in (-1, 0, 1): d.arc([x - R + i * N, y - R + j * N, x + R + i * N, y + R + j * N], a0, a0 + r.uniform(40, 120), fill=255, width=int(r.uniform(6, 26)))
+        W_ += gaussian_filter(np.asarray(im.crop((N, N, 2 * N, 2 * N))).astype(np.float32) / 255, r.uniform(1.2, 4), mode='wrap') * r.uniform(-.6, 1)
+    v = W_ / W_.std() * .55 + bruit(30, 32) * .75 + bruit(9, 33) * .4 + bruit(2.2, 34) * .16; o = bruit(26, 35) + .5 * bruit(13, 36); T['voile'] = (relief(o, 1.1), v / v.std() * .95)
+    y, x = np.mgrid[:N, :N]; go, gr = np.zeros((N, N), np.float32), np.zeros((N, N), np.float32)     # R gouttes séchées, G projections, B éclats
+    def pastilles(cible, n, lo, hi, ex, anneau):
+        for _ in range(n):
+            cx, cy = r.random(2) * N; R = lo * (hi / lo) ** (r.random() ** ex); b = int(R * 1.6 + 3); ix, iy = np.arange(int(cx) - b, int(cx) + b + 1), np.arange(int(cy) - b, int(cy) + b + 1); X_, Y_ = np.meshgrid(ix - cx, iy - cy); th = np.arctan2(Y_, X_); e = np.hypot(X_, Y_) / R / (1 + .12 * np.sin(2 * th + cx) + .04 * np.sin(3 * th + cy)); z = np.clip((1.12 - e) / .24, 0, 1); z = z * (.22 + .78 * np.exp(-((e - .92) / .16) ** 2)) if anneau else z
+            I, J = np.meshgrid(iy % N, ix % N, indexing='ij'); cible[I, J] = np.maximum(cible[I, J], z * r.uniform(.35, 1))
+    pastilles(go, 420, 1.6, 9, 1.6, True); pastilles(gr, 2600, .55, 3.4, 3.2, False); ec = np.zeros((N, N), np.float32); pastilles(ec, 170, .6, 2.6, 2.4, False)
     P = []
     for k, (n, v) in T.items():
         st = np.hypot(n[..., 0].std(), n[..., 1].std()); print(k, 'pente', round(float(st), 3)); P.append(np.dstack([n[..., 0] * .5 + .5, n[..., 1] * .5 + .5, np.clip(.5 + v * .16, 0, 1)]))
+    P.append(np.dstack([go, gr, ec])); T['salissure'] = None
     Image.fromarray(np.uint8(np.clip(np.vstack(P), 0, 1) * 255 + .5)).save(f'{OUT}/trames.webp', quality=88, method=6); return dict(trames=list(T))
 if __name__ == '__main__':
-    os.makedirs(OUT, exist_ok=True); q = sys.argv[2:] or ['decor', 'trames']; f = f'{OUT}/decor.json'; J = json.load(open(f)) if os.path.exists(f) else {}
+    os.makedirs(OUT, exist_ok=True); q = sys.argv[2:] or ['decors', 'studio', 'trames']; f = f'{OUT}/decor.json'; J = json.load(open(f)) if os.path.exists(f) else {}
     for k in q: J.update(globals()[k](sys.argv[1]))
     json.dump(J, open(f, 'w')); os.system(f'ls -la {OUT}')

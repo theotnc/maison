@@ -32,13 +32,15 @@ def zv(x, z):  # z -> v pour l'aile
     zs = shld_z(x); return np.where(z < 930, z, 930 + (z - 930) / (zs - 930) * 100)
 P = lambda pts: Polygon(np.array(pts))
 PLI = (0, 1.7, 3.4, 5.1, 6.8, 8.5, 10.2, 11.7, 13)      # rangées de points dans le pli de ceinture
+NERV = (13.5, 16.5, 18.3, 20.2, 22, 24, 26, 27.8, 29.7, 31.5, 34.5)      # flancs des nervures de pavillon
 CREUX_V = (-2.5, 0, 1.7, 3.4, 5.1, 6.8, 8.5, 10.2, 12, 14.5)   # et dans le renfoncement des vitres (12 mm)
+def s_dl(t): t = np.clip(t, 0, 1); return t * t * (3 - 2 * t)
 def build():
     EXT = 'peinture'
     # ---- capot
     yy = np.linspace(-1, 1, 25)
     fr = [(-620 + 34 * abs(t) ** 2, t * float(seam_y(-600))) for t in yy]; re = [(486 + 52 * t * t, t * float(seam_y(530))) for t in yy[::-1]]
-    pg = P(fr + re).buffer(-2.5); ex = [([(-600, s * 210), (480, s * 292)], 14) for s in (-1, 1)] + [([(-600, s * 236), (480, s * 318)], 14) for s in (-1, 1)] + [([(-560, s * (float(seam_y(-560)) - d)), (500, s * (float(seam_y(500)) - d))], 22) for s in (-1, 1) for d in (14, 34)]
+    pg = P(fr + re).buffer(-2.5); ex = [([(-600, s * (245 - k)), (486, s * (326.45 - k))], 20) for s in (-1, 1) for k in (-5, -1, 1.5, 4.5, 8, 11.5, 14.5, 18, 21.5, 24.5, 27, 31)] + [([(-560, s * (float(seam_y(-560)) - d)), (500, s * (float(seam_y(500)) - d))], 22) for s in (-1, 1) for d in (14, 34)]
     outer = panel(hood, pg, 34, 5, 14, 1, ex)
     # doublure de capot : caisson nervuré
     inn = pg.buffer(-22)
@@ -93,9 +95,9 @@ def build():
         pg = P(pgd).buffer(0).buffer(-2.6).difference(wn); cr = [([(x0, crease(x0) + q), (x1, crease(x1) + q)], 20) for q in PLI] + [([(x0, crease(x0) - k_), (x1, crease(x1) - k_)], 20) for k_ in (1.7, 3.5, 6, 9, 13, 18, 26, 36, 48)] + [([(x0, crease(x0) + k_), (x1, crease(x1) + k_)], 20) for k_ in (15.5, 19, 24, 30, 37)] + [([(x0, z), (x1, z)], 20) for z in range(1064, 1190, 6)] + anneaux(rc, CREUX_V)
         sk = panel(dsurf(rc), pg, 30, 3.5, 20, -1, cr)
         # caisson intérieur : tôle à 62 mm avec passages
-        def fin(p, f=dsurf(rc)): q = f(p); q[:, 1] -= np.where(p[:, 1] < 1105, 62, 34); return q
+        def fin(p, f=dsurf(rc)): q = f(p); q[:, 1] -= 62 - 28 * s_dl((p[:, 1] - 1078) / 30); return q
         lo = P(pgd).buffer(0).buffer(-16); lo = lo.difference(wn.buffer(-1)); hol = union(rect(x0 + 180, 560, x1 - 260, 700, 40), rect(x0 + 200, 760, x1 - 200, 880, 40), circ(x0 + 330, 1000, 34), rect(x1 - 190, 930, x1 - 90, 1030, 20)) if nm == 'av' else union(rect(x0 + 100, 560, x1 - 420, 720, 40), rect(x0 + 120, 780, x1 - 260, 900, 40), rect(x1 - 180, 960, x1 - 90, 1040, 20))
-        inn = panel(fin, lo.difference(hol), 40, 0, 0, 1)
+        inn = panel(fin, lo.difference(hol), 26, 0, 0, 1, [([(x0, z), (x1 + 20, z)], 26) for z in range(1072, 1118, 5)], estep=14)
         # tranche entre peau et caisson
         rg = shapely.geometry.polygon.orient(lo).exterior; c = resample(rg.coords, 30); a, b = dsurf(rc)(c), fin(c); n = len(c); F = []; a[:, 1] -= 3; 
         from kit import _ring_strip
@@ -122,7 +124,7 @@ def build():
     # barillet
     exterieur.barillet()
     # ---- panneau de custode
-    qr = [(float(xe(z)), z) for z in np.linspace(560, BORD_AR[-1, 1] - 3, 40)]; q = np.vstack([C_SEAM + [5, 0], gutter(2330, float(BORD_AR[-1, 2]) - 8), X(*qr[::-1]), [(3040, 560)]]); arch = Polygon(np.vstack([FLARE_R[1], [(2900, 300), (2200, 300)]])).buffer(14)
+    qr = [(float(xe(z)), z) for z in np.linspace(560, BORD_AR[-1, 1] - 3, 40)]; q = np.vstack([C_SEAM + [5, 0], gutter(2330, float(BORD_AR[-1, 2]) - 8) + [0, 5], X(*qr[::-1]), [(3040, 560)]]); arch = Polygon(np.vstack([FLARE_R[1], [(2900, 300), (2200, 300)]])).buffer(14)
     WQ = poly([(2453, 1146), (2362, 1520), (3049, 1520), (3176, 1152)], [18, 14, 14, 22]); RQ = poly([(2440, 1108), (2338, 1540), (3065, 1540), (3214, 1108)], 26)
     pq = P(q).buffer(0).difference(arch).difference(WQ).difference(rect(3290, 400, 3320, 1046)); pq = pq.difference(rect(2981, 812, 3159, 977, 26))
     pq = max(getattr(pq, 'geoms', [pq]), key=lambda g: g.area); cr = [([(2410, crease(2410) + k), (3290, crease(3290) + k)], 20) for k in PLI] + [([(2410, crease(2410) - k_), (3290, crease(3290) - k_)], 20) for k_ in (1.7, 3.5, 6, 9, 13, 18, 26, 36, 48)] + [([(2410, crease(2410) + k_), (3290, crease(3290) + k_)], 20) for k_ in (15.5, 19, 24, 30, 37)] + [([(2410, z), (3290, z)], 20) for z in range(1064, 1190, 6)] + anneaux(RQ, CREUX_V)
@@ -136,26 +138,27 @@ def build():
     def roofr(p):
         q = roof(p)
         for v0, w in ribs:
-            if w: q[:, 2] += 5 * sig((w / 2 - np.abs(p[:, 1] - v0 * 1.05)) / 7 + .5) * sig((p[:, 0] - 1560) / 30) * sig((3060 - p[:, 0]) / 30)
+            if w: q[:, 2] += 5 * sig((w / 2 - np.abs(p[:, 1] - v0 * 1.05)) / 15 + .5) * sig((p[:, 0] - 1560) / 30) * sig((3060 - p[:, 0]) / 30)
         return q
-    ex = [([(1540, s * v * 1.05 + k), (3070, s * v * 1.05 + k)], 40) for s in (-1, 1) for v in (215, 430) for k in (-28, -24, -20, -17, 17, 20, 24, 28)] + [([(x_, -470), (x_, 470)], 12) for x_ in (*range(1540, 1602, 8), *range(3022, 3072, 8))] + [([(1020, s * v), (3080, s * v)], 40) for s in (-1, 1) for v in (566, 590, 615, 640, 665, 688)]
+    xn = np.r_[np.arange(1534, 1606, 5), np.linspace(1612, 3008, 72), np.arange(3015, 3080, 5)]     # nervures : rangées en grille, points face à face
+    ex = [(np.c_[xn, np.full(len(xn), s * v * 1.05 + k)], 12, 0, True) for s in (-1, 1) for v in (215, 430) for k in (-44, *[-n for n in NERV[::-1]], -7, 0, 7, *NERV, 44)] + [([(1020, s * v), (3080, s * v)], 40) for s in (-1, 1) for v in (566, 590, 615, 640, 665, 688)]
     part('pavillon', 'Pavillon (soudé)', 'STR', {EXT: panel(roofr, P(fr + re).buffer(-.5), 60, 2, 12, 1, ex, estep=16)}, (0, 0, 620), fig='SXJ-1110', it=1, en='Panel, Roof')
     # gouttières
     x = np.linspace(990, float(BORD_AR[-1, 2]) - 5, 60); gp = np.c_[x, gut_y(x) + 5, gut_z(x) + 3]; pair('gouttiere', 'Gouttière de pavillon {}', 'STR', {EXT: sweep(gp, [(-9, -3), (2, -5), (4, 4), (0, 6), (-2, 0), (-9, 0)][::-1])}, (0, 300, 540), fig='SXJ-1110', it=4, en='Drip Rail')
     # ---- pare-brise, montants A
     wg = poly([(-753, 1166), (-500, 1172), (0, 1176), (500, 1172), (753, 1166), (620, 1540), (300, 1552), (0, 1555), (-300, 1552), (-620, 1540)], [22, 0, 0, 0, 22, 30, 0, 0, 0, 30])
-    part('pare_brise', 'Pare-brise (collé)', 'VIT', {'verre': panel(lambda p: ws(p, -3), wg, 70, 0, 0, 1, thick=5), 'caoutchouc': panel(lambda p: ws(p, -5), wg.buffer(14).difference(wg.buffer(-10)), 36, 2, 10, 1)}, (-420, 0, 520), fig='SXJ-710', it=1, en='Glass, Windshield')
+    part('pare_brise', 'Pare-brise (collé)', 'VIT', {'verre': panel(lambda p: ws(p, -3), wg, 70, 0, 0, 1, thick=5), 'caoutchouc': panel(lambda p: ws(p, -5), shapely.affinity.scale(wg.buffer(14), 1.0105, 1).difference(wg.buffer(-10)), 36, 2, 10, 1)}, (-420, 0, 520), fig='SXJ-710', it=1, en='Glass, Windshield')
     # montant : du bord de vitre à la ligne de porte, prolongé sous l'aile et l'auvent
     zz = np.r_[np.linspace(1088, 1180, 13), np.linspace(1200, 1546, 20)]; zv_ = np.maximum(zz, 1150); a = ws(np.c_[763 - (np.maximum(zz, 1172) - 1172) * .3626, zv_]) + np.c_[(zz - zv_) * 1.04, 0 * zz, zz - zv_]
     gl = np.vstack([[q for q in DOOR_F[::-1] if 1040 < q[1] < 1112], [(622, 1112)], np.array(GUTTER, float)]); zb = zz - 14; gx = np.interp(zb, gl[:, 1], gl[:, 0]); b = np.c_[gx, Y(gx, zb) + 1 - 8 * sig((1116 - zb) / 18), zb]; dv = b - a; gal = sig((zz - 1090) / 60)
-    S = [[a[i] + dv[i] * k + X(-.55, .62, .55) * (h * gal[i] if h > 0 else h) for k, h in ((0, -10), (0, 0), (.12, 7), (.26, 11), (.4, 13), (.55, 12.6), (.7, 11), (.82, 8), (.93, 4), (1, -2), (1, -16))] for i in range(len(zz))]
+    S = [[a[i] + dv[i] * k + X(-.55, .62, .55) * (h * gal[i] if h > 0 else h) for k, h in ((min(k_, 0) * float(np.clip((zz[i] - 1160) / 8, 0, 1)) + max(k_, 0), h_) for k_, h_ in ((-.16, -13), (-.03, -11), (0, -9), (0, 0), (.12, 7), (.26, 11), (.4, 13), (.55, 12.6), (.7, 11), (.82, 8), (.93, 4), (1, -2), (1, -16)))] for i in range(len(zz))]
     pair('montant_a', 'Montant A extérieur {} (soudé)', 'STR', {EXT: outward2(loft(S, False, False))}, (-160, 380, 420), fig='SXJ-820', it=2, en='Panel, Windshield Pillar')
     # auvent (grille de cowl)
     def cowl(p):
         """v = 0 sous l'arête du capot, 100 au bas du pare-brise, au-delà la tôle remonte le long du vitrage dans les coins."""
         y, t = p[:, 0], np.clip(p[:, 1] / 100, -.2, 1); s = np.abs(y) / 760; x0 = 488 + 52 * s ** 2; zr = 1164 - 10 * (s / .99) ** 2; q = np.c_[np.minimum(x0, 540), y]; bo = 9 * sig((245 + (q[:, 0] + 600) * .075 - np.abs(y)) / 26); z0 = hood(q)[:, 2] - bo - 2.5; g = ws(np.c_[y, zr], 4)
-        c = np.sin(np.pi * np.clip(t, 0, 1)); o = np.c_[x0 + (g[:, 0] - x0) * t, y, z0 + (g[:, 2] - z0) * (t - .22 * c)]; o[:, 2] -= np.clip(-t, 0, 1) * 60; h = np.maximum(p[:, 1] - 100, 0); return o + (ws(np.c_[y, zr + h * .7], 4) - g) * (h > 0)[:, None]
-    gr = unary_union([rect(s * c - 4, 26, s * c + 4, 74, 3.6) for s in (1, -1) for c in range(262, 640, 14)]); coin = [P([(s * 640, 99), (s * 690, 104), (s * 722, 122), (s * 742, 152), (s * 750, 196), (s * 768, 196), (s * 768, 99)]) for s in (1, -1)]
+        c = np.sin(np.pi * np.clip(t, 0, 1)); o = np.c_[x0 + (g[:, 0] - x0) * t, y, z0 + (g[:, 2] - z0) * (t - .22 * c)]; o[:, 2] -= np.clip(-t, 0, 1) * 60; h = np.maximum(p[:, 1] - 100, 0); o = o + (ws(np.c_[y, zr + h * .7], 4) - g) * (h > 0)[:, None]; b_ = np.maximum(np.abs(y) - 738, 0) * np.clip(h / 8, 0, 1); o[:, 2] -= b_ * .75; o[:, 0] += b_ * .75; return o
+    gr = unary_union([rect(s * c - 4, 26, s * c + 4, 74, 3.6) for s in (1, -1) for c in range(262, 640, 14)]); coin = [P([(s * 640, 99), (s * 690, 104), (s * 718, 118), (s * 732, 142), (s * 738, 182), (s * 758, 182), (s * 764, 140), (s * 766, 99)]) for s in (1, -1)]
     jc = [(float(488 + 52 * (y / 760) ** 2) - 7, float(y), float(hood(np.array([[min(488 + 52 * (y / 760) ** 2, 540), y]]))[0, 2]) - 11.5) for y in np.linspace(-752, 752, 61)]
     part('auvent', "Grille d'auvent", 'CAR', {EXT: panel(cowl, unary_union([rect(-762, -14, 762, 100), *coin]).buffer(-1).buffer(1).difference(gr), 22, 1.6, 10, 1, [([(-750, t), (750, t)], 22) for t in (-8, -3, 0, 5, 10, 20, 80, 90, 97)], estep=8), 'caoutchouc': tube(jc, 7, 14, 90)}, (-60, 0, 700), fig='SXJ-610', it=6, en='Panel, Cowl Grille')
     bolts('auvent', 5, 16, [tuple(cowl(np.array([[y, 14.]]))[0]) for y in (-690, -180, 180, 690)], (0, 0, 1), kind='ph', t=2, n="Vis de grille d'auvent", key='PH2')

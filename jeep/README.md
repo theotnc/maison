@@ -20,9 +20,10 @@ Une pièce s'ouvre directement par son identifiant : `index.html#alternateur25`,
 | Rayons X, Coupe, Mesurer | transparence, plan de coupe sur trois axes, cotes en mm |
 | En marche | moteur, boîte, arbres et roues en mouvement au ralenti |
 | Vues | huit points de vue, et le passage du détail maximal au détail allégé |
-| Décor | extérieur (ciel réel) ou studio |
+| Décor | route de campagne, piste au soleil couchant, Londres par temps couvert, ou studio photo |
+| État | voiture lavée, d'usage (par défaut) ou sale : rayures, voile, gouttes séchées, éclats, boue des pneus, poussière de frein, projections dans les passages de roue |
 
-Le détail allégé est choisi d'office sur téléphone et tablette : même voiture, mêmes pièces, 2,2 millions de triangles affichés au lieu de 5,5 et 14 Mo à charger au lieu de 22.
+Le détail allégé est choisi d'office sur téléphone : même voiture, mêmes pièces, 2,3 millions de triangles affichés au lieu de 5,8. Une tablette charge le détail maximal ; si la page tombe pendant le chargement, elle repart d'elle-même en détail allégé.
 
 Seule la version diesel est modélisée. Le pont arrière est le Dana 35 en 3,73, seul pont que le catalogue 2000 associe à ce moteur en conduite à droite. L'onglet Données décode le numéro de série sans rien envoyer.
 
@@ -36,7 +37,7 @@ python3 jeep/interroger.py --id radiateur_chauffage
 
 ## Contenu
 
-- 593 pièces modélisées, 1 523 vis, écrous et agrafes, 3,4 millions de triangles uniques dans 17 Mo compressés.
+- 593 pièces modélisées, 1 013 vis, écrous et agrafes, 3,7 millions de triangles uniques dans 17 Mo compressés.
 - 187 procédures de dépose rédigées en français, avec la page du manuel correspondante.
 - 3 172 lignes du catalogue de pièces 2000, filtrées pour la conduite à droite, la carrosserie 4 portes et le diesel.
 
@@ -44,7 +45,7 @@ python3 jeep/interroger.py --id radiateur_chauffage
 | --- | --- |
 | `modele/` | géométrie compressée, liste des pièces et de la boulonnerie |
 | `data/` | fiches, procédures, données techniques, catalogue |
-| `decor/` | ciel, sol et trames de matière |
+| `decor/` | lieux (sphère, horizon, sol), studio et trames de matière |
 | `js/`, `css/`, `lib/` | application ; three.js 0.180 est fourni (licence MIT) |
 | `generateur/` | code Python qui construit la géométrie et la base |
 
@@ -74,7 +75,13 @@ Ce modèle aide à comprendre et à préparer. Pour les freins, la direction, le
 
 Manuels d'atelier 2000 (volumes 1 et 2) et 2001 et catalogue de pièces 2000 révisé, consultables sur archive.org ; les liens sont dans l'onglet Données. Aucune page ni illustration n'en est reproduite ici.
 
-Décor extérieur : HDRI « Driving School » de Poly Haven. Trames de matière : ambientCG. Les deux sont en licence CC0. `generateur/ambiances.py` les prépare à partir des fichiers d'origine.
+Décors : HDRI de Poly Haven « Rural Asphalt Road », « Goegap Road », « Canary Wharf » (16K) et « Studio Small 09 » (4K). Trames de matière : ambientCG, sauf les tissus et la patine, calculés. Le tout est en licence CC0. `generateur/ambiances.py` prépare les images à partir des fichiers d'origine (il faut en plus opencv-python-headless).
+
+## Modules de l'habitacle et de la peinture
+
+- `sellerie.py` : sièges et banquette en panneaux cousus (surpiqûres, plis, appuie-tête). `planche.py` : planche de bord et bloc central. `garnissage.py` : contre-portes, ceintures, pavillon, montants. `interieur.py` et `habitacle.py` : volant, console, moquettes et assemblage.
+- `js/materiaux.js` : l'option `usure` d'un matériau ajoute la patine de la peinture, `roue` la saleté des pneus (1) et des jantes (2), `boue` les projections autour des essieux ; `ETATS` règle les trois niveaux.
+- `js/decor.js` : chaque lieu est décrit dans `LIEUX` (position du soleil, axe de la route, puissance mesurée dans l'image HDR).
 
 ## Repère
 

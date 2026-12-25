@@ -9,7 +9,8 @@ def deps(m, vu=None):
     vu = vu if vu is not None else set()
     if m in vu or not os.path.exists(f'{ICI}/{m}.py'): return vu
     vu.add(m)
-    for x in re.findall(r'^\s*(?:from|import) (\w+)', open(f'{ICI}/{m}.py').read(), re.M): deps(x, vu)
+    for x in re.findall(r'^\s*(?:from (\w+) import|import ([\w, ]+))', open(f'{ICI}/{m}.py').read(), re.M):
+        for y in re.findall(r'\w+', x[0] or x[1]): deps(y, vu)
     return vu
 def un(m):
     h = hashlib.sha1(repr((FINS.get(m), REFLETS.get(m))).encode() + b''.join(open(f'{ICI}/{d}.py', 'rb').read() for d in sorted(deps(m)))).hexdigest()[:16]; f = f'{CACHE}/{m}-{h}.pkl'
