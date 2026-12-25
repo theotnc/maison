@@ -65,11 +65,11 @@ def collier(o, d, r, w=12):
     """Collier à vis."""
     o, d = X(*o), X(*d) / np.linalg.norm(d); R = frame(d); u = R[:, 0]; return join(at(ring([(r, -w / 2), (r + 1.2, -w / 2), (r + 1.2, w / 2), (r, w / 2)], .2, 32), o, d), at(box(-6, -5, 0, 6, 5, 7, 1), o + u * (r + .5), u), cyl(o + u * (r + 5) - R[:, 1] * 9, o + u * (r + 5) + R[:, 1] * 11, 3.4, None, 10))
 def poulie(re, w, gorges=6, moyeu=22, o=(0, 0, 0), d=(0, 0, 1), voile=4, ri=None, ep=5):
-    """Poulie Poly-V emboutie ; axe d."""
-    p = [(re, 0)]; pas = (w - 6) / gorges
+    """Poulie Poly-V emboutie ; axe d (vers le moteur) ; voile = retrait du voile par rapport à la face avant."""
+    p = [(re, 0)]; pas = (w - 6) / gorges; v = min(voile, w - 7); q = re - ep - 2
     for i in range(gorges): z = 3 + i * pas; p += [(re - 1, z), (re - 4, z + pas / 2)]
-    p += [(re - 1, w - 3), (re, w - 2.5), (re, w), (re - ep - 2, w), (re - ep - 2, voile + 3), (moyeu + 4, voile), (moyeu, voile), (0, voile), (0, 0), (moyeu, 0), (re - ep - 2, 0)]
-    return at(outward(rev(p, 48, closed=True)), o, d)
+    p += [(re - 1, w - 3), (re, w - 2.5), (re, w), (q, w), (q, v + 7), (q - 4, v + 4), (moyeu + 5, v + 4), (moyeu, v + 7), (moyeu * .45, v + 7), (0, v + 7), (0, v - 1), (moyeu * .45, v - 1), (moyeu, v - 1), (moyeu + 5, v), (q - 6, v), (q - 1, v - 3), (q, 0)]
+    m = outward(rev(p, 48, closed=True)); return at(m, o, d)
 def courroie(cs, w=21, x0=0, ep=4.5, dos=()):
     """Courroie autour de poulies [(y,z,r,sens)] dans le plan x=x0..x0+w ; sens +1 brin intérieur, -1 galet sur le dos."""
     if sum(cs[i - 1][0] * cs[i][1] - cs[i][0] * cs[i - 1][1] for i in range(len(cs))) < 0: cs = cs[::-1]

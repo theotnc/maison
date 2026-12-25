@@ -164,13 +164,13 @@ def extrude(pg, h, bev=0, a='z', o=(0, 0, 0), bevb=None, simpl=.02):
     ms.append((np.vstack(V), np.vstack(F)))
     for (rings, z), up in ((lev[0], 0), (lev[-1], 1)):
         try:
-            p = Polygon(rings[0], rings[1:]); v, f = _tri(p if p.is_valid else pg)
+            p = Polygon(rings[0], rings[1:]); v, f = _tri(p if p.is_valid else p.buffer(0))
         except Exception: v, f = _tri(pg)
         m = (np.c_[v, np.full(len(v), z)], f if up else f[:, ::-1]); ms.append(m)
     return move(ax(join(*ms), a), *o)
 def box(x0, y0, z0, x1, y1, z1, r=1.5, bev=None):
     """Boîte à arêtes adoucies (extrusion en Z)."""
-    dx, dy, dz = x1 - x0, y1 - y0, z1 - z0; r = min(r, dx * .45, dy * .45); bev = min(r if bev is None else bev, dz * .45)
+    dx, dy, dz = x1 - x0, y1 - y0, z1 - z0; r = min(r, dx * .45, dy * .45); bev = min(r * .7 if bev is None else bev, dz * .45, r * .7)
     return extrude(rect(x0, y0, x1, y1, r, 3), dz, bev, 'z', (0, 0, z0))
 def cbox(c, d, r=1.5): return box(*(c[i] - d[i] / 2 for i in range(3)), *(c[i] + d[i] / 2 for i in range(3)), r)
 def rev(prof, seg=40, a='z', o=(0, 0, 0), arc=360, closed=False):
@@ -260,7 +260,7 @@ def outward(m):
 def boolean(a, b, op='-'):
     import manifold3d as M
     def mk(m):
-        v, f = weld(outward(m)); return M.Manifold(M.Mesh(v.astype(np.float32), f.astype(np.uint32)))
+        v, f = weld(outward(m), 4e-3); q = M.Mesh(v.astype(np.float32), f.astype(np.uint32)); q.merge(); return M.Manifold(q)
     A_, B_ = mk(a), mk(b); r = {'-': lambda: A_ - B_, '+': lambda: A_ + B_, '&': lambda: A_ ^ B_}[op](); g = r.to_mesh()
     return (A(g.vert_properties)[:, :3].astype(float), A(g.tri_verts).astype(int))
 
