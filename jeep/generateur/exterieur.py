@@ -65,7 +65,9 @@ def divers(rear):
     pr = rect(30, 914, 84, 938, 8, 6); cab = lambda p: g(p, 5 + 5 * (dedans(pr)(p) / 9).clip(0, 1) ** .6); inn = lambda p: g(p, 3 + 1.5 * np.abs(np.sin(p[:, 0] * np.pi / 6)))
     pair('repetiteur', "Répétiteur d'aile {}", 'ECL', {'ambre': formes.pastille(cab, pr, (0, 1), None, 1, 6, -1, nom='repetiteur'), 'fond_ambre': outward_y(grid2(inn, pr.buffer(-1.5), 1.2)), 'plastique_noir': formes.pastille(lambda p: g(p, 1.5), pr.buffer(2.5), (0, 1), None, 1, 4, -1, nom='repetiteur_fond')}, (0, 900, 60), fig=fig, it=6, en='Lamp, Side Repeater, Europe')
     x4 = trait('4x4', 26, 1.15, .24, .16, 12)
-    for s, e in ((1, 'droit'), (-1, 'gauche')): xm = 3130 if s > 0 else 3215; part('monogramme_4x4_' + e, f'Monogramme « 4x4 » {e}', 'CAR', {'logo': place(extrude(x4, 1.5, .4), (xm, s * (float(Y(xm, 1058)) + .2), 1058), (0, s, 0), up=(0, 0, 1))}, (200, s * 1050, 60), fig='EXJ-310', it=3, en='Decal, 4x4')
+    for s, e in ((1, 'droit'), (-1, 'gauche')):
+        xm = 3130 if s > 0 else 3215; m = place(extrude(x4, 1.5, .4), (xm, 0, 1058), (0, s, 0), up=(0, 0, 1)); m[0][:, 1] += s * (Y(m[0][:, 0], m[0][:, 2]) + .2)   # cintré sur la tôle, sinon un chiffre s'y noie
+        part('monogramme_4x4_' + e, f'Monogramme « 4x4 » {e}', 'CAR', {'logo': m}, (200, s * 1050, 60), fig='EXJ-310', it=3, en='Decal, 4x4')
     o = rear(np.array([[-520., 880.]]), -.4)[0]; n = surf_n(rear, np.array([[-520., 880.]]))[0]; n = n * np.sign(n[0]); part('monogramme_hayon', 'Monogramme « Jeep » de hayon', 'CAR', {'logo': place(extrude(jeep(24), 2, .6), o, n, up=(0, 0, 1))}, (1080, 0, 0), fig='EXJ-110', it=2, en='Nameplate, Jeep')
 def outward_y(m):
     p = m[0][m[1]]; return m if np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]).sum(0)[1] > 0 else flip(m)
