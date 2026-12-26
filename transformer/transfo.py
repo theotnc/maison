@@ -7,7 +7,7 @@ import numpy as np
 import squelette as Q, mecanisme as M, animation as an, mains as Mn
 from squelette import mat, autour, euler, rx, ry, rz
 from rig import matq, quat, slerp, lisse, rampe
-from animation import cles, choc
+from animation import cles_posees as cles
 from mecanisme import ancien, DUREE
 A = np.asarray; XF = 304.
 def local(W, o):
@@ -23,16 +23,14 @@ def debout(t=0.):
     if an.R0 is None: an.R0 = _Nu()
     return _debout(t)
 def _debout(t):
-    if t <= 0: return an.debout(XF, .6 * np.sin(t), -2., (0., 0.), .35)
-    k = float(lisse(rampe(t, .30, 1.15)) * (1 - lisse(rampe(t, 2.75, 3.7)))); r = float(lisse(rampe(t, .15, .85)) * (1 - lisse(rampe(t, 2.95, 3.6))))      # l'avant-bras droit remonte, la tête s'y tourne
-    return an.debout(XF, .6 * np.sin(t), -2., (GESTE[0] * r, GESTE[1] * r), .35, {'bras_d': (12. + GESTE[2] * k, -3. + GESTE[3] * k, 5. + GESTE[4] * k), 'avbras_d': (0, 27. + GESTE[5] * k, 0)})
-GESTE = (18., 24., -3., 15., 32., 74.)      # tête (tangage, lacet), bras, coude
+    """Pose finale ; t > 0 : il respire, sans geste."""
+    return an.debout(XF, .6 * np.sin(1.6 * t) * float(lisse(rampe(t, 0., 1.6))) if t > 0 else 0., -2., (0., 0.), .35)
 # instants de chaque os : (début, fin) du passage de la pose repliée à la pose libre
 TPS = {'torse': (.46, .69), 'dorsale': (.45, .69), 'lombaire': (.49, .72), 'clav': (.352, .428), 'epauliere': (.355, .435), 'bras': (.18, .36), 'avbras': (.20, .34), 'main': (.18, .29), 'cou': (.50, .67), 'tete': (.52, .70), 'cuisse': (.3, .5), 'tibia': (.3, .5), 'pied': (.3, .5), 'orteil': (.3, .5)}
 def u_(o, t):
     b = o[:-2] if o.endswith(('_d', '_g')) else o; a, z = TPS.get(b, (.22, .36)); d = .014 if o.endswith('_g') else 0.; return float(lisse(rampe(t, a + d, z + d)))
 def corps(t, mains=True):
-    """Matrice de chaque os. t > 1 : le robot debout, qui essaie sa main droite. mains=False : bras seuls, avant le jeu des poignets et des doigts (mains.py)."""
+    """Matrice de chaque os. t > 1 : le robot debout, immobile. mains=False : bras seuls, avant le jeu des poignets et des doigts (mains.py)."""
     s = t * DUREE; W1, P1 = debout(s - DUREE)
     if s > DUREE: W = W1
     else: W = _sol(s) if s <= S_H else _lever(s, W1, P1); DEFAUT.clear(); DEFAUT.update({k: W.pop(k) for k in list(W) if k.startswith('defaut')})
@@ -74,22 +72,24 @@ def _pente(K): return (cles(K[0][0] + .004, K) - cles(K[0][0], K)) / .004
 # ================= le lever, en secondes
 GENOU_G = A([1101., -520., 432.]); POINTE = 2535.      # genou gauche au sol ; pivot des orteils arrière, posé depuis la voiture
 T_GENOU, T_LEVE, T_POSE, T_POUSSE, T_DECOLLE, T_REJOINT = 6.35, 6.55, 7.95, 9.75, 11.45, 12.8      # genou au sol, pied droit levé, posé, début de poussée, pied gauche décollé, posé
-def _choc(s, *L): return sum(choc(s, t0, a, 1.5, .34) for t0, a in L)
+def _choc(s, *L):
+    """Le corps encaisse un appui : il s'enfonce, remonte, se tasse. L'effort monte en .3 s, la vitesse ne saute pas."""
+    return sum(an.choc(s, t0, a, 1.35, .38) * float(lisse(rampe(s, t0 - .02, t0 + .30))) for t0, a in L)
 def _lever(s, W1, P1):
     t = ancien(s); W = {}; D = _depart(); fin, fe = _pose(W1['bassin']); (d0, v0), (e0, w0) = D['bassin'], D['torse']; ft = _pose(W1['torse'])[1]
     k = lambda i, *K: _courbe(s, [(S_H, d0[i]), *K], v0[i])
     x = k(0, (5.9, 1235.), (6.35, 1185.), (7.2, 1150.), (7.95, 1100.), (8.5, 1115.), (9.2, 1125.), (9.75, 1185.), (10.35, 1075.), (10.9, 890.), (11.45, 680.), (12.1, 470.), (12.8, 345.), (13.6, fin[0] + 12), (DUREE, fin[0]))
     y = k(1, (5.9, -90.), (6.45, -170.), (7.2, -215.), (7.95, -120.), (8.6, -70.), (9.2, -80.), (9.75, -40.), (10.35, 70.), (10.9, 190.), (11.45, 265.), (12.1, 270.), (12.8, 150.), (13.5, -20.), (DUREE, fin[1]))
-    z = k(2, (5.85, 1500.), (6.35, 1745.), (7.0, 1770.), (7.95, 1790.), (8.6, 1770.), (9.2, 1775.), (9.75, 1705.), (10.2, 1760.), (10.6, 1900.), (11.0, 2180.), (11.45, 2580.), (11.95, 2900.), (12.5, fin[2] - 25), (12.8, fin[2] - 10), (13.6, fin[2] + 4), (DUREE, fin[2])) + _choc(s, (T_GENOU, 46.), (T_POSE, 60.), (T_REJOINT, 70.))
+    z = k(2, (5.85, 1500.), (6.35, 1745.), (7.0, 1770.), (7.95, 1790.), (8.6, 1770.), (9.2, 1775.), (9.75, 1705.), (10.2, 1760.), (10.6, 1900.), (11.0, 2180.), (11.45, 2580.), (11.95, 2900.), (12.5, fin[2] - 25), (12.8, fin[2] - 10), (13.6, fin[2] + 4), (DUREE, fin[2])) + _choc(s, (T_GENOU, 46.), (T_POSE, 60.), (T_REJOINT, 52.))
     p = k(3, (5.9, -80.), (6.35, -62.), (7.2, -30.), (7.95, -14.), (8.6, -9.), (9.2, -9.), (9.75, -15.), (10.35, -24.), (10.9, -27.), (11.45, -20.), (12.1, -9.), (12.8, -3.), (DUREE, fe[0])); r = k(4, (6.35, 5.), (7.2, 8.), (7.95, 3.), (9.2, 2.), (10.35, -4.), (11.0, -7.), (11.7, -6.), (12.4, -8.), (12.8, -2.), (13.4, 2.), (DUREE, fe[1])); l = k(5, (6.35, -3.), (7.2, 9.), (7.95, 13.), (9.2, 11.), (10.35, 9.), (11.45, 6.), (12.3, -8.), (12.8, -9.), (13.6, -1.), (DUREE, fe[2]))
     R = _bati((p, r, l)); pb = Q.pivot('bassin'); W['bassin'] = mat(R, A([x, y, z]) - R @ pb)
     # buste : il part vers l'avant avant le bassin, reste penché pendant la poussée et se redresse en dernier
     h = lambda i, *K: _courbe(s, [(S_H, e0[i]), *K], w0[i])
-    tp = h(0, (5.9, -3.), (6.35, -13.), (7.2, -17.), (7.95, -13.), (8.6, -11.), (9.2, -9.), (9.75, -25.), (10.35, -38.), (10.9, -41.), (11.45, -33.), (12.1, -20.), (12.8, -10.), (13.5, ft[0] - 1.5), (DUREE, ft[0])) + _choc(s, (T_GENOU, 2.5), (T_POSE, 5.), (T_REJOINT, 4.))
+    tp = h(0, (5.9, -3.), (6.35, -13.), (7.2, -17.), (7.95, -13.), (8.6, -11.), (9.2, -9.), (9.75, -25.), (10.35, -38.), (10.9, -41.), (11.45, -33.), (12.1, -20.), (12.8, -10.), (13.5, ft[0] - 1.5), (DUREE, ft[0])) + _choc(s, (T_GENOU, 2.5), (T_POSE, 5.), (T_REJOINT, 3.))
     tr = h(1, (5.9, 2.), (6.35, -3.), (7.2, 6.), (7.95, 1.), (9.2, -3.), (10.35, -5.), (11.0, -3.), (11.8, 3.), (12.8, 2.), (13.4, -1.), (DUREE, ft[1])) + _choc(s, (T_POSE + .05, 2.5), (T_REJOINT + .05, -2.)); tl = h(2, (5.9, 3.), (6.6, -7.), (7.4, -9.), (8.2, 3.), (9.2, 7.), (10.35, 11.), (11.2, 8.), (12.2, -5.), (12.8, -6.), (13.7, 1.), (DUREE, ft[2]))
     rel = R.T @ _bati((tp, tr, tl)); w = lisse(rampe(s, 5.7, 8.6)); parts = A([0., 90 / 97, 7 / 97]) * (1 - w) + A([.30, .40, .30]) * w; M_ = W['bassin']; fait = 0.
     for o, part, (a, b) in zip(('lombaire', 'dorsale', 'torse'), parts, ((6.1, 7.6), (6.35, 8.3), (7.0, 8.9))):      # la colonne se redéploie étage par étage
-        g = matq(slerp(A([1., 0, 0, 0]), quat(rel), fait)).T @ matq(slerp(A([1., 0, 0, 0]), quat(rel), min(fait + part, 1.))); fait += part; q, d = quat(g), mele(_L0[o], local(W1, o), float(lisse(rampe(s, a, b))))[1]; M_ = W[o] = M_ @ remonte(q, d, Q.OS[o][1])
+        g = matq(slerp(A([1., 0, 0, 0]), quat(rel), fait)).T @ matq(slerp(A([1., 0, 0, 0]), quat(rel), min(fait + part, 1.))); fait += part; q, d = slerp(quat(g), local(W1, o)[0], float(lisse(rampe(s, 13., 14.4)))), mele(_L0[o], local(W1, o), float(lisse(rampe(s, a, b))))[1]; M_ = W[o] = M_ @ remonte(q, d, Q.OS[o][1])
     lib = _libre(s, P1); _membres(W, t, lambda o: (quat(euler(lib[o])), np.zeros(3)) if o in lib else local(W1, o))
     _jambe_avant(W, W1, s, t); _jambe_arriere(W, W1, s, t); _mains(W, t, s); _cuisse(W, s)
     for c in ('_d', '_g'): m = W['clav' + c]; W['epauliere' + c] = m @ autour(Q.epaule(m[:3, :3].T @ W['bras' + c][:3, :3], u_('epauliere' + c, t)), Q.pivot('epauliere' + c))
@@ -111,12 +111,13 @@ _LT = A([np.linalg.norm(_K + [0, 0, M.COURT * f] - _H) for f in _RENTRE]); _LS =
 def _pied(c, s, tg, pli=None, x=None, y=None, lacet=0.):
     """Pied qui roule sur ses orteils posés en x : tg < 0 talon levé. Rend cheville, orientation, pli des orteils."""
     g = 1 if c == '_d' else -1; R = rz(lacet) @ ry(tg); o = Q.pivot('orteil' + c) - Q.pivot('pied' + c); return A([x, y, 138.]) - R @ o, R, -tg if pli is None else pli
-def _pose_jambe(W, c, G, C, Rp, pli):
+def _mini(x, lo, e=130.): return x if x > lo + e else lo if x < lo - e else lo + (x - lo + e) ** 2 / (4 * e)      # butée de coulisse abordée en douceur
+def _pose_jambe(W, c, G, C, Rp, pli, e_=130.):
     """Jambe donnée par le genou et la cheville : cuisse et tibia coulissent pour les joindre."""
-    h = (W['cuisse' + c] @ np.r_[Q.pivot('cuisse' + c), 1])[:3]; f = np.interp(-np.linalg.norm(G - h), -_LT, _RENTRE); e = np.interp(-np.linalg.norm(C - G), -_LS, _RENTRE); W['defaut' + c] = max(Q.deux_os(W, 'cuisse' + c, 'tibia' + c, 'pied' + c, C, G - h, Rp, (M.COURT * f, M.RENTRE * e), 1), 0.); W['orteil' + c] = W['pied' + c] @ autour(ry(pli), Q.pivot('orteil' + c)); W['genou' + c] = G
-def _genou(h, C, lt, ls, avant):
-    """Genou au bout d'une cuisse lt et d'une jambe ls, du côté donné ; les longueurs grandissent si la cible est trop loin."""
-    d = C - h; D = np.linalg.norm(d); u = d / D; k = max(1., D * 1.004 / (lt + ls)); lt, ls = lt * k, ls * k; n = avant - u * (avant @ u); n /= np.linalg.norm(n); a = np.clip((lt * lt + D * D - ls * ls) / (2 * D * lt), -1, 1); return h + lt * (u * a + n * np.sqrt(1 - a * a))
+    h = (W['cuisse' + c] @ np.r_[Q.pivot('cuisse' + c), 1])[:3]; f = np.interp(-_mini(np.linalg.norm(G - h), _LT[-1], e_), -_LT, _RENTRE); e = np.interp(-_mini(np.linalg.norm(C - G), _LS[-1], e_), -_LS, _RENTRE); W['defaut' + c] = max(Q.deux_os(W, 'cuisse' + c, 'tibia' + c, 'pied' + c, C, G - h, Rp, (M.COURT * f, M.RENTRE * e), 1), 0.); W['orteil' + c] = W['pied' + c] @ autour(ry(pli), Q.pivot('orteil' + c)); W['genou' + c] = G
+def _genou(h, C, lt, ls, avant, souple=0.):
+    """Genou au bout d'une cuisse lt et d'une jambe ls, du côté donné ; les longueurs grandissent, en douceur, avant que la jambe soit tendue : un genou qui passe par la ligne droite sauterait."""
+    d = C - h; D = np.linalg.norm(d); u = d / D; L = lt + ls; D_ = D * (1.012 + .02 * souple); k = (L + D_ + np.sqrt((L - D_) ** 2 + (70. + 250. * souple) ** 2)) / 2 / L; lt, ls = lt * k, ls * k; n = avant - u * (avant @ u); n /= np.linalg.norm(n); a = np.clip((lt * lt + D * D - ls * ls) / (2 * D * lt), -1, 1); return h + lt * (u * a + n * np.sqrt(1 - a * a))
 def _jambe_repliee(W, c, t):
     """Voiture : les pieds descendent à plat entre les roues écartées, puis les genoux s'ouvrent vers l'extérieur, jambes rentrées."""
     g = 1 if c == '_d' else -1; t_ = t - (.020 if g < 0 else 0.); W['defaut' + c] = 0.
@@ -132,7 +133,7 @@ def _jambe_avant(W, W1, s, t):
     c = '_d'; h = (W['cuisse_d'] @ np.r_[Q.pivot('cuisse_d'), 1])[:3]; D = _depart(); F = W1['pied_d']; cp = Q.pivot('pied_d'); fin = (F @ np.r_[cp, 1])[:3]; tg = cles(s, [(S_H, 0.), (5.7, -8.), (T_LEVE, -46.), (6.95, -34.), (7.55, 8.), (T_POSE - .06, 13.), (T_POSE + .12, 0.), (DUREE, 0.)]); q = rampe(s, T_LEVE, T_POSE); C, R, pli = _pied(c, s, tg, None, POINTE, 455., 0.); pli = max(pli, 0.) * (1 - float(lisse(rampe(s, T_LEVE, 7.3))))
     if q > 0: C = _trajet(s, [(T_LEVE, C if q <= 0 else _pied(c, s, -46., None, POINTE, 455.)[0]), (7.0, (1750., 640., 760.)), (7.5, (820., 760., 640.)), (T_POSE - .06, fin + [30, 0, 62.]), (T_POSE + .12, fin)]) if s < T_POSE + .12 else fin; R = matq(slerp(quat(R), quat(rz(-13. * lisse(q)) @ ry(tg)), 1.))
     R = R if s < T_POSE + .12 else matq(slerp(quat(rz(-13.)), quat(F[:3, :3]), lisse(rampe(s, T_POSE + .12, T_POSE + .6))))
-    lt, ls = _allonge(s, 6.3, 7.7); v = A([-1., .30, 0.]) + A([.45, .55, -.55]) * (1 - lisse(rampe(s, S_H, 6.5))); G = _genou(h, C, lt, ls, v); f_ = lisse(rampe(s, 13.2, 14.3)); G = G * (1 - f_) + (W1['tibia_d'] @ np.r_[Q.pivot('tibia_d'), 1])[:3] * f_; w = lisse(rampe(s, S_H, 5.95)); G = D['genou_d'][0] + D['genou_d'][1] * (s - S_H) * (1 - w) if w <= 0 else (D['genou_d'][0] + D['genou_d'][1] * min(s - S_H, .3)) * (1 - w) + G * w; _pose_jambe(W, c, G, C, R, pli)
+    lt, ls = _allonge(s, 6.3, 7.7); v = A([-1., .30, 0.]) + A([.45, .55, -.55]) * (1 - lisse(rampe(s, S_H, 6.5))); G = _genou(h, C, lt, ls, v, float(lisse(rampe(s, 5.9, 6.4)) * (1 - lisse(rampe(s, 6.9, 7.8))))); f_ = lisse(rampe(s, 13.2, 14.3)); G = G * (1 - f_) + (W1['tibia_d'] @ np.r_[Q.pivot('tibia_d'), 1])[:3] * f_; w = lisse(rampe(s, S_H, 5.95)); G = D['genou_d'][0] + D['genou_d'][1] * (s - S_H) * (1 - w) if w <= 0 else (D['genou_d'][0] + D['genou_d'][1] * min(s - S_H, .3)) * (1 - w) + G * w; _pose_jambe(W, c, G, C, R, pli, 1. + 129. * float(lisse(rampe(s, S_H, S_H + .3))))
 def _jambe_arriere(W, W1, s, t):
     """Gauche : le genou se pose, porte le corps, puis les orteils poussent ; le pied décolle quand la jambe avant est presque tendue."""
     c = '_g'; h = (W['cuisse_g'] @ np.r_[Q.pivot('cuisse_g'), 1])[:3]; D = _depart(); F = W1['pied_g']; cp = Q.pivot('pied_g'); fin = (F @ np.r_[cp, 1])[:3]; tg = cles(s, [(S_H, 0.), (5.6, -16.), (T_GENOU, -65.), (9.7, -65.), (10.6, -54.), (T_DECOLLE, -66.), (11.95, -38.), (12.5, 6.), (T_REJOINT - .06, 9.), (T_REJOINT + .12, 0.), (DUREE, 0.)]); C, R, pli = _pied(c, s, tg, None, POINTE, -455., 0.); pli = max(pli, 0.) * (1 - float(lisse(rampe(s, T_DECOLLE, 12.3))))
@@ -140,7 +141,7 @@ def _jambe_arriere(W, W1, s, t):
     R = R if s < T_REJOINT + .12 else matq(slerp(quat(rz(13.)), quat(F[:3, :3]), lisse(rampe(s, T_REJOINT + .12, T_REJOINT + .6))))
     G = _genou(h, C, _LT[0], _LS[0], A([-1., -.22, 0.])); f_ = lisse(rampe(s, 13.2, 14.3)); G = G * (1 - f_) + (W1['tibia_g'] @ np.r_[Q.pivot('tibia_g'), 1])[:3] * f_; w = lisse(rampe(s, T_POUSSE + .1, T_POUSSE + .95)); G = GENOU_G * (1 - w) + G * w
     if s < T_GENOU: w = lisse(rampe(s, S_H, T_GENOU)); g0 = D['genou_g'][0] + D['genou_g'][1] * min(s - S_H, .3) * (1 - w); G = g0 * (1 - w) + GENOU_G * w
-    _pose_jambe(W, c, G, C, R, pli)
+    _pose_jambe(W, c, G, C, R, pli, 1. + 129. * float(lisse(rampe(s, S_H, S_H + .3))))
 def _cuisse(W, s):
     """Main droite sur le genou avant, doigts refermés sur la rotule : elle pousse pendant le lever, se déroule et lâche."""
     k = float(lisse(rampe(s, 7.35, 8.52)) * (1 - lisse(rampe(s, 10.9, 11.7))))
@@ -148,9 +149,16 @@ def _cuisse(W, s):
     c = '_d'; H = W['cuisse_d']; cm = Q.pivot('main_d'); R0 = W['main_d'][:3, :3]; lib = (W['main_d'] @ np.r_[cm, 1])[:3]; pl = _coude(W, c); g = {o: local(W, o) for o in Q.OS if o.endswith(c) and o.startswith(('doigt', 'pouce'))}
     Ap = Mn.appui_genou(); Ap = mat(None, A(APPUI) + Q.pivot('cuisse_d') - cm) if Ap is None else Ap; tl = cles(s, [(7.6, 20.), (8.42, 13.), (8.62, -1.), (8.74, 3.), (8.88, 0.), (10.85, 0.)]); pl_ = cles(s, [(10.85, 0.), (11.3, 26.), (11.7, 8.)])      # la paume arrive talon en avant, s'écrase ; elle part en se déroulant sur les doigts
     G = (H if Mn.appui_genou() is None else W['tibia_d']) @ Ap @ autour(rx(tl), cm - [0, 60., 70.]) @ autour(rx(-pl_), cm - [0, 60., 330.]) ; Rm = G[:3, :3]; b = (G @ np.r_[cm, 1])[:3]
-    x = lib * (1 - k) + b * k; x = x + H[:3, :3] @ A([-150., 40., 0.]) * np.sin(np.pi * k) * .8; W['defaut_main' + c] = Q.deux_os(W, 'bras' + c, 'avbras' + c, 'main' + c, x, pl * (1 - k) + A([.42, .85, .30]) * k, None); R1 = matq(slerp(quat(R0), quat(Rm), k)); pv = (W['main' + c] @ np.r_[cm, 1])[:3]; W['main' + c] = mat(R1, pv - R1 @ cm)
+    x = lib * (1 - k) + b * k; x = x + H[:3, :3] @ A([-150., 40., 0.]) * np.sin(np.pi * k) * .8; vr = _vrille(W, c, lib, pl)
+    W['defaut_main' + c] = Q.deux_os(W, 'bras' + c, 'avbras' + c, 'main' + c, x, pl * (1 - k) + A([.42, .85, .30]) * k, None); _devrille(W, c, vr, 1 - k); R1 = matq(slerp(quat(R0), quat(Rm), k)); pv = (W['main' + c] @ np.r_[cm, 1])[:3]; W['main' + c] = mat(R1, pv - R1 @ cm)
     for o, (q_, v) in g.items(): p, cc = Q.OS[o]; W[o] = W[p] @ remonte(q_, v, cc)
 APPUI = (-395., 60., -1090.)      # poignet droit dans le repère de la cuisse, main en appui
+def _vrille(W, c, cible, pli):
+    """Écart de vrillage (repère de l'os) entre le bras animé librement et le même bras posé par sa main."""
+    V = {k: v for k, v in W.items()}; Q.deux_os(V, 'bras' + c, 'avbras' + c, 'main' + c, cible, pli, None); return {o: quat(V[o + c][:3, :3].T @ W[o + c][:3, :3]) for o in ('bras', 'avbras')}
+def _devrille(W, c, vr, part):
+    """Rend au bras posé une part du vrillage libre : la main prend et lâche sans que le bras tourne d'un coup."""
+    for o, q in vr.items(): p = Q.pivot(o + c); x = (W[o + c] @ np.r_[p, 1])[:3]; R = W[o + c][:3, :3] @ matq(slerp(A([1., 0, 0, 0]), q, float(part))); W[o + c] = mat(R, x - R @ p)
 def _trajet(t, K):
     """Courbe lisse (Hermite, tangentes par différences) par des points datés."""
     T = A([k for k, _ in K]); X_ = A([x for _, x in K], float); t = np.clip(t, T[0], T[-1]); i = min(max(np.searchsorted(T, t, 'right') - 1, 0), len(T) - 2); D = np.zeros_like(X_); D[1:-1] = (X_[2:] - X_[:-2]) / (T[2:] - T[:-2])[:, None]; h = T[i + 1] - T[i]; u = (t - T[i]) / h
@@ -167,9 +175,15 @@ def _mains(W, t, s):
         ce, cm = Q.pivot('avbras' + c), Q.pivot('main' + c); K = W['torse'] @ np.linalg.inv(M.F['torse']); h = (W['bras' + c] @ np.r_[Q.pivot('bras' + c), 1])[:3]; q = (t - ta) / (t0 - ta); w = float(lisse(rampe(q, .60, 1.)))
         d = {k: np.radians(cles(q, v)) for k, v in _SORTIE.items()}; u = lambda l, p_: K[:3, :3] @ A([np.cos(l) * np.cos(p_), g_ * np.sin(l) * np.cos(p_), -np.sin(p_)]); L1, L2 = np.linalg.norm(ce - Q.pivot('bras' + c)), np.linalg.norm(cm - ce); y0 = K[:3, :3] @ (M.F['bras' + c][:3, :3] @ (ce - Q.pivot('bras' + c)) / L1 - A([1., 0, 0])) * (1 - rampe(q, 0, .3))
         E = h + L1 * (u(d['lb'], d['pb']) + y0); H = E + L2 * u(d['la'], d['pa']); Rs, sol = Mn.paume_sol(c, sec, MAIN_SOL[c]); b = H * (1 - w) + sol * w; b[2] += 260 * np.sin(np.pi * w) * (1 - w); po = E - h
+        part = float(lisse(rampe(q, 0., .22))); av_ = {o: local(W, o + c) for o in ('bras', 'avbras', 'main')} if part < 1 else {}
         lib = (W['main' + c] @ np.r_[cm, 1])[:3]; pl = _coude(W, c); R0 = W['main' + c][:3, :3]; g = {o: local(W, o) for o in Q.OS if o.endswith(c) and o.startswith(('doigt', 'pouce'))}
-        k = lisse(rampe(sec, 4.2, 5.6)); po = _normal(po, b - h) * (1 - k) + A([.75, g_ * .55, .2]) * k; b = b + (lib - b) * k2; b[2] += 90 * np.sin(np.pi * k2); po = po * (1 - k2) + pl * k2; al = .985 * (L1 + L2); b = h + (b - h) * (1 + (_borne(np.linalg.norm(b - h) / al) - 1) * float(lisse(rampe(sec, 4.4, 5.4)))); yl = W['bras' + c][:3, :3] @ [0, 1., 0]; W['defaut_main' + c] = Q.deux_os(W, 'bras' + c, 'avbras' + c, 'main' + c, b, po, None); _axe_coude(W, c, g_, K[:3, :3], q, sec, yl); R1 = W['main' + c][:3, :3]; Rm = matq(slerp(quat(R1), quat(Rs), float(lisse(rampe(q, .55, 1.))))); Rm = Rm if k2 <= 0 else matq(slerp(quat(Rm), quat(R0), k2))
+        k = lisse(rampe(sec, 4.2, 5.6)); po = _normal(po, b - h) * (1 - k) + A([.75, g_ * .55, .2]) * k; b = b + (lib - b) * k2; b[2] += 90 * np.sin(np.pi * k2); po = po * (1 - k2) + pl * k2; al = .985 * (L1 + L2); b = h + (b - h) * (1 + (_borne(np.linalg.norm(b - h) / al) - 1) * float(lisse(rampe(sec, 4.4, 5.4)))); yl = W['bras' + c][:3, :3] @ [0, 1., 0]; W['defaut_main' + c] = Q.deux_os(W, 'bras' + c, 'avbras' + c, 'main' + c, b, po, None)
+        if w <= 0 and k <= 0:      # bras presque droit : le coude est déjà connu, le calcul par la main le ferait trembler autour de la ligne droite
+            for o, x_, v_ in (('avbras', E, ce), ('main', b, cm)): R_ = W[o + c][:3, :3]; W[o + c] = mat(R_, x_ - R_ @ v_)
+        _axe_coude(W, c, g_, K[:3, :3], q, sec, yl); R1 = W['main' + c][:3, :3]; Rm = matq(slerp(quat(R1), quat(Rs), float(lisse(rampe(q, .55, 1.))))); Rm = Rm if k2 <= 0 else matq(slerp(quat(Rm), quat(R0), k2))
         e = M.MAIN * (1 - u_('main' + c, t)); pv = (W['main' + c] @ np.r_[cm, 1])[:3] + W['avbras' + c][:3, :3] @ A([0, 0, e]); W['main' + c] = mat(Rm, pv - Rm @ cm)
+        for o, l in av_.items(): p, cc = Q.OS[o + c]; q_, v = mele(l, local(W, o + c), part); av_[o] = (q_, v)
+        for o, (q_, v) in av_.items(): p, cc = Q.OS[o + c]; W[o + c] = W[p] @ remonte(q_, v, cc)
         for o, (q_, v) in g.items(): p, cc = Q.OS[o]; W[o] = W[p] @ remonte(q_, v, cc)
         m = W['clav' + c]; r = m[:3, :3].T @ W['bras' + c][:3, :3]; W['epauliere' + c] = m @ autour(Q.epaule(r, u_('epauliere' + c, t)), Q.pivot('epauliere' + c))
 def _borne(r):

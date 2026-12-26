@@ -9,6 +9,9 @@ A = np.asarray; IPS = 24
 def cles(t, K):
     """Courbe à clés [(temps, valeur ou vecteur)] : tangentes monotones, sans dépassement parasite."""
     T = [k[0] for k in K]; Y = A([np.atleast_1d(k[1]) for k in K], float); v = PchipInterpolator(T, Y, axis=0)(np.clip(t, T[0], T[-1])); return float(v[0]) if v.size == 1 else v
+def cles_posees(t, K):
+    """Les mêmes clés, vitesse nulle à la première et à la dernière : un mouvement ne démarre ni ne s'arrête jamais d'un coup."""
+    return cles(t, [(K[0][0] - 1., K[0][1]), *K, (K[-1][0] + 1., K[-1][1])])
 def choc(t, t0, amp, f=2.2, z=.28):
     """Réponse amortie à un choc : part de zéro, plonge, remonte."""
     x = np.maximum(t - t0, 0.); w = 2 * np.pi * f; return -amp * np.exp(-z * w * x) * np.sin(w * x * np.sqrt(1 - z * z))

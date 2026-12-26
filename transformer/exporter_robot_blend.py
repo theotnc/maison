@@ -8,7 +8,7 @@ donc toute pose faite à la main. Durites et câbles : maillage déformé entre 
 import json, os, sys, time, warnings
 import numpy as np
 ICI = os.path.dirname(os.path.abspath(__file__)); warnings.filterwarnings('ignore', category=DeprecationWarning); sys.path[:0] = [ICI, ICI + '/outils']
-A = np.asarray; P3 = A([[1., 0, 0], [0, 0, 1], [0, -1, 0]]); IPS = 24; REPOS, TENUE = 24, 114
+A = np.asarray; P3 = A([[1., 0, 0], [0, 0, 1], [0, -1, 0]]); IPS = 24; REPOS, TENUE = 24, 60
 def lin(h): v = A([int(h[i:i + 2], 16) for i in (1, 3, 5)]) / 255; return tuple(np.where(v <= .04045, v / 12.92, ((v + .055) / 1.055) ** 2.4))
 ROBOT = dict(marquage=('#b9b5a8', .78, 0, 0, 0), alu_robot=('#b9bcbf', .32, .95, 0, .88), acier_robot=('#969ba0', .34, .94, 0, .76), fonte_robot=('#7d7f80', .42, .9, 0, 0), titane=('#8d8880', .36, .95, 0, .70), blindage=('#828990', .34, .80, .45, .66), graphite=('#4a5056', .46, .8, 0, .42), carrosse=('#343a42', .40, .78, .55, .46), bronze=('#7a6146', .42, .92, 0, .62), doublure=('#1b1d20', .55, .55, 0, .55), vitre_noire=('#040506', .10, 0, 1, 0), oeil=('#9fd6ff', .3, 0, 0, 0), lueur=('#ffd9a0', .3, 0, 0, 0))
 def quats(R):

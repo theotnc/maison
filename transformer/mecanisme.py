@@ -21,8 +21,8 @@ def _horloge():
     f = PchipInterpolator(*zip(*_HORLOGE)); return lambda s: float(f(min(max(s, 0.), DUREE)))
 ancien = _horloge()      # secondes -> temps mécanique 0..1, celui des clés ci-dessous
 def claque(t, K):
-    """Petite plaque sur ressort : elle part doucement, tombe sur sa butée, rebondit deux fois."""
-    a, b = K[0][0], K[-1][0]; x = float(np.clip((t - a) / (b - a), 0, 1)); c = .66; y = (x / c) ** 2.6 if x < c else 1 - .07 * np.sin(np.pi * (x - c) / .19) if x < c + .19 else 1 - .018 * np.sin(np.pi * (x - c - .19) / (1 - c - .19)); return K[0][1] + (K[-1][1] - K[0][1]) * y
+    """Plaque de tôle : elle s'arrache, tourne, ralentit avant sa butée, se tasse d'un cheveu."""
+    a, b = K[0][0], K[-1][0]; x = float(np.clip((t - a) / (b - a), 0, 1)); c = .82; y = lisse(x / c) if x < c else 1 - .012 * np.sin(np.pi * (x - c) / (1 - c)) ** 2; return K[0][1] + (K[-1][1] - K[0][1]) * y
 class R:
     def __init__(s, axe, point, *K): s.axe, s.p, s.K = axe, A(point, float), K
     def m(s, t, d=0.): return autour({'x': rx, 'y': ry, 'z': rz}[s.axe](cle(t, s.K, getattr(s, 'claque', False)) + d), s.p)
@@ -181,8 +181,8 @@ def _ecailles():
     for r in json.load(open(f)) if os.path.exists(f) else []:
         par = r['base'] if r['base'] + ('_d' if r['paire'] else '') in MOD else None; os_ = MOD[r['base'] + ('_d' if r['paire'] else '')][0] if par else r['base']; os_ = os_[:-2] if r['paire'] and os_.endswith('_d') else os_
         v = VAGUES[max((k for k in VAGUES if r['base'].startswith(k)), key=len)]; C = []
-        for a, b in v:      # chaque plaque a son départ et sa durée : coulissement seul, ou retournement qui claque sur sa butée
-            d = .32 + .55 * D.rand() ** 1.5; t0 = a + (b - a - d) * D.rand(); C.append([P(r['v'], (_s(t0), 0.), (_s(t0 + d * .8), 1.))] + ([RV(r['axe'], r['p'], (_s(t0 - .03), 0.), (_s(t0 + d), 180.))] if 'axe' in r else [])); C[-1][-1].claque = True
+        for a, b in v:      # chaque plaque a son départ et sa durée, plus longue si elle est grande : coulissement seul, ou retournement jusqu'à sa butée
+            d = min(.70 + .0022 * r.get('l', 0.) + .45 * D.rand(), .92 * (b - a)); t0 = a + (b - a - d) * D.rand(); C.append([P(r['v'], (_s(t0), 0.), (_s(t0 + d * .8), 1.))] + ([RV(r['axe'], r['p'], (_s(t0 - .03), 0.), (_s(t0 + d), 180.))] if 'axe' in r else [])); C[-1][-1].claque = True
             if 'n' in r: C[-1].insert(0, P(A(r['n']) * r['l'] * .95, (_s(t0 - .08), 0.), (_s(t0 + d * .30), 1.), (_s(t0 + d * .46), 1.), (_s(t0 + d * .68), 0.)))      # la trappe sort de son logement avant de basculer
         module(r['nom'], os_, C[0], par, r['paire'], gauche=C[1], retard=(0., 0.))
 _ecailles()

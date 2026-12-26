@@ -1,6 +1,6 @@
 # apercu.py [travail] [largeur/hauteur] : matrices du plan « apercu », la transformation mécanique filmée en studio ; ensuite rendre.js … apercu
 import sys, json, os, numpy as np; ICI = os.path.dirname(os.path.abspath(__file__)); D = (sys.argv[1] if len(sys.argv) > 1 else ICI + '/../travail') + '/'; sys.path[:0] = [ICI + '/..', ICI + '/../outils']
-import animation as an, transfo as X; IPS, AVANT, APRES = 24, 20, 112; MOD = os.environ.get('MODELE', 'm'); ASP = float(sys.argv[2]) if len(sys.argv) > 2 else 16 / 9; R = an.ouvrir(D + MOD + '/robot.json'); L = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1)); nt = round(X.DUREE * IPS); n = AVANT + nt + APRES
+import animation as an, transfo as X; IPS, AVANT, APRES = 24, 20, 64; MOD = os.environ.get('MODELE', 'm'); ASP = float(sys.argv[2]) if len(sys.argv) > 2 else 16 / 9; R = an.ouvrir(D + MOD + '/robot.json'); L = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1)); nt = round(X.DUREE * IPS); n = AVANT + nt + APRES
 T = json.load(open(D + MOD + '/robot.json')); BIN = np.memmap(D + MOD + '/robot.bin', np.uint8, 'r'); P = {}
 for o in T['objets']:      # quelques points par pièce, pour cadrer
     if o['g'].startswith('~') or o['g'] == 'antenne': continue

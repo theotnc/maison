@@ -8,8 +8,8 @@ _I = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [p for p in (_I,
 import numpy as np, squelette as Q
 from squelette import rx, ry, rz, euler, mat, autour
 from rig import lisse, rampe
-from animation import cles
-A = np.array; FIN = 19.2; HZ = 48; COTES = ('_d', '_g'); INDEX = {n: i for i, n in enumerate([f'{j}{i}' for i in range(4) for j in 'aebc'] + ['pa', 'pb', 'pc', 'po', 'wf', 'wd', 'wr'])}; ND = len(INDEX)
+from animation import cles_posees as cles
+A = np.array; FIN = 16.; HZ = 48; COTES = ('_d', '_g'); INDEX = {n: i for i, n in enumerate([f'{j}{i}' for i in range(4) for j in 'aebc'] + ['pa', 'pb', 'pc', 'po', 'wf', 'wd', 'wr'])}; ND = len(INDEX)
 # ================= poses : flexion des trois articulations par doigt (index, majeur, annulaire, auriculaire), écartement, pouce (racine, milieu, bout : 1 = refermé ; ouverture en degrés)
 POSES = dict(plie=([74] * 4, [86] * 4, [59] * 4, .4, (.8, .8, .8, 0)), tendue=([-10, -6, -6, -12], [9, 13, 12, 8], [3, 5, 5, 3], 8., (-.25, -.1, -.1, 10)), sol=([-8] * 4, [14, 18, 17, 12], [5, 7, 7, 4], 8., (-.2, .1, .1, 8)),
              lache=([20, 26, 31, 34], [34, 40, 44, 46], [20, 24, 27, 28], 1.5, (.25, .3, .3, 0)), repos=([13, 19, 26, 33], [26, 33, 39, 46], [12, 17, 21, 26], 2.6, (.24, .32, .30, 0)), ouverte=([-4, 1, 2, -3], [15, 19, 18, 14], [6, 9, 9, 7], 6.5, (-.15, .05, .05, 8)),
@@ -20,9 +20,9 @@ def _pose(n):
     v[16:20] = [100 * x for x in p[:3]] + [p[3]]; return v
 _P = {n: _pose(n) for n in POSES}
 # ================= clés : instant (s), pose, décalage d'un doigt au suivant (> 0 : l'index part le premier, < 0 : l'auriculaire)
-CLES = {'_d': [(0, 'plie', 0), (2.45, 'plie', 0), (3.0, 'tendue', .05), (3.5, 'tendue', 0), (5.72, 'sol', 0), (6.28, 'lache', -.06), (7.15, 'repos', .04), (7.9, 'ouverte', .05), (8.45, 'ouverte', 0), (8.95, 'prise', .06), (10.92, 'prise', 0), (11.22, 'ouverte', -.03), (11.75, 'lache', -.06), (12.25, 'repos', .05), (12.72, 'repos', 0), (12.98, 'ouverte', .02), (13.6, 'repos', .08), (14.95, 'repos', 0), (15.5, 'tendue', .05), (15.8, 'tendue', 0), (16.25, 'poing', .13), (16.95, 'poing', 0), (17.45, 'repos', -.09), (FIN, 'repos', 0)],
+CLES = {'_d': [(0, 'plie', 0), (2.45, 'plie', 0), (3.0, 'tendue', .05), (3.5, 'tendue', 0), (5.72, 'sol', 0), (6.28, 'lache', -.06), (7.15, 'repos', .04), (7.9, 'ouverte', .05), (8.45, 'ouverte', 0), (8.95, 'prise', .06), (10.92, 'prise', 0), (11.22, 'ouverte', -.03), (11.75, 'lache', -.06), (12.25, 'repos', .05), (12.72, 'repos', 0), (12.98, 'ouverte', .02), (13.6, 'repos', .08), (FIN, 'repos', 0)],
         '_g': [(0, 'plie', 0), (2.95, 'plie', 0), (3.5, 'tendue', .05), (4.05, 'tendue', 0), (5.98, 'sol', 0), (6.55, 'lache', -.06), (7.3, 'repos', .04), (7.88, 'repos', 0), (8.12, 'ouverte', .02), (8.95, 'repos', .08), (9.7, 'repos', 0), (10.3, 'serre', .09), (11.1, 'serre', 0), (11.6, 'ouverte', -.06), (12.55, 'ouverte', 0), (13.4, 'repos', .08), (FIN, 'repos', 0)]}
-POIGNET = {'_d': dict(wf=[(5.7, 0), (6.35, 34), (7.1, 6), (7.9, -16), (8.5, 0), (11.1, 0), (11.65, 26), (12.4, -9), (13.05, 13), (13.9, 6), (14.8, 6), (15.4, -14), (16.5, 12), (17.2, 8), (18.1, 6)], wd=[(5.7, 0), (6.5, 6), (7.6, 0), (11.2, 0), (12.0, -6), (13.0, 0)], wr=[(11.2, 0), (13.2, 12), (14.7, 12), (15.45, -58), (17.2, -58), (18.1, 12)]),
+POIGNET = {'_d': dict(wf=[(5.7, 0), (6.35, 34), (7.1, 6), (7.9, -16), (8.5, 0), (11.1, 0), (11.65, 26), (12.4, -9), (13.05, 13), (13.9, 6)], wd=[(5.7, 0), (6.5, 6), (7.6, 0), (11.2, 0), (12.0, -6), (13.0, 0)], wr=[(11.2, 0), (13.2, 12)]),
            '_g': dict(wf=[(5.95, 0), (6.6, 36), (7.3, 8), (8.1, -26), (9.2, -4), (10.3, 22), (11.2, 12), (11.8, -18), (12.6, -20), (13.4, 13), (14.2, 6)], wd=[(5.95, 0), (7.4, 0), (8.2, -7), (9.4, 0), (11.2, 0), (11.9, 8), (13.2, 0)], wr=[(6.0, 0), (7.5, 10), (8.2, 24), (9.5, 10), (10.5, 0), (11.8, 28), (12.7, 20), (13.6, 12)])}
 def commande(s, c):
     v = np.zeros(ND); K = CLES[c]; y = lambda j, k: float(cles(s, k(j)))
@@ -155,7 +155,7 @@ def cuire(dossier):
                 loin = lambda P: _loin(C, W[i], P); serre = float(lisse(rampe(s, 9.55, 10.0)) * (1 - lisse(rampe(s, 10.7, 11.0))))
                 y = A([Do[0].prise(pose, j, x[j * 4 + 1], loin, 54. - 14. * serre) for j in range(4)]) if prec is None or i % 2 == 0 else brut; brut = y; prec = y if prec is None else prec + (y - prec) * .16
                 for j in range(4):
-                    q = j * 4; w = float(lisse(rampe(s, 8.48 + .07 * j, 8.72 + .07 * j)) * (1 - lisse(rampe(s, 11.12 - .06 * j, 11.3 - .06 * j)))); a, b, d = prec[j]; cib[q] = cib[q] * (1 - w) + a * w; cib[q + 2] = cib[q + 2] * (1 - w) + b * w; cib[q + 3] = cib[q + 3] * (1 - w) + d * w; raide[q:q + 4] *= 1 + .7 * w; lim.update({q: max(a, brut[j][0]) + 3, q + 2: max(b, brut[j][1]) + 3, q + 3: max(d, brut[j][2]) + 3} if s > 8.6 else {})
+                    q = j * 4; w = float(lisse(rampe(s, 8.48 + .07 * j, 8.72 + .07 * j)) * (1 - lisse(rampe(s, 11.12 - .06 * j, 11.3 - .06 * j)))); a, b, d = prec[j]; cib[q] = cib[q] * (1 - w) + a * w; cib[q + 2] = cib[q + 2] * (1 - w) + b * w; cib[q + 3] = cib[q + 3] * (1 - w) + d * w; raide[q:q + 4] *= 1 + .7 * w; jeu = 3 + 75 * (1 - float(lisse(rampe(s, 8.36 + .03 * j, 8.74 + .03 * j)) * (1 - lisse(rampe(s, 11.02, 11.30))))); lim.update({q: max(a, brut[j][0]) + jeu, q + 2: max(b, brut[j][1]) + jeu, q + 3: max(d, brut[j][2]) + jeu})      # la tôle arrête le doigt ; la butée se resserre à mesure que la main descend
             u = np.zeros(ND); L_ = .36; fl = tire(i, ax[i, 0], ah, .36); ec = tire(i, ax[i, 1], ah, .36); lib = 1 - .9 * tenu
             for j in range(4): u[j * 4:j * 4 + 4] = A([1.0, .35, .75, .5]) * [fl, ec, fl, fl] * lib * (1 + .12 * (j - 1.5))
             u[16:19] = fl * .5 * lib; u[20] = tire(i, ax[i, 0], al, .62) * 1.15 * (1 - tenu); u[21] = tire(i, ax[i, 1], al, .62) * .8 * (1 - tenu)
