@@ -241,3 +241,4 @@ export async function chargerTrames(url, renderer) {
   const bm = await createImageBitmap(await (await fetch(url)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), n = bm.height / bm.width, w = bm.width, c = document.createElement('canvas'); c.width = w; c.height = bm.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(bm, 0, 0); const d = x.getImageData(0, 0, w, bm.height).data;
   const t = new THREE.DataArrayTexture(new Uint8Array(d.buffer), w, w, n); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; communs.trames.value = t; return t;
 }
+export { S as satin, P as verni, V as vitrage };
