@@ -102,7 +102,7 @@ def modules(car, couper, GR):
         for q, (p, t, h) in enumerate(L):
             pl = t is not None and t[0] == 'plaque'; bo = p.intersection(contour_).bounds if t is None or pl else None; c = A(p.representative_point().coords[0]) if t is None else A([(bo[0] + bo[2]) / 2, (bo[1] + bo[3]) / 2]) if pl else A(t[:2], float); s, n = T(*c); e = np.zeros(3); e[plan[0]], e[plan[1]] = (c - C0) * (.028 if t is None else .018); r = dict(nom=f'{nom}_e{q}', base=base, paire=paire, q=q)
             if t is None: r['v'] = np.round(e + n * h, 2).tolist()
-            else: k = plan[0] if ((bo[2] - bo[0] >= bo[3] - bo[1]) if pl else t[2] >= t[3]) else plan[1]; x = np.zeros(3); x[k] = 1.; x -= n * (x @ n); x /= np.linalg.norm(x); r['v'] = np.round(e + n * (h if pl else -7.), 2).tolist(); r['axe'] = np.round(x, 5).tolist(); r['p'] = np.round(s - n * 4.5, 2).tolist()
+            else: k = plan[0] if ((bo[2] - bo[0] >= bo[3] - bo[1]) if pl else t[2] >= t[3]) else plan[1]; x = np.zeros(3); x[k] = 1.; x -= n * (x @ n); x /= np.linalg.norm(x); r['v'] = np.round(e + n * (h if pl else -7.), 2).tolist(); r['axe'] = np.round(x, 5).tolist(); r['p'] = np.round(s - n * 4.5, 2).tolist(); r['n'] = np.round(n, 5).tolist(); r['l'] = round(float(min(bo[2] - bo[0], bo[3] - bo[1]) if pl else min(t[2], t[3])) / 2, 1)
             R.append(r)
     return R
 if __name__ == '__main__':

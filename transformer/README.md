@@ -4,7 +4,7 @@ Projet à part. Il lit, sans jamais le modifier, le modèle du Cherokee rangé d
 
 **La règle : rien ne vole.** Le robot est replié dans la voiture. Chaque tôle reste à l'échelle 1, rigide, et ne bouge que par des charnières, des rails et des bielles décrits dans `mecanisme.py`. Au temps 0, on retrouve exactement la voiture.
 
-- `mecanisme.py` : la pose repliée et les modules (une suite de charnières `R` et de rails `P`, avec leurs instants). `transfo.py` : le mouvement du corps pendant la transformation (appui sur les mains, pas, redressement). `squelette.py`, `rig.py` : os, pivots, IK, vérins ; une matrice par pièce.
+- `mecanisme.py` : la pose repliée et les modules (une suite de charnières `R` et de rails `P`, avec leurs instants). `transfo.py` : le mouvement du corps pendant la transformation (14,5 s) : appui sur les mains, genou gauche au sol, pied droit devant, poussée main sur le genou, buste penché, le pied arrière rejoint. Les repères de temps viennent de deux captures de la base CMU (114_02 et 111_07), ralenties de 1,8 fois pour la taille du robot. `squelette.py`, `rig.py` : os, pivots, IK, vérins ; une matrice par pièce.
 - `armure.py` : découpe les pièces de la voiture et les attache aux os et aux modules.
 - `meca.py`, `peau.py`, `organes_robot.py` : vocabulaire hard surface. `peau.py` enroule un motif (lames, jours, ouïes, nid d'abeille, trappes, vis) sur une surface facettée ; `organes_robot.py` fournit ressorts, pignons, biellettes, tubes rigides, distributeurs, flasques ajourés, disques et servomoteurs.
 - `tete.py`, `tronc.py`, `bras.py`, `jambes.py` : la mécanique, membre par membre ; `carapace_*.py` : le blindage en couches par-dessus ; `doublures.py` : l'envers des tôles, les passages de roue ; `liaisons.py` : les bras visibles qui tiennent chaque tôle, dimensionnés sur toute la course.
@@ -12,6 +12,8 @@ Projet à part. Il lit, sans jamais le modifier, le modèle du Cherokee rangé d
 - `relief.py` : le détail posé d'office sur chaque lame de blindage : découpes décrochées, seconde marche, poches, stries, platines, marquages.
 - `ecailles.py` : découpe les tôles de la Jeep en plaques jointives quand la voiture est fermée ; debout, elles s'écartent de quelques millimètres et certaines se retournent sur leur face mécanique. Après tout changement du dessin : `python ecailles.py travail/voiture.pkl`, qui réécrit `ecailles.json`. `ossature.py` : longerons, traverses et vis sous ces plaques, envers blindés, panneau dorsal.
 - `construire.py` : assemble tout et calcule l'occlusion (`--vite` sans occlusion, `--leger=16` : sommets regroupés tous les 16 mm, pour régler le mouvement ; `--leger=5` pour une vidéo).
+- `simulation.py` : simulation simple des tôles articulées. Chaque panneau est un corps rigide sur sa charnière, tenu par un ressort amorti : il s'écarte s'il est gêné, traîne, tape sa butée et rebondit, vibre à chaque appui du robot. Elle écrit `simulation.json`, ajouté aux angles commandés par `mecanisme.py`. À relancer après tout changement de mouvement.
+- `esquisse.py`, `traversees.py` (demandent numba) : aperçu logiciel en quelques secondes ; mesure des surfaces visibles qui se traversent, par paire de pièces et par instant.
 - `controles.py` : rien ne dépasse de la voiture fermée, rien ne passe sous le sol, pièces rigides, pieds et mains posés qui ne glissent pas.
 - `exporter_robot_blend.py` : fichier Blender riggé, un os par articulation et par charnière.
 - `outils/`, `rendu/` : copies autonomes du noyau géométrique et des matières, pour que rien ici ne dépende de l'atelier.
@@ -23,6 +25,8 @@ Il faut Python avec shapely, triangle, scipy, manifold3d et embreex, plus Playwr
     mkdir -p travail/m travail/ml travail/decor
     python construire.py travail/voiture.pkl travail/ml --vite --leger   # modèle allégé, 20 s
     python controles.py travail/ml voiture ; python controles.py travail/ml mouvement
+    python construire.py travail/voiture.pkl travail/mb --leger=22 --vite ; python simulation.py travail/mb   # tôles simulées, 2 min
+    python traversees.py mb .4 14.4 .4 4                 # ce qui se traverse encore
     python construire.py travail/voiture.pkl travail/m   # robot complet et occlusion, 2 min
     python exporter_robot_blend.py travail/m travail/transformer.blend
     python rendu/lieu.py derelict_airfield_02_16k.hdr travail/decor      # lu au chargement de la page de rendu
@@ -31,4 +35,4 @@ Il faut Python avec shapely, triangle, scipy, manifold3d et embreex, plus Playwr
     MODELE=mv node rendu/rendre.js 1080 1080 2 0 1 travail/apercu apercu   # au plus deux calculs en parallèle (mémoire)
     rendu/montage.sh travail/apercu.mp4 16 travail/apercu apercu
 
-Décor : HDRI de Poly Haven « Derelict Airfield 02 » et texture « Cracked Concrete » (CC0). Trames de matière : ambientCG, sauf les tissus et la patine, calculés.
+Décor : HDRI de Poly Haven « Derelict Airfield 02 » et texture « Cracked Concrete » (CC0). Trames de matière : ambientCG, sauf les tissus et la patine, calculés. Captures de mouvement étudiées (non incluses) : The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.

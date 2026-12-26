@@ -26,14 +26,14 @@ class Rig:
         """Cinématique, puis épaulières : elles suivent 45 % du mouvement du bras."""
         p = dict(pose)
         for c in ('_d', '_g'):
-            if 'epauliere' + c not in p: p['epauliere' + c] = matq(slerp(A([1., 0, 0, 0]), quat(euler(p['bras' + c]) if np.ndim(p.get('bras' + c, (0, 0, 0))) == 1 else A(p['bras' + c])), .42)) if 'bras' + c in p else np.eye(3)
+            if 'epauliere' + c not in p: p['epauliere' + c] = Q.epaule(euler(p['bras' + c]) if np.ndim(p['bras' + c]) == 1 else A(p['bras' + c])) if 'bras' + c in p else np.eye(3)
         return Q.cinematique(p)
     def evaluer(s, W, t=None, X=None, sec=None):
         """W : os -> matrice ; t : avancement 0..1 de la transformation (None : robot) ; X : mouvements propres par groupe, dans le repère de la voiture (roues) ;
         sec : petits déplacements secondaires par groupe. Toute pièce est rigide et montée sur un os ou sur un module. Rend un tableau (groupes, 26)."""
         out = np.zeros((len(s.G), 26), np.float32); N = {**W, **M.modules(W, 1. if t is None else t)}
         for k, g in enumerate(s.G):
-            n = g['nom']; out[k, 24:] = 1.; out[k, 25] = 1. if t is None or n not in s.tolerie else min(max((t - .62) / .2, 0.), 1.)      # ombre de la tôle : celle de la voiture, puis celle du robot
+            n = g['nom']; out[k, 24:] = 1.; out[k, 25] = 1. if t is None or n not in s.tolerie else min(max((M.ancien(t * M.DUREE) - .62) / .2, 0.), 1.)      # ombre de la tôle : celle de la voiture, puis celle du robot
             if 'os2' in g: s._ecrire(out[k], 0, N[g['os']]); s._ecrire(out[k], 12, N[g['os2']]); continue
             if 'verin' in g: m = s._verin(N, *g['verin'])
             elif g.get('neuf'): m = N[g['os']]

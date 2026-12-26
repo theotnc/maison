@@ -37,7 +37,7 @@ def bras_ik(W, P, c, cible, R=None, pole=(.8, .55, -.1), monde=False):
     """La main vient en cible (pivot du poignet, monde)."""
     s = 1 if c == '_d' else -1; d = Q.deux_os(W, 'bras' + c, 'avbras' + c, 'main' + c, cible, (np.eye(3) if monde else W['torse'][:3, :3]) @ A([pole[0], s * pole[1], pole[2]]), R); Q.enfants(W, P, ['main' + c])
     from rig import matq, slerp, quat
-    M = W['clav' + c]; r = M[:3, :3].T @ W['bras' + c][:3, :3]; W['epauliere' + c] = M @ autour(matq(slerp(A([1., 0, 0, 0]), quat(r), .42)), Q.pivot('epauliere' + c)); return d
+    M = W['clav' + c]; r = M[:3, :3].T @ W['bras' + c][:3, :3]; W['epauliere' + c] = M @ autour(Q.epaule(r), Q.pivot('epauliere' + c)); return d
 # ================= la Jeep : trajectoire, dérapage, suspension
 CG = A([1290., 0, 0]); RP = 354.; TF, TS = 1.45, 3.0; V0 = 11200.
 def _route():

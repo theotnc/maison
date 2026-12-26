@@ -3,6 +3,7 @@ import numpy as np
 A = np.asarray
 # os : (parent, pivot au repos)
 JAMBE, PIED, BRAS = 1.32, 1.25, 1.28      # carrure : chaque membre est dessiné plus court puis agrandi d'un bloc, les vis et les pignons restent ronds
+SUIT = .30      # part du balancement du bras suivie par l'épaulière
 SOL = -700.      # altitude du sol dans la pose de repos : les jambes font 59 % de la hauteur
 _C = dict(bassin=(None, (0, 0, 2480)), lombaire=('bassin', (40, 0, 2690)), dorsale=('lombaire', (60, 0, 3010)), torse=('dorsale', (60, 0, 3300)), cou=('torse', (-10, 0, 4075)), tete=('cou', (-40, 0, 4290)))
 _L = dict(clav=('torse', (70, 430, 3850)), epauliere=('clav', (50, 985, 3850)), bras=('clav', (50, 985, 3850)), avbras=('bras', (70, 1010, 2950)), main=('avbras', (40, 1010, 2060)),
@@ -49,6 +50,10 @@ def deux_os(W, haut, bas, bout, cible, pole, R_bout=None, rentre=(0., 0.), sens=
         r = (a1 - a0) / np.linalg.norm(a1 - a0); y = A([0, 1., 0]); y0 = y - r * (y @ r); y0 /= np.linalg.norm(y0); F0 = np.c_[r, y0, np.cross(r, y0)]
         w = (b1 - b0) / np.linalg.norm(b1 - b0); n = np.cross(u, p); n = -n if not sens and n @ (par[:3, :3] @ y) < 0 else n; n = n - w * (n @ w); n /= np.linalg.norm(n); return np.c_[w, n, np.cross(w, n)] @ F0.T
     R1 = orient(ph, pb, H, K); W[haut] = mat(R1, H - R1 @ ph); R2 = orient(b0, pe, K, E); W[bas] = mat(R2, K - R2 @ b0); R3 = R2 if R_bout is None else R_bout; W[bout] = mat(R3, E - R3 @ e0); return D - Dm
+def epaule(r, u=1.):
+    """Épaulière pour un bras tourné de r : son axe de roue reste parallèle à l'axe de charnière du bras (la roue tourne à plat contre lui, sans le couper) et elle suit une part du balancement."""
+    from rig import quat, matq, slerp
+    y = A([0, 1., 0]); s = _vers(y, r @ y); b = s.T @ r; a = np.degrees(np.arctan2(b[0, 2], b[0, 0])); q = s @ ry(SUIT * a); return q if u >= 1 else matq(slerp(A([1., 0, 0, 0]), quat(q), u))
 def enfants(W, pose, racines):
     """Recalcule les os situés sous les racines (après IK)."""
     fait = set(racines)
