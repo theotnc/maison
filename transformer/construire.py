@@ -16,7 +16,7 @@ def principal(voiture, out, vite=False, mods=None, nu=False, leger=False):
     for g in ([] if nu else armure.GR):
         for p, pl in g['pieces']:
             if p not in car: manque.add(p); continue
-            for m, V, N, F in (armure.couper(car[p], pl) if pl else car[p]):
+            for m, V, N, F in (armure.couper(car[p], pl) if pl else armure.lisible(p, car[p])):
                 if m.startswith('verre') and (p.startswith('vitre') or p in ('pare_brise', 'lunette')): m = 'vitre_noire'      # le robot remplit l'habitacle : vitres occultées
                 OBJ.append([g['nom'], m, V, N, F, None, None])
                 if m == 'peinture': OBJ.append([g['nom'], 'doublure', *doubler(V, N, F)])

@@ -24,6 +24,10 @@ def couper(prims, plans):
             F = np.vstack(G)
         if len(F): u, r = np.unique(F, return_inverse=True); out.append((m, V[u].astype(np.float32), N[u].astype(np.float32), r.reshape(-1, 3).astype(np.int32)))
     return out
+def lisible(nom, prims):
+    """Roues gauches : la voiture les tient d'une symétrie, qui met les inscriptions des flancs à l'envers ; retournées d'avant en arrière autour de leur axe, elles se lisent."""
+    if nom not in ('pneu_avg', 'pneu_arg', 'cache_moyeu_avg', 'cache_moyeu_arg'): return prims
+    c = 0. if nom.endswith('avg') else 2576.; r = A([-1, 1, 1], np.float32); return [(m, V * r + A([2 * c, 0, 0], np.float32), N * r, F[:, ::-1]) for m, V, N, F in prims]
 # plans : x<, x>, y<, y>, z<, z>
 def X(a=None, b=None): return [p for p in ((((-1, 0, 0), -a) if a is not None else None), (((1, 0, 0), b) if b is not None else None)) if p]
 def Y(a=None, b=None): return [p for p in ((((0, -1, 0), -a) if a is not None else None), (((0, 1, 0), b) if b is not None else None)) if p]
