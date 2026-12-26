@@ -37,7 +37,7 @@ def bielles(p, a0, phi, *K):
     """Parallélogramme : deux bielles a0 depuis p tournent de phi, le module reste parallèle."""
     p = A(p, float); return [R('x', p, *[(t, phi * k) for t, k in K]), R('x', p + a0, *[(t, -phi * k) for t, k in K])]
 # ================= squelette replié
-INC = -7.; KT = mat(ry(INC), A([95., 0, 3685]) - ry(INC) @ A([0, 0, 700.])); BAISSE = (-20., 0., -2280.); RENTRE = 808.; COURT = 300.; GUETRE = 1.; COU = -650.; TETE = -136.; MAIN = 330.
+INC = -7.; KT = mat(ry(INC), A([95., 0, 3685]) - ry(INC) @ A([0, 0, 700.])); BAISSE = (-20., 0., -2280.); RENTRE = 808.; COURT = 300.; GUETRE = 1.; COU = -650.; TETE = -152.; MAIN = 330.
 def _replie():
     F = {'torse': inv(KT), 'dorsale': T_(*BAISSE)}; b = Q.pivot('bassin'); F['bassin'] = mat(ry(-90), A([1269., 0, 690.]) - ry(-90) @ b); F['lombaire'] = F['bassin']; F['cou'] = F['torse'] @ T_(0, 0, COU); F['tete'] = F['cou'] @ T_(0, 0, TETE)
     for c, s in (('_d', 1), ('_g', -1)):

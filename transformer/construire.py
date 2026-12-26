@@ -48,7 +48,7 @@ def principal(voiture, out, vite=False, mods=None, nu=False, leger=0.):
             from kit import frame; M = np.eye(4); M[:3, :3] = frame(-d if c else d); M[:3, 3] = o_
         else: return V.astype(float), N.astype(float)
         return V @ M[:3, :3].T + M[:3, 3], N @ M[:3, :3].T
-    if leger: OBJ = [o for o in (alleger(o, leger) for o in OBJ) if len(o[4])]
+    if leger: net = leger <= 6; OBJ = [o for o in (o if net and o[0] in ('tete', 'minerve', 'cou') else alleger(o, leger) for o in OBJ) if len(o[4])]      # la tête, vue de près à la fin, garde tout son détail
     if not vite:
         import occlusion as oc; hid = {g['nom'] for g in GN if g.get('cache')}; L = [(k, *monde(o), o[4], 'verre' in o[1], 'verre' not in o[1] and o[0] not in hid) for k, o in enumerate(OBJ)]
         AO, _ = oc.cuire(L, 48, (-3000, -3000, 3000, 3000), 50); OBJ = [list(o) for o in OBJ]; oc.affiner(OBJ, AO, monde, 48)
@@ -80,7 +80,7 @@ def usure(V, N, F, large=7.5):
     ang = np.degrees(np.arccos(np.clip(np.einsum('ij,ij->i', n[A_], n[B_]), -1, 1))); cx = np.einsum('ij,ij->i', n[A_], c[B_] - c[A_]) < 0; g = (ang > 11) & cx & (l[q] > 5); s = np.zeros(nf); hl = lambda t_: a[t_] / l[q]; ga, gb = g & (hl(A_) < large), g & (hl(B_) < large); np.maximum.at(s, A_[ga], ang[ga]); np.maximum.at(s, B_[gb], ang[gb]); m = (ha < large) & (s > 11); us = np.zeros(len(V), np.uint8)
     if not m.any(): return V, N, F, us
     d = np.unique(F[m]); r = np.arange(len(V)); r[d] = len(V) + np.arange(len(d)); F = F.copy(); F[m] = r[F[m]]; V, N = np.vstack([V, V[d]]), np.vstack([N, N[d]]); us = np.r_[us, np.full(len(d), 255, np.uint8)]; u, i = np.unique(F, return_inverse=True); return V[u], N[u], i.reshape(-1, 3), us[u]
-USE = ('carrosse', 'blindage', 'graphite', 'titane', 'acier_robot', 'bronze', 'alu_robot')
+USE = ('carrosse', 'blindage', 'graphite', 'titane', 'acier_robot', 'bronze', 'dore', 'alu_robot')
 def _fini(a):
     import hashlib
     i, m, x, lg = a; h = hashlib.md5(A(x[0], np.float32).tobytes() + A(x[1], np.int32).tobytes() + (A(x[2], np.float32).tobytes() if len(x) == 3 and np.ndim(x[2]) == 1 else b'') + ((b'u2' if lg == 7.5 else b'u3') if m in USE else b'')).hexdigest(); c = f'{CACHE}/{h[:2]}/{h}.pkl'

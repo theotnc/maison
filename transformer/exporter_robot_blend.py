@@ -10,7 +10,7 @@ import numpy as np
 ICI = os.path.dirname(os.path.abspath(__file__)); warnings.filterwarnings('ignore', category=DeprecationWarning); sys.path[:0] = [ICI, ICI + '/outils']
 A = np.asarray; P3 = A([[1., 0, 0], [0, 0, 1], [0, -1, 0]]); IPS = 24; REPOS, TENUE = 24, 60
 def lin(h): v = A([int(h[i:i + 2], 16) for i in (1, 3, 5)]) / 255; return tuple(np.where(v <= .04045, v / 12.92, ((v + .055) / 1.055) ** 2.4))
-ROBOT = dict(marquage=('#b9b5a8', .78, 0, 0, 0), alu_robot=('#b9bcbf', .32, .95, 0, .88), acier_robot=('#969ba0', .34, .94, 0, .76), fonte_robot=('#7d7f80', .42, .9, 0, 0), titane=('#8d8880', .36, .95, 0, .70), blindage=('#828990', .34, .80, .45, .66), graphite=('#4a5056', .46, .8, 0, .42), carrosse=('#343a42', .40, .78, .55, .46), bronze=('#7a6146', .42, .92, 0, .62), doublure=('#1b1d20', .55, .55, 0, .55), vitre_noire=('#040506', .10, 0, 1, 0), oeil=('#9fd6ff', .3, 0, 0, 0), lueur=('#ffd9a0', .3, 0, 0, 0))
+ROBOT = dict(marquage=('#b9b5a8', .78, 0, 0, 0), alu_robot=('#b9bcbf', .32, .95, 0, .88), acier_robot=('#969ba0', .34, .94, 0, .76), fonte_robot=('#7d7f80', .42, .9, 0, 0), titane=('#8d8880', .36, .95, 0, .70), blindage=('#828990', .34, .80, .45, .66), graphite=('#4a5056', .46, .8, 0, .42), carrosse=('#343a42', .40, .78, .55, .46), bronze=('#7a6146', .42, .92, 0, .62), doublure=('#1b1d20', .55, .55, 0, .55), vitre_noire=('#040506', .10, 0, 1, 0), dore=('#b08a4c', .34, .94, 0, .70), oeil=('#0b2c5e', .3, 0, 0, 0), pupille=('#9fd6ff', .3, 0, 0, 0), lueur=('#ffd9a0', .3, 0, 0, 0))
 def quats(R):
     """Rotations (n, 3, 3) -> quaternions (w, x, y, z) sans saut de signe."""
     n = len(R); K = np.empty((n, 4, 4)); m = R
@@ -77,7 +77,7 @@ def principal(dossier, sortie, essai=False):
         else: q = mt.get(k) or mt['acier']; c, r, me, v, o = q['c'], q['r'], q['m'], q.get('v', 0), q.get('o', 1)
         m = Mt[k] = bpy.data.materials.new(k); m.use_nodes = True; nt_ = m.node_tree; b = nt_.nodes['Principled BSDF'].inputs; b['Base Color'].default_value = (*c, 1); b['Roughness'].default_value = r; b['Metallic'].default_value = me; b['Coat Weight'].default_value = v; m.diffuse_color = (*c, o); m.metallic = me; m.roughness = r
         if o < 1: b['Alpha'].default_value = o; m.surface_render_method = 'BLENDED'
-        elif k in ('oeil', 'lueur'): b['Emission Color'].default_value = (.018, .28, 1., 1) if k == 'oeil' else (1., .45, .1, 1); b['Emission Strength'].default_value = 6.
+        elif k in ('oeil', 'pupille', 'lueur'): b['Emission Color'].default_value = dict(oeil=(.004, .12, 1., 1), pupille=(.12, .45, 1., 1), lueur=(1., .45, .1, 1))[k]; b['Emission Strength'].default_value = 6.
         else:
             nd = lambda t, x, y, **z: (lambda n: ([setattr(n, a, w) for a, w in z.items()], setattr(n, 'location', (x, y)), n)[-1])(nt_.nodes.new(t)); li = nt_.links.new
             at = nd('ShaderNodeAttribute', -1100, 100, attribute_name='patine'); sp = nd('ShaderNodeSeparateColor', -920, 100); li(at.outputs['Color'], sp.inputs[0]); ao = nd('ShaderNodeMapRange', -740, 220); ao.inputs['To Min'].default_value = .18; li(sp.outputs[0], ao.inputs['Value'])

@@ -25,8 +25,8 @@ def debout(t=0.):
 # pose finale : poids sur la jambe droite, hanche poussée de ce côté, épaules penchées à l'inverse, jambe gauche souple et pied ouvert, dos un peu voûté, bras lourds et dissymétriques
 POSE = dict(bassin=(4., 3., -7.), lombaire=(-2.6, -5., 2.5), dorsale=(-3.4, -7., 4.5), torse=(-2., -6., 4.5), cou=(1.4, -6., 2.), tete=(2.4, 17., 5.), y=96., z=-176.)
 # bras libres : ils pendent. Angles dans le repère du sol, en secondes du film, jamais par rapport au buste : quand il se penche, ils restent sous l'épaule et balancent (écart, balancement vers l'avant, vrille, coude)
-BRAS = {'_g': ([(7.0, 30.), (7.6, 29.), (8.3, 22.), (9.0, 17.), (10.2, 15.), (11.4, 14.), (12.3, 17.), (13.0, 12.), (13.7, 13.)], [(7.0, 3.), (7.6, 6.), (8.2, 4.), (9.4, -13.), (10.3, -21.), (11.1, -17.), (11.8, -6.), (12.4, 5.), (12.95, -3.), (13.5, 2.), (14.0, 0.)], 7., [(7.0, 37.), (7.6, 35.), (8.3, 24.), (9.4, 15.), (10.4, 13.), (11.4, 17.), (12.45, 25.), (13.0, 18.), (13.6, 24.), (14.2, 22.)]),
-        '_d': ([(8.6, 26.), (10.4, 24.), (11.1, 18.), (12.3, 18.), (13.0, 14.), (13.7, 15.)], [(8.6, 4.), (10.4, 6.), (11.1, 0.), (11.8, -9.), (12.4, 7.), (12.95, -3.), (13.5, 2.), (14.0, 1.)], 4., [(8.6, 40.), (10.4, 36.), (11.2, 28.), (12.0, 24.), (12.5, 32.), (13.1, 25.), (13.7, 31.), (14.3, 30.)])}
+BRAS = {'_g': ([(7.0, 30.), (7.6, 29.), (8.3, 22.), (9.0, 17.), (10.2, 15.), (11.4, 14.), (12.6, 16.), (13.8, 12.5), (15.0, 13.)], [(7.0, 3.), (7.6, 6.), (8.2, 4.), (9.4, -13.), (10.3, -21.), (11.1, -17.), (11.9, -6.), (12.85, 4.), (14.1, -1.5), (15.4, .5)], 7., [(7.0, 37.), (7.6, 35.), (8.3, 24.), (9.4, 15.), (10.4, 13.), (11.5, 17.), (12.9, 25.), (14.2, 20.5), (15.5, 22.)]),
+        '_d': ([(8.6, 26.), (10.4, 24.), (11.1, 18.), (12.5, 17.5), (13.8, 14.5), (15.0, 15.)], [(8.6, 4.), (10.4, 6.), (11.1, 0.), (11.95, -6.), (13.15, 5.), (14.4, -.5), (15.6, 1.)], 4., [(8.6, 40.), (10.4, 36.), (11.2, 28.), (12.05, 25.), (13.3, 32.), (14.5, 29.), (15.7, 30.)])}
 PREND = {'_g': (6.7, 7.7), '_d': (8.7, 9.3)}      # passage de la pose clé à la pose pendante ; à droite, la main tient alors le genou
 def _pend(c, W, vrai):
     """Rotation du bras dans son parent et flexion du coude, bras pendant sous l'épaule."""
@@ -99,7 +99,7 @@ GENOU_G = A([1101., -520., 432.]); POINTE = 2535.      # genou gauche au sol ; p
 T_GENOU, T_LEVE, T_POSE, T_POUSSE, T_DECOLLE, T_REJOINT = 6.35, 6.55, 7.95, 9.75, 11.45, 12.8      # genou au sol, pied droit levé, posé, début de poussée, pied gauche décollé, posé
 def _choc(s, *L):
     """Le corps encaisse un appui : il s'enfonce, remonte, se tasse. L'effort monte en .3 s, la vitesse ne saute pas."""
-    return sum(an.choc(s, t0, a, 1.35, .38) * float(lisse(rampe(s, t0 - .02, t0 + .30))) for t0, a in L)
+    return sum(an.choc(s, t0, a, *(f or (1.35, .38))) * float(lisse(rampe(s, t0 - .02, t0 + (.55 if f else .30)))) for t0, a, *f in L)
 _TEMPO = ((7.9, 7.9), (8.3, 8.3), (8.55, 8.62), (8.75, 9.05), (8.95, 9.65), (9.2, 10.22), (9.55, 10.62), (9.95, 10.96), (10.5, 11.4), (11.1, 11.92), (11.65, 12.33), (12.25, 12.8), (12.95, 13.3), (14.5, 14.5))
 def _tempo():
     from scipy.interpolate import PchipInterpolator
@@ -114,13 +114,13 @@ def _lever(s, W1, P1):
     k = lambda i, *K: _courbe(s, [(S_H, d0[i]), *K], v0[i])
     x = k(0, (5.9, 1235.), (6.35, 1185.), (7.2, 1150.), (7.95, 1100.), (8.5, 1132.), (9.2, 1172.), (9.7, 1186.), (10.35, 1075.), (10.9, 890.), (11.45, 680.), (12.1, 470.), (12.8, 345.), (13.6, fin[0] + 12), (DUREE, fin[0]))
     y = k(1, (5.9, -90.), (6.45, -170.), (7.2, -215.), (7.95, -120.), (8.6, -84.), (9.2, -52.), (9.75, -8.), (10.35, 74.), (10.9, 190.), (11.45, 265.), (12.1, 270.), (12.8, 150.), (13.5, -20.), (DUREE, fin[1]))
-    z = k(2, (5.85, 1500.), (6.35, 1745.), (7.0, 1770.), (7.95, 1790.), (8.6, 1758.), (9.2, 1722.), (9.65, 1700.), (10.2, 1762.), (10.6, 1900.), (11.0, 2180.), (11.45, 2580.), (11.95, 2900.), (12.5, fin[2] - 25), (12.8, fin[2] - 10), (13.6, fin[2] + 4), (DUREE, fin[2])) + _choc(vrai, (T_GENOU, 46.), (T_POSE, 60.), (R_REJOINT, 52.))
+    z = k(2, (5.85, 1500.), (6.35, 1745.), (7.0, 1770.), (7.95, 1790.), (8.6, 1758.), (9.2, 1722.), (9.65, 1700.), (10.2, 1762.), (10.6, 1900.), (11.0, 2180.), (11.45, 2580.), (11.95, 2900.), (12.5, fin[2] - 25), (12.8, fin[2] - 10), (13.6, fin[2] + 4), (DUREE, fin[2])) + _choc(vrai, (T_GENOU, 46.), (T_POSE, 60.), (R_REJOINT, 40., .85, .5))
     p = k(3, (5.9, -80.), (6.35, -62.), (7.2, -30.), (7.95, -14.), (8.35, -11.5), (9.2, -13.5), (9.75, -17.), (10.35, -24.), (10.9, -27.), (11.45, -20.), (12.1, -9.), (12.8, -3.), (DUREE, fe[0])); r = k(4, (6.35, 5.), (7.2, 8.), (7.95, 3.), (9.2, -.5), (10.35, -4.), (11.0, -7.), (11.7, -6.), (12.4, -8.), (12.8, -2.), (13.4, 2.), (DUREE, fe[1])); l = k(5, (6.35, -3.), (7.2, 9.), (7.95, 13.), (9.2, 11.), (10.35, 9.), (11.45, 6.), (12.3, -8.), (12.8, -9.), (13.6, -1.), (DUREE, fe[2]))
     R = _bati((p, r, l)); pb = Q.pivot('bassin'); W['bassin'] = mat(R, A([x, y, z]) - R @ pb)
     # buste : il part vers l'avant avant le bassin, reste penché pendant la poussée et se redresse en dernier
     h = lambda i, *K: _courbe(s, [(S_H, e0[i]), *K], w0[i])
-    tp = h(0, (5.9, -3.), (6.35, -13.), (7.2, -17.), (7.95, -13.), (8.6, -18.), (9.2, -24.), (9.75, -31.), (10.35, -39.), (10.9, -42.), (11.45, -35.), (12.1, -24.), (12.8, -17.), (13.5, ft[0] - 4.), (DUREE, ft[0])) + _choc(vrai, (T_GENOU, 2.5), (T_POSE, 5.), (R_REJOINT, 3.))
-    tr = h(1, (5.9, 2.), (6.35, -3.), (7.2, 6.), (7.95, 1.), (9.2, -3.), (10.35, -5.), (11.0, -3.), (11.8, 3.), (12.8, 2.), (13.4, -1.), (DUREE, ft[1])) + _choc(vrai, (T_POSE + .05, 2.5), (R_REJOINT + .05, -2.)); tl = h(2, (5.9, 3.), (6.6, -7.), (7.4, -9.), (8.2, 3.), (9.2, 7.), (10.35, 11.), (11.2, 8.), (12.2, -5.), (12.8, -6.), (13.7, 1.), (DUREE, ft[2]))
+    tp = h(0, (5.9, -3.), (6.35, -13.), (7.2, -17.), (7.95, -13.), (8.6, -18.), (9.2, -24.), (9.75, -31.), (10.35, -39.), (10.9, -42.), (11.45, -35.), (12.1, -24.), (12.8, -17.), (13.5, ft[0] - 4.), (DUREE, ft[0])) + _choc(vrai, (T_GENOU, 2.5), (T_POSE, 5.), (R_REJOINT, 2.2, .85, .5))
+    tr = h(1, (5.9, 2.), (6.35, -3.), (7.2, 6.), (7.95, 1.), (9.2, -3.), (10.35, -5.), (11.0, -3.), (11.8, 3.), (12.8, 2.), (13.4, -1.), (DUREE, ft[1])) + _choc(vrai, (T_POSE + .05, 2.5), (R_REJOINT + .05, -1.4, .85, .5)); tl = h(2, (5.9, 3.), (6.6, -7.), (7.4, -9.), (8.2, 3.), (9.2, 7.), (10.35, 11.), (11.2, 8.), (12.2, -5.), (12.8, -6.), (13.7, 1.), (DUREE, ft[2]))
     rel = R.T @ _bati((tp, tr, tl)); w = lisse(rampe(s, 5.7, 8.6)); parts = A([0., 90 / 97, 7 / 97]) * (1 - w) + A([.30, .40, .30]) * w; M_ = W['bassin']; fait = 0.
     for o, part, (a, b) in zip(('lombaire', 'dorsale', 'torse'), parts, ((6.1, 7.6), (6.35, 8.3), (7.0, 8.9))):      # la colonne se redéploie étage par étage
         g = matq(slerp(A([1., 0, 0, 0]), quat(rel), fait)).T @ matq(slerp(A([1., 0, 0, 0]), quat(rel), min(fait + part, 1.))); fait += part; q, d = slerp(quat(g), local(W1, o)[0], float(lisse(rampe(s, 13., 14.4)))), mele(_L0[o], local(W1, o), float(lisse(rampe(s, a, b))))[1]; M_ = W[o] = M_ @ remonte(q, d, Q.OS[o][1])
@@ -185,7 +185,7 @@ def _jambe_avant(W, W1, s, t):
 def _jambe_arriere(W, W1, s, t):
     """Gauche : le genou se pose, porte le corps, puis les orteils poussent ; le pied décolle quand la jambe avant est presque tendue."""
     c = '_g'; h = (W['cuisse_g'] @ np.r_[Q.pivot('cuisse_g'), 1])[:3]; D = _depart(); F = W1['pied_g']; cp = Q.pivot('pied_g'); fin = (F @ np.r_[cp, 1])[:3]; tg = cles(s, [(S_H, 0.), (5.6, -16.), (T_GENOU, -65.), (9.7, -65.), (10.6, -54.), (T_DECOLLE, -66.), (11.95, -38.), (12.5, 6.), (T_REJOINT - .06, 9.), (T_REJOINT + .12, 0.), (DUREE, 0.)]); C, R, pli = _pied(c, s, tg, None, POINTE, -455., 0.); pli = max(pli, 0.) * (1 - float(lisse(rampe(s, T_DECOLLE, 12.3))))
-    if s > T_DECOLLE: C = _trajet(s, [(T_DECOLLE, _pied(c, s, -66., None, POINTE, -455.)[0]), (11.95, (1930., -560., 830.)), (12.42, (1010., -690., 580.)), (T_REJOINT - .06, fin + [30, 0, 52.]), (T_REJOINT + .12, fin)]) if s < T_REJOINT + .12 else fin; q = lisse(rampe(s, T_DECOLLE, T_REJOINT)); R = rz(LACET['_g'] * q) @ ry(tg)
+    if s > T_DECOLLE: C = _trajet(s, [(T_DECOLLE, _pied(c, s, -66., None, POINTE, -455.)[0]), (11.95, (1930., -560., 830.)), (12.42, (1010., -690., 580.)), (T_REJOINT - .06, fin + [92, 0, 92.]), (T_REJOINT + .12, fin)]) if s < T_REJOINT + .12 else fin; q = lisse(rampe(s, T_DECOLLE, T_REJOINT)); R = rz(LACET['_g'] * q) @ ry(tg)
     R = R if s < T_REJOINT + .12 else matq(slerp(quat(rz(LACET['_g'])), quat(F[:3, :3]), lisse(rampe(s, T_REJOINT + .12, T_REJOINT + .6))))
     G = _genou(h, C, _LT[0], _LS[0], A([-1., -.22, 0.])); f_ = lisse(rampe(s, 13.2, 14.3)); G = G * (1 - f_) + (W1['tibia_g'] @ np.r_[Q.pivot('tibia_g'), 1])[:3] * f_; w = lisse(rampe(s, T_POUSSE + .1, T_POUSSE + .95)); G = GENOU_G * (1 - w) + G * w
     if s < T_GENOU: w = lisse(rampe(s, S_H, T_GENOU)); g0 = D['genou_g'][0] + D['genou_g'][1] * min(s - S_H, .3) * (1 - w); G = g0 * (1 - w) + GENOU_G * w
