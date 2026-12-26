@@ -73,7 +73,7 @@ def groupe(bpy):
 
 
 BROSSE = dict(alu_robot=1., acier_robot=1., titane=.9, bronze=.9, dore=.9, blindage=.6, carrosse=.35, fonte_robot=.4, alu_brut=.6, alu=.6, tole_alu=.6, acier=.6, acier_brut=.6)
-PROPRE = dict(peinture=.22, peinture_noire=.25, peinture_int=.3, carrosse=.55, miroir=.2, chrome=.3, reflecteur=.2, dore=.6)      # la carrosserie reste noire et vernie
+PROPRE = dict(peinture=.14, peinture_noire=.18, peinture_int=.3, carrosse=.55, miroir=.2, chrome=.3, reflecteur=.2, dore=.6)      # la carrosserie reste noire et vernie
 
 
 def brancher(bpy, nt, k, c, r, me, us):
@@ -82,3 +82,4 @@ def brancher(bpy, nt, k, c, r, me, us):
     e['Couleur'].default_value = (*c, 1); e['Rugosité'].default_value = r; e['Métal'].default_value = me; e['Métal à nu'].default_value = (u, u * .985, u * .96, 1); e['Usure des arêtes'].default_value = .85 if us else 0.; e['Brossage'].default_value = BROSSE.get(k, 0.); e['Crasse'].default_value = PROPRE.get(k, .85)
     for a, s in (('Couleur', 'Base Color'), ('Rugosité', 'Roughness'), ('Métal', 'Metallic'), ('Relief', 'Normal')): nt.links.new(n.outputs[a], b.inputs[s])
     if BROSSE.get(k, 0) > .5: b.inputs['Anisotropic'].default_value = .4
+    if k in ('peinture', 'peinture_noire', 'peinture_int'): b.inputs['Specular IOR Level'].default_value = .10      # sous le vernis, un noir profond

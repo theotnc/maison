@@ -20,5 +20,6 @@ H = x.shape[0]; vif = np.minimum(np.maximum(x - 1.1, 0), 9); x = x + sum(p * flo
 Y, X = np.mgrid[:H, :x.shape[1]]; d = np.hypot((X / x.shape[1] - .5), (Y / H - .5)); x = x * (1 - .30 * np.clip((d - .30) / .45, 0, 1) ** 2)[:, :, None] * ex
 I = np.array([[.59719, .35458, .04823], [.076, .90834, .01566], [.0284, .13383, .83777]], np.float32); O = np.array([[1.60475, -.53108, -.07367], [-.10208, 1.10813, -.00605], [-.00327, -.07276, 1.07602]], np.float32)
 x = np.maximum(x, 0) @ I.T; x = (x * (x + .0245786) - .000090537) / (x * (.983729 * x + .432951) + .238081); x = np.clip(x @ O.T, 0, 1)
+x = x * (1 - .16) + .16 * x * x * (3 - 2 * x); x = np.maximum(x - .004, 0) / .996      # contraste de tirage
 x = np.where(x <= .0031308, x * 12.92, 1.055 * x ** (1 / 2.4) - .055); x = x + np.random.default_rng(1).normal(0, .006, x.shape[:2])[:, :, None]
 Image.fromarray((np.clip(x, 0, 1) * 255 + .5).astype(np.uint8)).save(sys.argv[2], quality=95, subsampling=0)
