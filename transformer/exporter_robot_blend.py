@@ -34,10 +34,10 @@ def principal(dossier, sortie, essai=False):
     OS = {o: (p, A(c, float), None) for o, (p, c) in Q.OS.items()}
     def axe(n):
         """Pivot, direction et légende de la première liaison du module, au repos du robot."""
-        o, pere, L, mir, _ = M_.MOD[n]; K = M_.pose_tole(n); s = A([1., -1., 1.]) if mir else 1.; r = next((l for l in L if isinstance(l, M_.R)), None); leg = []
+        o, pere, L, mir, _ = M_.MOD[n]; K = M_.pose_tole(n); s = A([1., -1., 1.]) if mir else 1.; r = next((l for l in L if isinstance(l, (M_.R, M_.RV))), None); leg = []
         for l in L:
-            v = [k[1] for k in l.K]; leg.append(f"charnière {l.axe} : {min(v):.0f}° à {max(v):.0f}°" if isinstance(l, M_.R) else f"rail : {np.linalg.norm(l.v) * (max(v) - min(v)):.0f} mm")
-        if r is not None: p, d = r.p * s, dict(x=A([1., 0, 0]), y=A([0, 1., 0]), z=A([0, 0, 1.]))[r.axe]
+            v = [k[1] for k in l.K]; leg.append(f"charnière {getattr(l, 'axe', 'oblique')} : {min(v):.0f}° à {max(v):.0f}°" if isinstance(l, (M_.R, M_.RV)) else f"rail : {np.linalg.norm(l.v) * (max(v) - min(v)):.0f} mm")
+        if r is not None: p, d = r.p * s, r.a * s if isinstance(r, M_.RV) else dict(x=A([1., 0, 0]), y=A([0, 1., 0]), z=A([0, 0, 1.]))[r.axe]
         else: d = L[0].v * s; d = d / max(np.linalg.norm(d), 1e-9) if np.linalg.norm(d) > 1e-6 else A([0, 0, 1.]); p = None
         return p, K, K[:3, :3] @ d, ' ; '.join(leg)
     cen = {}
