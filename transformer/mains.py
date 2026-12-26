@@ -151,11 +151,11 @@ def cuire(dossier):
                     if a is not None and a < 48: w = float(lisse(rampe(s, t1 - .28 + .03 * j, t1 - .02 + .03 * j))) * (1 - float(lisse(rampe(s, t2 + .22 - .05 * j, t2 + .42 - .05 * j)))); cib[q] = cib[q] * (1 - w) + a * w; raide[q] *= 1 + 2.5 * w; raide[q + 1:q + 4] *= 1 + 1.2 * w; lim[q] = a
                 if i % 2 == 0 or 16 not in garde: garde[16] = Do[k].pouce_sol(pose, x[17], x[18], x[19])
                 lim[16] = garde[16]
-            if k == 0 and 8.3 < s < 11.3:
+            if k == 0 and 8.3 < s < 11.4:
                 loin = lambda P: _loin(C, W[i], P); serre = float(lisse(rampe(s, 9.55, 10.0)) * (1 - lisse(rampe(s, 10.7, 11.0))))
                 y = A([Do[0].prise(pose, j, x[j * 4 + 1], loin, 54. - 14. * serre) for j in range(4)]) if prec is None or i % 2 == 0 else brut; brut = y; prec = y if prec is None else prec + (y - prec) * .16
                 for j in range(4):
-                    q = j * 4; w = float(lisse(rampe(s, 8.48 + .07 * j, 8.72 + .07 * j)) * (1 - lisse(rampe(s, 11.12 - .06 * j, 11.3 - .06 * j)))); a, b, d = prec[j]; cib[q] = cib[q] * (1 - w) + a * w; cib[q + 2] = cib[q + 2] * (1 - w) + b * w; cib[q + 3] = cib[q + 3] * (1 - w) + d * w; raide[q:q + 4] *= 1 + .7 * w; jeu = 3 + 75 * (1 - float(lisse(rampe(s, 8.36 + .03 * j, 8.74 + .03 * j)) * (1 - lisse(rampe(s, 11.02, 11.30))))); lim.update({q: max(a, brut[j][0]) + jeu, q + 2: max(b, brut[j][1]) + jeu, q + 3: max(d, brut[j][2]) + jeu})      # la tôle arrête le doigt ; la butée se resserre à mesure que la main descend
+                    q = j * 4; w = float(lisse(rampe(s, 8.48 + .07 * j, 8.72 + .07 * j)) * (1 - lisse(rampe(s, 11.00 - .05 * j, 11.36 - .05 * j)))); a, b, d = prec[j]; cib[q] = cib[q] * (1 - w) + a * w; cib[q + 2] = cib[q + 2] * (1 - w) + b * w; cib[q + 3] = cib[q + 3] * (1 - w) + d * w; raide[q:q + 4] *= 1 + .7 * w; jeu = 3 + 75 * (1 - float(lisse(rampe(s, 8.36 + .03 * j, 8.74 + .03 * j)) * (1 - lisse(rampe(s, 10.96, 11.36))))); lim.update({q: max(a, brut[j][0]) + jeu, q + 2: max(b, brut[j][1]) + jeu, q + 3: max(d, brut[j][2]) + jeu})      # la tôle arrête le doigt ; la butée se resserre à mesure que la main descend
             u = np.zeros(ND); L_ = .36; fl = tire(i, ax[i, 0], ah, .36); ec = tire(i, ax[i, 1], ah, .36); lib = 1 - .9 * tenu
             for j in range(4): u[j * 4:j * 4 + 4] = A([1.0, .35, .75, .5]) * [fl, ec, fl, fl] * lib * (1 + .12 * (j - 1.5))
             u[16:19] = fl * .5 * lib; u[20] = tire(i, ax[i, 0], al, .62) * 1.15 * (1 - tenu); u[21] = tire(i, ax[i, 1], al, .62) * .8 * (1 - tenu)
