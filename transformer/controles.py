@@ -82,5 +82,5 @@ def mouvement(m, n=113):
     print('rigidité : écart de volume maximal', f'{det:.1e}'); print('sous le sol :', [(k, round(b), round(t, 2)) for k, (b, t) in sorted(bas.items(), key=lambda x: x[1][0])[:14] if b < -12] or 'rien')
     print('à-coups (mm par image au carré, 20 im/s) :', [(k, round(a), round(t, 2)) for k, (a, t) in sorted(saut.items(), key=lambda x: -x[1][0])[:8]])
     for c, l in pied.items():
-        l = np.array(l); z = l[:, 2]; pose = np.abs(np.diff(z)) < .6; pose &= z[1:] < (405 if c.startswith('main') else 345); g = np.linalg.norm(np.diff(l[:, :2], axis=0), axis=1)[pose]; print(c, 'posé', int(pose.sum()), 'images, glissement maximal', round(float(g.max()), 1) if len(g) else '-', 'mm par image')
+        l = np.array(l); z = l[:, 2]; pose = np.abs(np.diff(z)) < .6; pose &= z[1:] < (480 if c.startswith('main') else Q.pivot('pied_d')[2] - Q.SOL + 4); g = np.linalg.norm(np.diff(l[:, :2], axis=0), axis=1)[pose]; print(c, 'posé', int(pose.sum()), 'images, glissement maximal', round(float(g.max()), 1) if len(g) else '-', 'mm par image')
 if __name__ == '__main__': globals()[sys.argv[2]](Modele(sys.argv[1]))

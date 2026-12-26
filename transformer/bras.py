@@ -24,7 +24,7 @@ def construire():
     ajoute(g, 'chrome', sphere(b, 126, 72)); ajoute(g, 'caoutchouc', place(ring([(92, -6), (92, 26), (118, 22), (126, 4), (126, -6)], 3, 64), b - v3(0, 108, 0), (0, 1, 0))); ajoute(g, 'boulon', couronne(b - v3(0, 150, 0), (0, 1, 0), 112, 10, 9)); greffe(g, a * .45 + b * .55 + v3(-112, -90, 0), (-1, .06, 0), (0, 0, 1), 250, 130, 31, 1., 24); greffe(g, a * .45 + b * .55 + v3(0, -90, 94), (0, 0, 1), (1, 0, 0), 150, 250, 32, 1., 22)
     piece('clavicule', 'clav', g, 'd'); verin('leve_epaule', 'torse*', (190, 330, 3560), 'clav', (150, 700, 3770), 30, 'd', ax_a=(1, 0, 0))
     # ================= bras
-    o = Pv('bras_d'); e = Pv('avbras_d'); g = {}; ax = lambda t: o + (e - o) * t
+    o = Pv('bras_d'); e = Q.DESSIN['avbras']; ECH.update(Q.ECHELLE); g = {}; ax = lambda t: o + (e - o) * t
     ajoute(g, 'acier_robot', place(ring([(60, 88), (60, 150), (120, 150), (150, 128), (150, 96), (134, 88)], 4, 64), o, (0, 0, -1))); ajoute(g, 'boulon', couronne(o - v3(0, 0, 150), (0, 0, -1), 104, 12, 8)); ajoute(g, 'graphite', cyl(o - v3(0, 0, 80), o - v3(0, 0, 210), 96, 92, 56))
     ajoute(g, 'acier_robot', membre([(ax(.24), 88, 82), (ax(.34), 108, 98), (ax(.70), 96, 90), (ax(.80), 70, 84)], 7)); 
     for y in (-1, 1): ajoute(g, 'alu_robot', cv([ax(.78) + v3(x, y * k, 0) for x in (-78, 78) for k in (74, 116)] + [e + v3(x, y * k, z) for x, z in ((-92, 40), (92, 40), (-92, -40), (92, -40), (-46, -92), (46, -92)) for k in (80, 116)], 6)); ajoute(g, 'boulon', *[vis(e + v3(x, y * 115, z), (0, y, 0), 8) for x, z in ((-66, 62), (66, 62))])
@@ -37,7 +37,7 @@ def construire():
     piece('bras_noyau', 'bras', g, 'd')
     verin('biceps', 'bras', ax(.30) + v3(-104, -52, 0), 'avbras', e + v3(-128, -52, -150), 26, 'd'); verin('triceps', 'bras', ax(.34) + v3(104, 52, 0), 'avbras', e + v3(132, 52, -40), 28, 'd', course=.6)
     # ================= avant-bras
-    w = Pv('main_d'); g = {}; ax = lambda t: e + (w - e) * t; moyeu(g, e, (0, 1, 0), 104, 156, dents=24, n=8)
+    w = Q.DESSIN['main']; g = {}; ax = lambda t: e + (w - e) * t; moyeu(g, e, (0, 1, 0), 104, 156, dents=24, n=8)
     ajoute(g, 'acier_robot', cv([e + v3(x, y, z) for x, z in ((-84, 30), (84, 30), (-96, -60), (96, -60)) for y in (-60, 60)] + [ax(.2) + v3(x, y, 0) for x in (-112, 112) for y in (-86, 86)], 7), membre([(ax(.2), 116, 92), (ax(.42), 126, 100), (ax(.80), 92, 80), (ax(.88), 78, 74)], 7))
     feuillete(g, [(-88, -250), (64, -250), (104, 120), (80, 226), (-80, 226), (-108, 120)], 26, ax(.52) - v3(0, 100, 0), (0, -1, -.03), b=5, cran=((-90, 40, 90, 40), (-80, -120, 70, -120), (0, 40, 0, 216))); ajoute(g, 'boulon', *[vis(ax(.52) + v3(x, -127, z), (0, -1, 0), 7.5, creuse=True) for x, z in ((-70, 190), (70, 190), (-66, -216), (48, -216), (-80, 80), (78, 80))])
     feuillete(g, [(-60, -230), (60, -230), (84, 60), (60, 200), (-60, 200), (-84, 60)], 26, ax(.50) - v3(126, 0, 0), (-1, 0, -.05), b=5, cran=((-70, -20, 70, -20), (-60, -140, 60, -140))); greffe(g, ax(.32) + v3(120, 0, 0), (1, 0, 0), (0, 0, 1), 150, 190, 51, 1., 30); greffe(g, ax(.68) + v3(104, 0, 0), (1, 0, .08), (0, 0, 1), 130, 200, 52, 1.1, 28); greffe(g, ax(.5) + v3(0, 98, 0), (0, 1, 0), (0, 0, 1), 200, 420, 53, .9, 26)
@@ -48,7 +48,7 @@ def construire():
     # coiffe de coude
     ajoute(g, 'blindage', cv([e + v3(x, y, z) for x, y, z in ((128, 58, 40), (128, -58, 40), (150, 40, 84), (150, -40, 84), (172, 34, 10), (172, -34, 10), (150, 58, -110), (150, -58, -110), (116, 62, -120), (116, -62, -120), (120, 40, 70), (120, -40, 70))], 5)); ajoute(g, 'acier_robot', cv([e + v3(x, y, z) for x in (92, 124) for y in (-30, 30) for z in (-90, -30)], 4)); piece('avbras_noyau', 'avbras', g, 'd')
     # ================= main : paume
-    g = {}; m = w; K = lambda *p: m + v3(*p)
+    ECH.clear(); w = Pv('main_d'); g = {}; m = w; K = lambda *p: m + v3(*p)
     ajoute(g, 'acier_robot', cv([K(x, y, z) for x, y, z in ((-60, -46, -6), (60, -46, -6), (-60, 46, -6), (60, 46, -6), (-104, -44, -80), (104, -44, -80), (-104, 44, -80), (104, 44, -80), (-128, -36, -204), (124, -36, -204), (-128, 36, -204), (124, 36, -204))], 6)); ajoute(g, 'alu_robot', cyl(K(0, 0, 26), K(0, 0, -16), 60, 66, 48))
     ajoute(g, 'blindage', cv([K(x, y, z) for x, y, z in ((-62, 44, -36), (58, 44, -36), (-100, 42, -92), (96, 42, -92), (-122, 38, -196), (118, 38, -196), (-50, 70, -52), (46, 70, -52), (-88, 74, -100), (84, 74, -100), (-108, 62, -190), (104, 62, -190))], 5)); ajoute(g, 'boulon', *[vis(K(x, 73, z), (0, 1, -.1), 6, creuse=True) for x, z in ((-34, -66), (30, -66), (-74, -112), (70, -112))])
     greffe(g, K(0, -44, -120), (0, -1, 0), (0, 0, 1), 170, 130, 71, 1.7, 14); ajoute(g, 'caoutchouc', cv([K(x, y, z) for x, y, z in ((-110, -40, -166), (108, -40, -166), (-116, -38, -200), (112, -38, -200), (-104, -56, -172), (102, -56, -172), (-108, -54, -196), (104, -54, -196))], 4))
@@ -80,4 +80,4 @@ def construire():
     main_detail(w)
     for i, p in G.items():
         if p['os'].startswith(('main', 'doigt', 'pouce')) and 'verin' not in p: f = A([1., -1, 1]) if p['os'].endswith('_g') else 1.; p['geo'] = {m: ((A(x[0], float) - w * f) * Q.ECH_MAIN + w * f, x[1]) for m, x in p['geo'].items()}
-    souple('cable_coude', 'bras', 'avbras', [Pv('avbras_d') + v3(120, -30, 230), Pv('avbras_d') + v3(196, -34, 90), Pv('avbras_d') + v3(200, -30, -60), Pv('avbras_d') + v3(110, -30, -200)], 13, cote='d'); souple('cable_coude2', 'bras', 'avbras', [Pv('avbras_d') + v3(112, 10, 250), Pv('avbras_d') + v3(214, 8, 100), Pv('avbras_d') + v3(214, 6, -70), Pv('avbras_d') + v3(112, 4, -230)], 9, 'tresse', cote='d')
+    ECH.update(Q.ECHELLE); souple('cable_coude', 'bras', 'avbras', [Q.DESSIN['avbras'] + v3(120, -30, 230), Q.DESSIN['avbras'] + v3(196, -34, 90), Q.DESSIN['avbras'] + v3(200, -30, -60), Q.DESSIN['avbras'] + v3(110, -30, -200)], 13, cote='d'); souple('cable_coude2', 'bras', 'avbras', [Q.DESSIN['avbras'] + v3(112, 10, 250), Q.DESSIN['avbras'] + v3(214, 8, 100), Q.DESSIN['avbras'] + v3(214, 6, -70), Q.DESSIN['avbras'] + v3(112, 4, -230)], 9, 'tresse', cote='d'); ECH.clear()

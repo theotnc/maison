@@ -15,9 +15,13 @@ def v3(*p): return A(p, float)
 def unit(v): v = A(v, float); return v / np.linalg.norm(v)
 def ajoute(geo, mat, *ms):
     geo.setdefault(mat, []).extend(ms)
+ECH = {}      # os -> (centre du dessin, centre réel, échelle) : rempli par les modules des membres, vide ailleurs
+def _pt(os_, p): e = ECH.get(os_); p = A(p, float); return p if e is None else e[1] + (p - e[0]) * e[2]
+def _k(*o): return max([ECH[x][2] for x in o if x in ECH] or [1.])
 def piece(id, os_, geo, cote='', **k):
     """Déclare une pièce ; cote='d' crée aussi la jumelle de gauche."""
     g = {m: join(*l) if isinstance(l, list) else l for m, l in geo.items() if l is not None and len(l)}
+    if os_ in ECH: g = {m: (_pt(os_, x[0]), *x[1:]) for m, x in g.items()}
     q = (lambda c: os_[:-1] if os_.endswith('*') else os_ + c)
     if cote: G[id + '_d'] = dict(os=q('_d'), geo=g, **k); G[id + '_g'] = dict(os=q('_g'), geo={m: mirror(x) for m, x in g.items()}, **k)
     else: G[id] = dict(os=os_, geo=g, **k)
@@ -57,7 +61,7 @@ def moyeu(geo, c, a, r, L, dents=0, faces=(1, 1), clair='alu_robot', sombre='aci
 
 # ---------- vérins : le corps suit l'os a, la tige suit l'os b, chacun vise l'autre
 def verin(id, os_a, pa, os_b, pb, r=34, cote='', ax_a=(0, 1, 0), corps='acier_robot', course=.52, prises=1):
-    pa, pb = A(pa, float), A(pb, float); L = np.linalg.norm(pb - pa); n = L * course; g, t = {}, {}
+    pa, pb = _pt(os_a, pa), _pt(os_b, pb); r = r * _k(os_a, os_b); L = np.linalg.norm(pb - pa); n = L * course; g, t = {}, {}
     # corps, origine en pa, axe +z
     ajoute(g, corps, turn([(0, r * .9), (r * .80, r * .9), (r, r * 1.2), (r, r * 1.75), (r * .93, r * 1.85), (r * .93, n - r * 1.3), (r * 1.06, n - r * 1.2), (r * 1.06, n - r * .55), (r * .8, n - r * .5), (0, n - r * .5)], 1.6, 40))
     ajoute(g, 'alu_robot', ring([(r * .5, n - r * .62), (r * .5, n), (r * .72, n), (r * .82, n - r * .14), (r * .82, n - r * .62)], 1., 36))
@@ -119,7 +123,7 @@ def fentes(x0, x1, y0, y1, n, k=.55, r=None):
 
 # ---------- durites souples entre deux os (deux matrices mêlées le long du tube)
 def souple(id, os_a, os_b, pts, r=11, mat='durite', cote='', embouts=True, w=None):
-    p = smooth(A(pts, float), 10); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]; s /= s[-1]; m = tube(p, r, 14); v, f = m
+    r = r * _k(os_a, os_b); q = np.linspace(0, 1, len(pts)); p = smooth(A([_pt(os_a, x) * (1 - u) + _pt(os_b, x) * u for x, u in zip(pts, q)]), 10); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]; s /= s[-1]; m = tube(p, r, 14); v, f = m
     d = ((v[:, None] - p[None]) ** 2).sum(2).argmin(1); u = np.clip((s[d] - .18) / .64, 0, 1); poids = u * u * (3 - 2 * u); geo = {mat: (v, f, poids)}
     if embouts:
         e = [];

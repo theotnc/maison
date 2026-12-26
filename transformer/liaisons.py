@@ -31,14 +31,19 @@ def construire():
     # capot : compas des flancs, des pétales et du dosseret
     lien('compas_capot', 'torse*', (-220, 640, 800), 'capot_flanc', (110, 610, 1050), 15, ax=(0, 1, 0)); lien('compas_petale', 'capot_flanc', (70, 440, 1040), 'petale', (70, 150, 1078), 11, ax=(1, 0, 0)); lien('compas_dosseret', 'torse*', (440, 170, 900), 'dosseret*', (350, 170, 1100), 13, ax=(0, 1, 0))
     # portières : platines de charnière portées par l'os, deux vérins chacune
-    for n, os_, xs, y0, z0 in (('porte_av', 'avbras', (900, 1480), 690, 868), ('porte_ar', 'cuisse', (1790, 2090), 592, 700)):
+    for n, os_, xs, y0, z0 in (('porte_ar', 'cuisse', (1790, 2090), 592, 700),):
         g = {}
         for x in xs: equerre(g, [(y0 - 30, z0 + 40), (y0 - 30, z0 - 70), (712, 452), (770, 452), (770, 520), (y0 + 40, z0 - 20), (y0 + 40, z0 + 40)], 14, v3(x, 0, 0), (1, 0, 0), (0, 0, 1), axes_=((742, 482), (y0 + 4, z0 + 4)), bord=12); ajoute(g, 'acier_robot', cyl((x - 40, 742, 470), (x + 40, 742, 470), 15, seg=30))
         piece(n + '_platines', n + '_platine', vers_repos(n + '_platine_d', g), 'd')
         for k, x in enumerate(xs): lien(f'{n}_verin{k}', os_, (x + 60, y0 - 40, z0 - 40), n, (x + 60, 800, 690), 19, ax=(1, 0, 0))
-    lien('compas_cadre_av', 'porte_av_epaule', (1100, 806, 940), 'porte_av_cadre', (1100, 770, 1120), 10, ax=(1, 0, 0)); lien('compas_cadre_ar', 'porte_ar_epaule', (2000, 806, 940), 'porte_ar_cadre', (2000, 770, 1120), 10, ax=(1, 0, 0))
+    # portières avant : deux charnières de montant, bras sur la cage, un vérin d'ouverture et un de levage
+    g = {}
+    for z in (560, 800): equerre(g, [(549 - 40, 640), (549 + 30, 640), (549 + 34, 832), (549 - 34, 832)], 26, v3(0, 0, z), (0, 0, 1), (0, 1, 0), axes_=((549, 808), (549, 664)), bord=13); ajoute(g, 'acier_robot', cyl((549, 808, z - 34), (549, 808, z + 60), 17, seg=32)); ajoute(g, 'boulon', cyl((549, 808, z - 44), (549, 808, z + 70), 9, seg=24))
+    piece('porte_av_platines', 'porte_av_platine', vers_repos('porte_av_platine_d', g), 'd')
+    lien('porte_av_verin0', 'torse*', (470, 600, 640), 'porte_av', (760, 790, 700), 21, ax=(0, 0, 1)); lien('porte_av_verin1', 'torse*', (500, 610, 860), 'porte_av', (820, 790, 840), 17, ax=(0, 0, 1))
+    lien('compas_cadre_ar', 'porte_ar_epaule', (2000, 806, 940), 'porte_ar_cadre', (2000, 770, 1120), 10, ax=(1, 0, 0))
     # module arrière : axe télescopique et couronne d'orientation sur le tibia
-    lien('axe_arriere', 'tibia', (2820, 470, 700), 'arriere', (2820, 700, 700), 66, ax=(0, 0, 1)); g = {}; c = v3(2820, 655, 700); ajoute(g, 'acier_robot', place(ring([(70, -22), (70, 22), (128, 22), (136, 14), (136, -14), (128, -22)], 3, 72), c, (0, 1, 0))); ajoute(g, 'boulon', couronne(c + v3(0, 22, 0), (0, 1, 0), 108, 16, 9)); pignon(g, c - v3(0, 34, 0), (0, 1, 0), 118, 18, 44, trous=0); moteur(g, c + v3(-150, -40, 40), (0, 1, 0), 34, 130); piece('couronne_ar', 'tibia', vers_repos('tibia_d', g), 'd')
+    lien('axe_arriere', 'tibia', (2820, 470, 700), 'arriere', (2820, 700, 700), 66, ax=(0, 0, 1)); g = {}; c = v3(2820, 735, 700); ajoute(g, 'acier_robot', place(ring([(70, -22), (70, 22), (128, 22), (136, 14), (136, -14), (128, -22)], 3, 72), c, (0, 1, 0))); ajoute(g, 'boulon', couronne(c + v3(0, 22, 0), (0, 1, 0), 108, 16, 9)); pignon(g, c - v3(0, 34, 0), (0, 1, 0), 118, 18, 44, trous=0); moteur(g, c + v3(-150, -40, 40), (0, 1, 0), 34, 130); piece('couronne_ar', 'tibia', vers_repos('tibia_d', g), 'd')
     # colonne vertébrale télescopique, rail du différentiel
     lien('colonne_dos', 'bassin*', (70, 105, 2640), 'dorsale*', (330, 105, 2960), 44, ax=(0, 1, 0), va=False, vb=False); lien('rail_diff', 'bassin*', (-60, 90, 2600), 'differentiel*', (2500, 90, 380), 30, ax=(0, 1, 0), va=False)
     print('vérins de liaison (mini, maxi, fourreaux) :', BILAN)

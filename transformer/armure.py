@@ -49,17 +49,17 @@ def biais(x0, z0, x1, z1):
 def oppose(pl): return [(tuple(-A(n, float)), -d) for n, d in pl]
 # ================= poitrine : toute la face avant de la Jeep, à sa place
 FACE = ['calandre', 'porte_calandre', 'radiateur25', 'condenseur', 'echangeur_air25', 'traverse_sup'] + [f'{n}_{c}' for n in ('phare', 'clignotant_av', 'feu_lateral', 'support_optique') for c in 'dg']
-groupe('face', 'torse', FACE)
+CENTRE = [i for i in FACE if not i.endswith(('_d', '_g'))]; groupe('face_c', 'torse', [(i, Y(-225, 225)) for i in CENTRE]); paire('face', 'face', [(i, Y(a=225)) for i in CENTRE] + [i for i in FACE if i.endswith('_d')])
 groupe('baie_moteur', 'torse', ['boite_air_haut', 'boite_air_bas', 'conduit_air25', 'filtre_gazole', 'batterie', 'bac_batterie', 'boitier_fusibles', 'vase_expansion25', 'lave_glace', 'servofrein', 'maitre_cylindre'])
-groupe('capot_nez', 'torse', [('capot', X(b=-300)), 'logo_capot'])
+groupe('capot_nez', 'torse', [('capot', X(b=-300) + Y(-225, 225)), 'logo_capot']); paire('nez', 'nez', [('capot', X(b=-300) + Y(a=225))])
 paire('capot_flanc', 'capot_flanc', [('capot', X(a=-300) + Y(a=262))]); paire('petale', 'petale', [('capot', X(-300, 150) + Y(0, 262))]); groupe('dosseret', 'dosseret', [('capot', X(a=150) + Y(-262, 262))])
 groupe('pc_centre', 'pc_centre', [('pare_chocs_av', Y(-240, 240)), ('jupe_av', Y(-240, 240)), 'plaque_av']); paire('pc_flanc', 'pc_flanc', [('pare_chocs_av', Y(a=240)), 'embout_pc_av_d', ('jupe_av', Y(a=240))])
-groupe('pont_av', 'pont_av', ['pont_av_carter', 'ressort_av_d', 'ressort_av_g', 'amortisseur_av_d', 'amortisseur_av_g', 'coupelle_av_d', 'coupelle_av_g'])
+groupe('pont_av', 'pont_av', [('pont_av_carter', Y(-300, 300))]); paire('pont_bout', 'pont_bout', [('pont_av_carter', Y(a=300)), 'ressort_av_d', 'amortisseur_av_d', 'coupelle_av_d'])
 # ================= accordéon du dos
 groupe('baie', 'baie', ['pare_brise', 'auvent', 'essuie_conducteur', 'essuie_passager', ('montant_a_d', X(b=1040)), ('montant_a_g', X(b=1040))])
 TO = ['pavillon', 'rail_toit_d', 'rail_toit_g', 'barre_toit_1', 'barre_toit_2', 'gouttiere_d', 'gouttiere_g']
 for n, a, b in (('toit1', None, 1704), ('toit2', 1704, 2410), ('toit3', 2410, None)): groupe(n, n, [(i, X(a, b)) for i in TO])
-groupe('hayon', 'hayon', [('hayon', Y(-650, 650)), ('lunette', Y(-650, 650)), 'plaque_ar', 'jonc_plaque', 'poignee_hayon', 'monogramme_hayon', 'feu_stop3', 'essuie_ar', 'serrure_hayon']); paire('hayon_flanc', 'hayon_flanc', [('hayon', Y(a=650)), ('lunette', Y(a=650))])
+groupe('hayon', 'hayon', [('hayon', Y(-650, 650) + Z(a=1060)), ('lunette', Y(-650, 650)), 'feu_stop3', 'essuie_ar']); groupe('hayon_bas', 'hayon_bas', [('hayon', Y(-650, 650) + Z(b=1060)), 'plaque_ar', 'jonc_plaque', 'poignee_hayon', 'monogramme_hayon', 'serrure_hayon']); paire('hayon_flanc', 'hayon_flanc', [('hayon', Y(a=650)), ('lunette', Y(a=650))])
 BD = [((1, 0, 0), 3130.)]
 paire('custode_haut', 'custode_haut', [('custode_d', X(2410, 3130) + Z(a=1000)), ('vitre_custode_d', X(a=2410))])
 # ================= épaules
@@ -77,13 +77,13 @@ lames('porte_av', 'porte_av', [('porte_av_d', [])], T1, plus=['monogramme_droit'
 paire('porte_av_epaule', 'porte_av_epaule', [('porte_av_d', Z(905, 1004)), ('porte_av_d', VO), ('triangle_retro_d', []), 'poignee_ext_av_d', 'barillet_av_d']); paire('retro', 'retro', ['retro_d'])
 paire('porte_av_bavette', 'porte_av_bavette', [('porte_av_d', Z(b=655)), 'baguette_porte_av_d', ('bas_caisse_d', X(b=1580))])
 paire('porte_av_cadre', 'porte_av_cadre', [('porte_av_d', X(a=852) + Z(a=1004)), ('porte_av_d', X(b=852) + Z(a=1268)), 'vitre_porte_av_d', 'coulisse_av_d', ('montant_a_d', X(a=1040))])
-paire('porte_ar_epaule', 'porte_ar_epaule', [('porte_ar_d', Z(905, 1004)), ('custode_d', X(b=2250) + Z(905, 1004)), 'poignee_ext_ar_d']); paire('porte_ar_bavette', 'porte_ar_bavette', [('porte_ar_d', Z(b=655)), ('custode_d', X(b=2250) + Z(b=655)), 'baguette_porte_ar_d', ('bas_caisse_d', X(a=1580))])
+paire('porte_ar_epaule', 'porte_ar_epaule', [('porte_ar_d', Z(905, 1004)), ('custode_d', X(b=2250) + Z(905, 1004)), 'poignee_ext_ar_d']); paire('porte_ar_bavette', 'porte_ar_bavette', [('porte_ar_d', Z(b=655)), ('custode_d', X(b=2250) + Z(b=655)), 'baguette_porte_ar_d', ('bas_caisse_d', X(a=1580)), ('elargisseur_ar_d', X(b=2250))])
 paire('porte_ar_cadre', 'porte_ar_cadre', [('porte_ar_d', Z(a=1004)), ('custode_d', X(b=2410) + Z(a=1004)), 'vitre_porte_ar_d', 'coulisse_ar_d', 'vitre_fixe_ar_d', ('vitre_custode_d', X(b=2410))])
 # ================= module arrière, talon
-CU = [('custode_d', X(a=2250) + Z(b=1000)), ('elargisseur_ar_d', [])]
+CU = [('custode_d', X(a=2250) + Z(b=1000)), ('elargisseur_ar_d', X(a=2250))]
 groupe('trappe', 'arriere_g', ['trappe_carburant']); paire('custode', 'arriere', [*CU, 'feu_ar_d']); paire('montant_d', 'montant_d', [('custode_d', X(a=3130) + Z(a=1000))])
-paire('roue_ar', 'arriere', ['pneu_ard', 'jante_ard', 'cache_moyeu_ard', 'tambour_d', 'plateau_ar_d']); paire('essieu', 'arriere', [('pont_ar_d35', Y(a=300))]); groupe('differentiel', 'differentiel', [('pont_ar_d35', Y(-300, 300))])
-paire('talon', 'talon', [('pare_chocs_ar', Y(a=232)), 'embout_pc_ar_d', ('jupe_ar', Y(a=232))]); paire('talon_int', 'talon_int', [('pare_chocs_ar', Y(0, 232)), ('jupe_ar', Y(0, 232))])
+paire('roue_ar', 'roue_ar', ['pneu_ard', 'jante_ard', 'cache_moyeu_ard', 'tambour_d', 'plateau_ar_d']); paire('essieu', 'roue_ar', [('pont_ar_d35', Y(a=560))]); paire('trompette', 'trompette', [('pont_ar_d35', Y(300, 560))]); groupe('differentiel', 'differentiel', [('pont_ar_d35', Y(-300, 300))])
+paire('talon', 'talon', [('pare_chocs_ar', Y(232, 640)), ('jupe_ar', Y(232, 640))]); paire('talon_ext', 'talon_ext', [('pare_chocs_ar', Y(a=640)), 'embout_pc_ar_d', ('jupe_ar', Y(a=640))]); paire('talon_int', 'talon_int', [('pare_chocs_ar', Y(0, 232)), ('jupe_ar', Y(0, 232))])
 # ================= ventre : le bloc VM, entier, avec ses accessoires
 VENTRE = [f'{n}25' for n in 'bloc plaque_adaptation brides_culasse couvre_culasse joint_couvre_culasse bouchon_huile vilebrequin pignon_vilo pignon_cames pignon_injection pompe_vide carter_distrib damper carter_huile support_filtre filtre_huile jauge rampe_huile collecteur_adm turbo ecran_turbo tubes_turbo coude_admission vanne_egr pompe_injection injecteurs tubes_hp retour_fuite bougies_prechauffage pompe_eau poulie_eau collecteur_eau boitier_thermostat courroie galet1_ galet2_ tendeur alternateur support_alternateur pompe_da support_da support_ventilateur poulie_ventilateur visco ventilateur demarreur separateur_huile compresseur'.split()]
 VENTRE = [v.replace('_25', '_25') for v in VENTRE] + ['joint_culasse25_1', 'joint_culasse25_2', 'joint_culasse25_3', 'joint_culasse25_4']

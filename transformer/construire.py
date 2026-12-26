@@ -4,7 +4,7 @@ import sys, os, json, pickle, importlib, time
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import squelette as Q, meca, armure
-MODULES = ['tronc', 'bras', 'jambes', 'carapace_jambes', 'carapace_bras', 'carapace_tronc', 'tete', 'doublures', 'liaisons']
+MODULES = ['tronc', 'bras', 'jambes', 'pieds', 'carapace_jambes', 'carapace_bras', 'volets', 'carapace_tronc', 'tete', 'doublures', 'liaisons']
 A = np.asarray; TR = np.array([[1, 0, 0, 0], [0, 0, 1, 0], [0, -1, 0, 0], [0, 0, 0, 1.]])     # (x, y, z) mm -> (x, z, -y)
 def alleger(o, pas=16.):
     """Aperçu : sommets regroupés par cases ; seule l'animation est jugée avec ce modèle."""

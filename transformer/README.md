@@ -24,7 +24,6 @@ Il faut Python avec shapely, triangle, scipy, manifold3d et embreex, plus Playwr
     python exporter_robot_blend.py travail/m travail/transformer.blend
     python rendu/lieu.py derelict_airfield_02_16k.hdr travail/decor      # lu au chargement de la page de rendu
     python rendu/apercu.py                               # matrices de la transformation en studio
-    (cd .. && python3 -m http.server 8123) &
     node rendu/rendre.js 1280 720 2 0 1 travail/apercu apercu
     rendu/montage.sh travail/apercu.mp4 16 travail/apercu apercu
 

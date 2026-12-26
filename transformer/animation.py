@@ -24,7 +24,7 @@ def doigts(P, c, plie, ecart=0., pouce=None):
 CHEV = {c: Q.pivot('pied' + c) for c in ('_d', '_g')}; ORT = {c: Q.pivot('orteil' + c) for c in ('_d', '_g')}
 def pied(c, sol, tangage=0., lacet=0., appui='talon', leve=0.):
     """Matrice du pied posé en sol (x, y du pivot de cheville à plat), tourné autour du talon ou de l'articulation des orteils."""
-    a = CHEV[c]; R = rz(lacet) @ ry(tangage); p = A([a[0] + 290, a[1], 0.]) if appui == 'talon' else ORT[c] * [1, 1, 0]; M = mat(None, (sol[0] - a[0], sol[1] - a[1], leve)); return M @ autour(rz(lacet), a) @ autour(ry(tangage), p)
+    a = CHEV[c]; R = rz(lacet) @ ry(tangage); p = A([a[0] + 290 * Q.PIED, a[1], Q.SOL]) if appui == 'talon' else A([*ORT[c][:2], Q.SOL]); M = mat(None, (sol[0] - a[0], sol[1] - a[1], leve - Q.SOL)); return M @ autour(rz(lacet), a) @ autour(ry(tangage), p)
 def jambes(W, P, pieds, pole=(-1, .16, 0)):
     d = 0.
     for c, (M, orteil) in pieds.items():
@@ -117,10 +117,11 @@ def marche(t, x0=0., y0=0., n=6, t0=0., vers=0.):
 # ================= poses posées
 def debout(x=1300., resp=0., tourne=0., regard=(0., 0.), appui=0., extra=None):
     """Pose d'attente en contrapposto léger."""
-    P = {'racine': ((1.8 * appui, -1.5, tourne * .25), (x, 34 * appui, -118 + resp * 7))}; P['lombaire'] = (-1.4 * appui, -1, tourne * .15); P['dorsale'] = (-1.4 * appui, resp * .8, tourne * .25); P['torse'] = (-.6 * appui, resp * 1.0 - 1, tourne * .35); P['cou'] = (0, regard[0] * .35, regard[1] * .4); P['tete'] = (0, regard[0] * .65, regard[1] * .6)
+    P = {'racine': ((1.8 * appui, -1.5, tourne * .25), (x, 34 * appui, -96 + resp * 7))}; P['lombaire'] = (-1.4 * appui, -1, tourne * .15); P['dorsale'] = (-1.4 * appui, resp * .8, tourne * .25); P['torse'] = (-.6 * appui, resp * 1.0 - 1, tourne * .35); P['cou'] = (0, regard[0] * .35, regard[1] * .4); P['tete'] = (0, regard[0] * .65, regard[1] * .6)
+    P['+dorsale'] = P['+torse'] = (0, 0, -55.); P['+cou'] = (0, 0, -70.)      # abdomen et cou ramassés : les lames se recouvrent
     cote(P, 'clav', (-1.6 * resp, 0, 0)); cote(P, 'bras', (12., -3., 5.)); cote(P, 'avbras', (0, 27., 0)); [doigts(P, c, [.34, .38, .42, .46], .6, .32) for c in ('_d', '_g')]
     if extra: P.update(extra)
-    W = R0.squelette(P); jambes(W, P, {c: (pied(c, (x + 60 - s * 90, s * 545), 0., -s * 9), 0.) for c, s in (('_d', 1), ('_g', -1))}); return W, P
+    W = R0.squelette(P); jambes(W, P, {c: (pied(c, (x + 76 - s * 130, s * 730), 0., -s * 15), 0.) for c, s in (('_d', 1), ('_g', -1))}); return W, P
 R0 = None
 def ouvrir(js): global R0; R0 = Rig(js); return R0
 # ================= mouvement secondaire : tôles sur silentblocs
