@@ -11,6 +11,8 @@ for i, (x, l) in enumerate(((-105, 1.0), (-36, 1.1), (34, 1.04), (100, .86))):
     z = 1928 + abs(i - 1.3) * 7; a, b = 106 * l, 78 * l
     _D[f'doigt{i}a'] = ('main', (x, 1012, z)); _D[f'doigt{i}b'] = (f'doigt{i}a', (x, 1012, z - a)); _D[f'doigt{i}c'] = (f'doigt{i}b', (x, 1012, z - a - b))
 _D['pouce_a'] = ('main', (-104, 978, 2092)); _D['pouce_b'] = ('pouce_a', (-178, 938, 2024)); _D['pouce_c'] = ('pouce_b', (-214, 918, 1946))
+ECH_MAIN = 1.24; _P = A(_L['main'][1], float); DOIGTS0 = {k + '_d': A(o, float) for k, (_, o) in _D.items()}      # la main est dessinée à l'échelle 1 puis agrandie autour du poignet
+_D = {k: (p, tuple(_P + (A(o, float) - _P) * ECH_MAIN)) for k, (p, o) in _D.items()}
 OS = {k: (p, A(o, float)) for k, (p, o) in _C.items()}
 for t, s in (('_d', 1), ('_g', -1)):
     for k, (p, o) in {**_L, **_D}.items(): OS[k + t] = (p if p in _C else p + t, A(o, float) * [1, s, 1])

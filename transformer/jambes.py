@@ -32,7 +32,7 @@ def construire():
     for q, gr in ((-1, 94), (1, 95)): faisceau(g, [k + v3(130, q * 60, -60), ax(.16) + v3(206, q * 92, 0), ax(.5) + v3(176, q * 100, 0), ax(.8) + v3(130, q * 84, 0), ax(.95) + v3(110, q * 70, 0)], 5, 8, graine=gr)
     piece('tibia_noyau', 'tibia', g, 'd')
     for y, n in ((-54, 'achille_i'), (54, 'achille_e')): verin(n, 'tibia', ax(.46) + v3(150, y, 0), 'pied', a + v3(216, y, -96), 30, 'd', course=.56)
-    verin('jambier', 'tibia', ax(.60) + v3(-136, 0, 0), 'pied', a + v3(-190, 0, -86), 24, 'd', course=.56)
+    verin('jambier', 'tibia', ax(.40) + v3(-136, 0, 0), 'pied', a + v3(-190, 0, -86), 24, 'd', course=.56)
     # ================= pied
     g = {}; K = lambda x, y, z: v3(a[0] + x, a[1] + y, z); moyeu(g, a, (0, 1, 0), 92, 190, dents=22, n=8)
     for y in (-1, 1): ajoute(g, 'acier_robot', cv([K(x, y * q, z) for x, z in ((-84, 380), (84, 380), (-120, 300), (120, 300), (-150, 150), (170, 150)) for q in (102, 150)], 8)); ajoute(g, 'boulon', *[vis(K(x, y * 149, z), (0, y, 0), 9) for x, z in ((-84, 226), (96, 226))])

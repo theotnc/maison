@@ -83,6 +83,18 @@ def verin(id, os_a, pa, os_b, pb, r=34, cote='', ax_a=(0, 1, 0), corps='acier_ro
         a_, b_ = (o[:-1] if o.endswith('*') else o + s for o in (os_a, os_b))      # « os* » : os central, commun aux deux côtés
         G[id + '_corps' + s] = dict(os=a_, geo=q[2], verin=(id + s, 0)); G[id + '_tige' + s] = dict(os=b_, geo=q[3], verin=(id + s, 1))
         VERINS.append(dict(id=id + s, a=a_, b=b_, pa=q[0], pb=q[1]))
+def colonne(id, os_a, pa, os_b, pb, r, n, l, cote='', ax_a=(0, 1, 0), pas=.13):
+    """Vérin télescopique à n fourreaux de longueur l : le premier tient à os_a, le dernier à os_b, les autres se partagent la course."""
+    pa, pb = A(pa, float), A(pb, float); d = unit(pb - pa); o = frame(d).T @ unit(ax_a); F = []
+    for k in range(n):
+        q = r * max(1 - pas * k, .34); g = {}; b = q * .82; ajoute(g, 'acier_robot' if k == 0 else 'chrome' if k % 2 or k == n - 1 else 'alu_robot', ring([(b * .8, 0), (b * .8, l - q * .3), (q * .94, l - q * .3), (q, l - q * .5), (q, q * .3), (q * .94, 0)], 1., 40)); ajoute(g, 'laiton' if k % 2 else 'alu_robot', ring([(q * .90, l - q * .75), (q * .90, l), (q * 1.02, l), (q * 1.12, l - q * .16), (q * 1.12, l - q * .75)], 1., 40))
+        if k in (0, n - 1): z = 0. if k == 0 else l; ajoute(g, 'acier_robot', place(ring([(q * .34, -q * .5), (q * .34, q * .5), (q * .95, q * .5), (q * .95, -q * .5)], 1.4, 36), (0, 0, z), o)); ajoute(g, 'boulon', place(turn([(0, -q * .64), (q * .32, -q * .64), (q * .32, q * .64), (0, q * .64)], 1, 24), (0, 0, z), o))
+        if k == 0 and r > 20: ajoute(g, 'boulon', couronne((0, 0, l), (0, 0, 1), q * 1.0, 8, q * .09)); ajoute(g, 'laiton', cyl((q * .9, 0, q * 2.2), (q * 1.5, 0, q * 2.2), q * .2, seg=6))
+        F.append({m: join(*x) for m, x in g.items()})
+    for s in (('_d', '_g') if cote else ('',)):
+        a_, b_ = (x[:-1] if x.endswith('*') else x + s for x in (os_a, os_b)); f = A([1., -1., 1.]) if s == '_g' else 1.
+        for k, g in enumerate(F): G[f'{id}_f{k}{s}'] = dict(os=a_, geo={m: _miroir_axe(x, frame(d), frame(d * f)) for m, x in g.items()} if s == '_g' else g, verin=(id + s, k))
+        VERINS.append(dict(id=id + s, a=a_, b=b_, pa=pa * f, pb=pb * f, n=n, l=l))
 def _miroir_axe(m, F, F2):
     """Miroir en y d'un maillage exprimé dans le repère F, réexprimé dans F2."""
     v = (m[0] @ F.T) * [1, -1, 1]; return (v @ F2, m[1][:, ::-1])

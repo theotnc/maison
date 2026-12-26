@@ -23,9 +23,9 @@ def bielles(p, a0, phi, *K):
     """Parallélogramme : deux bielles a0 depuis p tournent de phi, le module reste parallèle."""
     p = A(p, float); return [R('x', p, *[(t, phi * k) for t, k in K]), R('x', p + a0, *[(t, -phi * k) for t, k in K])]
 # ================= squelette replié
-INC = -7.; KT = mat(ry(INC), A([95., 0, 3685]) - ry(INC) @ A([0, 0, 700.])); BAISSE = (-20., 0., -2280.); RENTRE = 380.; COU = -640.; MAIN = 290.
+INC = -7.; KT = mat(ry(INC), A([95., 0, 3685]) - ry(INC) @ A([0, 0, 700.])); BAISSE = (-20., 0., -2280.); RENTRE = 380.; COU = -650.; TETE = -136.; MAIN = 290.
 def _replie():
-    F = {'torse': inv(KT), 'dorsale': T_(*BAISSE)}; b = Q.pivot('bassin'); F['bassin'] = mat(ry(-90), A([1269., 0, 690.]) - ry(-90) @ b); F['lombaire'] = F['bassin']; F['cou'] = F['torse'] @ T_(0, 0, COU); F['tete'] = F['cou']
+    F = {'torse': inv(KT), 'dorsale': T_(*BAISSE)}; b = Q.pivot('bassin'); F['bassin'] = mat(ry(-90), A([1269., 0, 690.]) - ry(-90) @ b); F['lombaire'] = F['bassin']; F['cou'] = F['torse'] @ T_(0, 0, COU); F['tete'] = F['cou'] @ T_(0, 0, TETE)
     for c, s in (('_d', 1), ('_g', -1)):
         F['clav' + c] = F['epauliere' + c] = F['torse'] @ T_(0, -363 * s, 0); e = Q.pivot('bras' + c); q = (F['clav' + c] @ np.r_[e, 1])[:3]; F['bras' + c] = F['avbras' + c] = mat(ry(-90), q - ry(-90) @ e); F['main' + c] = F['avbras' + c] @ T_(0, 0, MAIN)
         F['cuisse' + c] = F['tibia' + c] = F['bassin']; F['pied' + c] = F['tibia' + c] @ T_(0, 0, RENTRE) @ autour(ry(90), Q.pivot('pied' + c)); F['orteil' + c] = F['pied' + c]
@@ -61,20 +61,22 @@ module('pont_av', 'torse', [P((0, 0, 86), (.16, 0.), (.30, 1.))], paire=False)
 # ---- aile et roue avant : double triangle
 A0 = A([0., 234., -324.]); PB = A([0., 376., 704.])
 module('aile', 'epauliere', [*bielles(PB, A0, 54., (.17, 0.), (.36, 1.)), R('x', (0, 610, 380), (.36, 0.), (.46, 9.))])
+module('triangle', 'epauliere', [bielles(PB, A0, 54., (.17, 0.), (.36, 1.))[0]])
 module('aile_queue', 'epauliere', [R('z', (386, 838, 0), (.30, 0.), (.42, 104.))], 'aile')
 # ---- portes avant sur les avant-bras, arrière sur les cuisses : la porte s'ouvre, replie son cadre, se referme
 def portes(n, os_, ecart, t0, dz):
     module(n, os_, [P((0, ecart, 0), (t0, 0.), (t0 + .06, 1.)), R('x', (0, 742, 470), (t0 + .02, 0.), (t0 + .12, -74.), (t0 + .27, -74.), (t0 + .38, 0.))])
+    module(n + '_platine', os_, [P((0, ecart, 0), (t0, 0.), (t0 + .06, 1.))])
     module(n + '_bavette', os_, [R('x', (0, 846, 655), (t0 + .34, 0.), (t0 + .45, -38.))], n)
     module(n + '_epaule', os_, [R('x', (0, 836, 905), (t0 + .20, 0.), (t0 + .31, 46.))], n)
     module(n + '_cadre', os_, [R('x', (0, 806, 1004), (t0 + .08, 0.), (t0 + .22, 115.))], n + '_epaule')
-portes('porte_av', 'avbras', 96., .10, 0); portes('porte_ar', 'cuisse', 26., .15, 0)
+portes('porte_av', 'avbras', 96., .10, 0); portes('porte_ar', 'cuisse', 26., .27, 0)
 for n, os_, e in (('porte_av', 'avbras', (30, 6, 18)), ('porte_ar', 'cuisse', (8, 28, 14))):      # éventail : les lames se décalent d'un cran à la fin
     for k, q in enumerate(e): module(f'{n}{k + 1}', os_, [P((0, 1, 0), (.80 + .02 * k, 0.), (.87 + .02 * k, float(q)))], n)
 module('retro', 'avbras', [R('z', (742, 846, 0), (.02, 0.), (.08, 78.))], 'porte_av_epaule')
 # ---- module arrière : demi-tour sur le tibia
 AX = (2820, 0, 700)
-module('arriere', 'tibia', [P((0, 1, 0), (.24, 0.), (.31, 250.), (.50, 250.), (.58, 34.)), R('y', AX, (.29, 0.), (.52, 180.))])
+module('arriere', 'tibia', [P((0, 1, 0), (.15, 0.), (.21, 250.), (.50, 250.), (.58, 34.)), R('y', AX, (.18, 0.), (.38, -180.))])
 module('montant_d', 'tibia', [R('x', (0, 818, 1002), (.20, 0.), (.32, 158.))], 'arriere')
 # ---- talon : pare-chocs et jupe, rigides sur le pied ; retours latéraux
 module('talon', 'pied', [P((0, 0, 0), (0, 0.), (1, 0.))])
@@ -82,9 +84,9 @@ module('talon_int', 'pied', [R('z', (3420, 232, 0), (.34, 0.), (.44, -96.))])
 module('differentiel', 'bassin', [P((-1196, 0, 0), (.30, 0.), (.52, 1.))], paire=False)
 module('boite', 'dorsale', [R('y', (372, 0, 540), (.60, 0.), (.74, 90.))], paire=False)
 # organes neufs qui se déploient sur rail (posés au repos du robot : liaisons écrites dans le repère de la voiture)
-module('guetre', 'tibia', [P((-430, 0, 0), (0., 1.), (.60, 1.), (.76, 0.))])
-module('rotule', 'tibia', [P((0, 0, 118), (0., 1.), (.70, 1.), (.80, 0.))])
-module('spalliere', 'epauliere', [R('x', (0, 560, 900), (0., -70.), (.40, -70.), (.54, 0.))])
+module('guetre', 'tibia', [P((-430, 0, 0), (0., 1.), (.35, 1.), (.45, 0.))])
+module('rotule', 'tibia', [P((0, 0, 118), (0., 1.), (.50, 1.), (.60, 0.))])
+module('spalliere', 'epauliere', [P((0, -44, -122), (0., 1.), (.36, 1.), (.48, 0.)), R('x', (0, 560, 900), (0., -70.), (.40, -70.), (.54, 0.))])
 def fixe(os_): return A(np.eye(4)) if os_ not in MOD else inv(F[MOD[os_][0]]) @ J(os_, 1.)
 def pose_tole(os_):
     """Matrice voiture -> repos du robot, pour une tôle montée sur l'os ou le module."""

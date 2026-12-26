@@ -4,7 +4,7 @@ import sys, os, json, pickle, importlib, time
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import squelette as Q, meca, armure
-MODULES = ['tronc', 'bras', 'jambes', 'carapace_jambes', 'tete']
+MODULES = ['tronc', 'bras', 'jambes', 'carapace_jambes', 'carapace_bras', 'carapace_tronc', 'tete', 'liaisons']
 A = np.asarray; TR = np.array([[1, 0, 0, 0], [0, 0, 1, 0], [0, -1, 0, 0], [0, 0, 0, 1.]])     # (x, y, z) mm -> (x, z, -y)
 def alleger(o, pas=16.):
     """Aperçu : sommets regroupés par cases ; seule l'animation est jugée avec ce modèle."""
@@ -25,9 +25,9 @@ def principal(voiture, out, vite=False, mods=None, nu=False, leger=False):
     for m in mods or MODULES:
         if os.path.exists(f'{os.path.dirname(os.path.abspath(__file__))}/{m}.py'): importlib.import_module(m).construire()
     from concurrent.futures import ProcessPoolExecutor
-    T = [(i, m, x) for i, p in meca.G.items() for m, x in p['geo'].items()] + [('~' + s['id'], m, x) for s in meca.SOUPLES for m, x in s['geo'].items()]
+    fin = lambda o: 3.2 if o.startswith(('tete', 'cou', 'main', 'doigt', 'pouce')) else 7.5; T = [(i, m, x, fin(p['os'])) for i, p in meca.G.items() for m, x in p['geo'].items()] + [('~' + s['id'], m, x, 7.5) for s in meca.SOUPLES for m, x in s['geo'].items()]
     with ProcessPoolExecutor(4) as ex: R = list(ex.map(_fini, T, chunksize=8))
-    for (i, m, _), (V, N, F, w, us) in zip(T, R): OBJ.append([i, m, V, N, F, w, us])
+    for (i, m, *_), (V, N, F, w, us) in zip(T, R): OBJ.append([i, m, V, N, F, w, us])
     for i, p in meca.G.items(): GN.append(dict(nom=i, os=p['os'], neuf=1, **{k: p[k] for k in ('verin', 't', 'ech') if k in p}))
     for s in meca.SOUPLES: GN.append(dict(nom='~' + s['id'], os=s['a'], os2=s['b'], neuf=1))
     print('mécanique', len(meca.G), 'pièces', sum(len(o[4]) for o in OBJ if o[5] is not None or o[0] in meca.G), 'triangles', round(time.time() - t0, 1))
@@ -76,15 +76,15 @@ def usure(V, N, F, large=7.5):
 USE = ('carrosse', 'blindage', 'graphite', 'titane', 'acier_robot', 'bronze', 'alu_robot')
 def _fini(a):
     import hashlib
-    i, m, x = a; h = hashlib.md5(A(x[0], np.float32).tobytes() + A(x[1], np.int32).tobytes() + (A(x[2], np.float32).tobytes() if len(x) == 3 and np.ndim(x[2]) == 1 else b'') + (b'u2' if m in USE else b'')).hexdigest(); c = f'{CACHE}/{h[:2]}/{h}.pkl'
+    i, m, x, lg = a; h = hashlib.md5(A(x[0], np.float32).tobytes() + A(x[1], np.int32).tobytes() + (A(x[2], np.float32).tobytes() if len(x) == 3 and np.ndim(x[2]) == 1 else b'') + ((b'u2' if lg == 7.5 else b'u3') if m in USE else b'')).hexdigest(); c = f'{CACHE}/{h[:2]}/{h}.pkl'
     if os.path.exists(c): return pickle.load(open(c, 'rb'))
     r = _finir(a); os.makedirs(os.path.dirname(c), exist_ok=True); t = f'{c}.{os.getpid()}'; pickle.dump(r, open(t, 'wb')); os.replace(t, c); return r
 def _finir(a):
     from kit import finish
-    i, m, x = a
+    i, m, x, lg = a
     if len(x) == 3 and np.ndim(x[2]) == 1:      # durite : le poids suit le sommet le plus proche
         V, N, F = finish((x[0], x[1])); from scipy.spatial import cKDTree; return V.astype(np.float32), N.astype(np.float32), F.astype(np.int32), x[2][cKDTree(x[0]).query(V)[1]], None
     V, N, F = finish(x, 32); us = None
-    if m in USE: V, N, F, us = usure(V, N, F)
+    if m in USE: V, N, F, us = usure(V, N, F, lg)
     return V.astype(np.float32), N.astype(np.float32), F.astype(np.int32), None, us
 if __name__ == '__main__': principal(sys.argv[1], sys.argv[2], '--vite' in sys.argv, next((a[7:].split(',') for a in sys.argv if a.startswith('--mods=')), None), '--nu' in sys.argv, '--leger' in sys.argv)
