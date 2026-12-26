@@ -35,3 +35,11 @@ def construire():
         ressort(g, (x * 40, 604, 520), (x * 96, 612, 790), 26, n=8)
         rigides(g, [(x * 330, 654, 640), (x * 352, 654, 760), (x * 300, 654, 930), (x * 130, 654, 1000)], 3, 4.2, lat=(0, 0, 1), brides=(.2, .5, .8))
     pignon(g, (0, 652, 930), (0, 1, 0), 52, 14, 26); moteur(g, (0, 632, 930), (0, 1, 0), 26, 60); piece('aile_envers', 'aile', vers_repos('aile_d', g), 'd')
+    # pont arrière coupé : bouts de trompettes bridés, joints de cardan, conduites, reniflard ; le couvercle fait face
+    g = {}; c = v3(2576, 0, 354)
+    for s in (1, -1):
+        b = c + v3(0, s * 300, 0); a = v3(0, s, 0); ajoute(g, 'acier_robot', place(ring([(30, -30), (30, 6), (62, 6), (66, 2), (66, -8), (48, -12), (44, -30)], 1.6, 60), b, a)); ajoute(g, 'boulon', couronne(b + a * 6, a, 55, 10, 6.5)); ajoute(g, 'alu_robot', cyl(b + a * 4, b + a * 34, 29, 25, 44)); ajoute(g, 'laiton', place(ring([(20, 0), (20, 9), (27, 9), (27, 0)], 1., 40), b + a * 34, a))
+        for k in range(3): ajoute(g, 'graphite', place(ring([(35, -7), (35, 7), (41, 7), (43, 4), (43, -4), (41, -7)], 1.2, 48), c + v3(0, s * (178 + 38 * k), 0), a))
+        ajoute(g, 'acier_robot', *[cv([c + v3(x, s * y, z) for x in (-9, 9) for y, z in ((112, 100), (112, 60), (250, 40), (250, 52))], 3)]); rigides(g, [c + v3(-30, s * 40, 118), c + v3(-34, s * 120, 92), c + v3(-34, s * 236, 52), c + v3(-34, s * 286, 52)], 2, 4., lat=(1, 0, 0), brides=(.3, .7)); equerre(g, [(-46, 30), (46, 30), (30, 96), (-30, 96)], 10, c + v3(0, s * 262, 0), (0, 1, 0), (0, 0, 1), axes_=((-18, 80), (18, 80)), bord=11)
+    bloc = c + v3(-6, 0, 128); ajoute(g, 'alu_robot', cv([bloc + v3(x, y, z) for x in (-44, 44) for y in (-58, 58) for z in (-12, 22)], 5)); ajoute(g, 'boulon', *[vis(bloc + v3(x, y, 22), (0, 0, 1), 7) for x in (-32, 32) for y in (-46, 46)]); moteur(g, bloc + v3(0, 0, 44), (0, 1, 0), 24, 104)
+    piece('differentiel_organes', 'differentiel', vers_repos('differentiel', g))

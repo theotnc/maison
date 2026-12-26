@@ -2,27 +2,30 @@
 
 Projet à part. Il lit, sans jamais le modifier, le modèle du Cherokee rangé dans `../jeep/` (`rendu/voiture.py` en extrait une copie dans `travail/`), puis en fait un robot : un dessin original, avec des pièces de la voiture (calandre et phares en poitrine, portes en avant-bras, roues aux épaules et aux mollets) et une mécanique modélisée ici. Aucun nom, insigne ni personnage de film.
 
-- `squelette.py` : os, pivots, cinématique, IK des bras et des jambes. `rig.py` : place chaque pièce entre la voiture et le robot ; vérins qui se visent, membres en télescope.
-- `armure.py` : découpe les pièces de la voiture et les attache aux os.
+**La règle : rien ne vole.** Le robot est replié dans la voiture. Chaque tôle reste à l'échelle 1, rigide, et ne bouge que par des charnières, des rails et des bielles décrits dans `mecanisme.py`. Au temps 0, on retrouve exactement la voiture.
+
+- `mecanisme.py` : la pose repliée et les modules (une suite de charnières `R` et de rails `P`, avec leurs instants). `transfo.py` : le mouvement du corps pendant la transformation (appui sur les mains, pas, redressement). `squelette.py`, `rig.py` : os, pivots, IK, vérins ; une matrice par pièce.
+- `armure.py` : découpe les pièces de la voiture et les attache aux os et aux modules.
 - `meca.py`, `peau.py`, `organes_robot.py` : vocabulaire hard surface. `peau.py` enroule un motif (lames, jours, ouïes, nid d'abeille, trappes, vis) sur une surface facettée ; `organes_robot.py` fournit ressorts, pignons, biellettes, tubes rigides, distributeurs, flasques ajourés, disques et servomoteurs.
-- `tete.py`, `tronc.py`, `bras.py`, `jambes.py` : la mécanique, membre par membre. `construire.py` assemble tout et calcule l'occlusion.
-- `animation.py`, `film.py` : arrivée, transformation, marche ; découpage, caméras, lumière.
-- `exporter_robot_blend.py` : fichier Blender riggé et animé.
+- `tete.py`, `tronc.py`, `bras.py`, `jambes.py` : la mécanique, membre par membre ; `carapace_*.py` : le blindage en couches par-dessus ; `doublures.py` : l'envers des tôles, les passages de roue ; `liaisons.py` : les bras visibles qui tiennent chaque tôle, dimensionnés sur toute la course.
+- `construire.py` : assemble tout et calcule l'occlusion (`--vite` sans occlusion, `--leger` pour régler le mouvement).
+- `controles.py` : rien ne dépasse de la voiture fermée, rien ne passe sous le sol, pièces rigides, pieds et mains posés qui ne glissent pas.
+- `exporter_robot_blend.py` : fichier Blender riggé, un os par articulation et par charnière.
 - `outils/`, `rendu/` : copies autonomes du noyau géométrique et des matières, pour que rien ici ne dépende de l'atelier.
+- `animation.py`, `film.py`, `rendu/trames.py`, `rendu/mouvement.py` : le premier film (arrivée, marche, pose). Ils utilisent encore l'ancienne transformation, où des pièces volaient : à reprendre avant de refaire un film. Seules les poses d'`animation.py` servent aujourd'hui.
 
 Il faut Python avec shapely, triangle, scipy, manifold3d et embreex, plus Playwright et ffmpeg. Tout ce qui est produit va dans `travail/`, hors du dépôt. Depuis ce dossier :
 
     python rendu/voiture.py                              # copie des pièces de la voiture
-    mkdir -p travail/m travail/decor
-    python construire.py travail/voiture.pkl travail/m   # robot et occlusion
-    python rendu/lieu.py derelict_airfield_02_16k.hdr travail/decor
-    # et les trois images « Cracked Concrete » de Poly Haven dans travail/hdri/dl : cracked_concrete_Diffuse.jpg, cracked_concrete_arm.jpg, cracked_concrete_nor_gl.jpg
-    python rendu/trames.py                               # matrices de chaque image
-    python rendu/mouvement.py                            # contrôle : à-coups, pieds qui glissent
+    mkdir -p travail/m travail/ml travail/decor
+    python construire.py travail/voiture.pkl travail/ml --vite --leger   # modèle allégé, 20 s
+    python controles.py travail/ml voiture ; python controles.py travail/ml mouvement
+    python construire.py travail/voiture.pkl travail/m   # robot complet et occlusion, 2 min
+    python exporter_robot_blend.py travail/m travail/transformer.blend
+    python rendu/lieu.py derelict_airfield_02_16k.hdr travail/decor      # lu au chargement de la page de rendu
+    python rendu/apercu.py                               # matrices de la transformation en studio
     (cd .. && python3 -m http.server 8123) &
-    node rendu/rendre.js 1920 1080 4 0 1 travail/final arrivee verrous transfo main tete marche pose
-    # plan de présentation sur plateau : trames.py tour, puis rendre.js ... tour
-    rendu/montage.sh travail/robot.mp4 15 travail/final arrivee verrous transfo main tete marche pose
-    python exporter_robot_blend.py travail/m travail/robot.blend
+    node rendu/rendre.js 1280 720 2 0 1 travail/apercu apercu
+    rendu/montage.sh travail/apercu.mp4 16 travail/apercu apercu
 
 Décor : HDRI de Poly Haven « Derelict Airfield 02 » et texture « Cracked Concrete » (CC0). Trames de matière : ambientCG, sauf les tissus et la patine, calculés.
