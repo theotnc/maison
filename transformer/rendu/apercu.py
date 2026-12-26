@@ -1,6 +1,6 @@
 # apercu.py [travail] [largeur/hauteur] : matrices du plan « apercu », la transformation mécanique filmée en studio ; ensuite rendre.js … apercu
 import sys, json, os, numpy as np; ICI = os.path.dirname(os.path.abspath(__file__)); D = (sys.argv[1] if len(sys.argv) > 1 else ICI + '/../travail') + '/'; sys.path[:0] = [ICI + '/..', ICI + '/../outils']
-import animation as an, transfo as X; IPS, AVANT, APRES = 24, 20, 78; MOD = os.environ.get('MODELE', 'm'); ASP = float(sys.argv[2]) if len(sys.argv) > 2 else 16 / 9; R = an.ouvrir(D + MOD + '/robot.json'); L = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1)); nt = round(X.DUREE * IPS); n = AVANT + nt + APRES
+import animation as an, transfo as X; IPS, AVANT, APRES = 24, 20, 112; MOD = os.environ.get('MODELE', 'm'); ASP = float(sys.argv[2]) if len(sys.argv) > 2 else 16 / 9; R = an.ouvrir(D + MOD + '/robot.json'); L = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1)); nt = round(X.DUREE * IPS); n = AVANT + nt + APRES
 T = json.load(open(D + MOD + '/robot.json')); BIN = np.memmap(D + MOD + '/robot.bin', np.uint8, 'r'); P = {}
 for o in T['objets']:      # quelques points par pièce, pour cadrer
     if o['g'].startswith('~') or o['g'] == 'antenne': continue
@@ -19,7 +19,7 @@ def cameras(B):
     m = np.array([F[max(0, i - 9):i + 10].max() for i in range(N)]); F = doux(m, 9); C = np.stack([doux(C[:, i], 9) for i in range(3)], 1); fin = L((k - AVANT - nt - 14) / (APRES - 26)); F = F * (1 - .52 * fin); but = C + [0, 1.18, 0]; ax = np.array([(lambda M: M[:, :3] @ P['cou'].mean(0) + M[:, 3])(B[i][IG['cou'], :12].reshape(3, 4)) for i in range(N)]); but[:, 0], but[:, 2] = doux(ax[:, 0], 9), doux(ax[:, 2], 9); C = C + (but - C) * fin[:, None]; return [dict(p=p[i].tolist(), c=C[i].tolist(), f=float(np.degrees(2 * np.arctan(F[i]))), r=0.) for i in range(N)]
 E = []; B = []
 for k in range(-1, n):
-    t = np.clip((k - AVANT) / nt, 0, None); W = X.corps(t) if t <= 1 else X.debout((t - 1) * X.DUREE); W = W[0] if isinstance(W, tuple) else W; B.append(R.evaluer(W, min(t, 1.))); y = float(L((t - .895) / .02)) * (1 if not .902 < t < .912 else .25)
+    t = np.clip((k - AVANT) / nt, 0, None); W = X.corps(t); B.append(R.evaluer(W, min(t, 1.))); y = float(L((t - .895) / .02)) * (1 if not .902 < t < .912 else .25)
     E.append(dict(foyer=6., ouv=0., yeux=y, phares=.45, plateau=None, fum=[], centre=[float(W['bassin'][0, 3] * 0 + X.XF) / 1000, 0.]))
 for e, c in zip(E, cameras(B)): e['cam'] = c
 os.makedirs(D + 'trames', exist_ok=True); np.stack(B).astype(np.float32).tofile(D + 'trames/apercu.bin'); json.dump(E, open(D + 'trames/apercu.json', 'w')); json.dump(dict(tour=0, dx=0, dz=0, toiles=[], ciel=0, bas=0, expo=1.3, studio=1, plans=dict(apercu=dict(vign=.12, eclat=.05, bouge=.32))), open(D + 'trames/reglages.json', 'w')); print(len(E) - 1, 'images')
