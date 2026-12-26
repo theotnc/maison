@@ -25,7 +25,7 @@ def barillets(id, mod, x, z, ys, r=13, l=84, feuille=(), cote=''):
 def construire():
     # accordéon du toit : le bloc est porté par quatre vérins, chaque panneau par des compas et des charnières
     lien('leve_baie', 'torse*', (300, 650, 760), 'baie*', (640, 700, 1130), 36, ax=(0, 1, 0)); lien('leve_baie2', 'torse*', (480, 560, 700), 'baie*', (700, 560, 1150), 28, ax=(0, 1, 0))
-    for k, (x0, z0, x1) in enumerate(((905, 1440, 1150), (972, 1484, 1085))): lien(f'compas_toit{k}', 'baie*', (x0, 575, z0), 'toit1*', (x1, 575, 1530), 20 - 3 * k, ax=(0, 1, 0))
+    for k, (x0, z0, x1) in enumerate(((905, 1435, 1150), (972, 1484, 1085))): lien(f'compas_toit{k}', 'baie*', (x0, 575, z0), 'toit1*', (x1, 575, 1530), 20 - 3 * k, ax=(0, 1, 0))
     lien('compas_pav0', 'toit2*', (2300, 560, 1530), 'toit3*', (2520, 560, 1530), 18, ax=(0, 1, 0)); lien('compas_pav1', 'toit2*', (2370, 200, 1545), 'toit3*', (2450, 200, 1545), 15, ax=(0, 1, 0)); lien('compas_hayon', 'toit3*', (2680, 540, 1440), 'hayon*', (3130, 540, 1545), 16, ax=(0, 1, 0))
     barillets('charn_toit', 'toit1', 1700, 1545, (-520, -200, 200, 520), feuille=((-60, 0),)); barillets('charn_hayon', 'toit3', 3092, 1566, (-420, 420), feuille=((-54, 0),))
     # capot : compas des flancs, des pétales et du dosseret

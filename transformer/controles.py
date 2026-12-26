@@ -1,5 +1,5 @@
 """Contrôles numériques du robot et de sa transformation, sur le modèle allégé : encombrements, pièces qui dépassent de la voiture, sol, rigidité et continuité des liaisons.
-   python3 controles.py <dossier du modèle> encombrement|voiture|mouvement"""
+   python3 controles.py <dossier du modèle> encombrement|voiture|peau|mouvement"""
 import sys, os, json, numpy as np
 sys.path[:0] = [os.path.dirname(os.path.abspath(__file__)), os.path.dirname(os.path.abspath(__file__)) + '/outils']
 import squelette as Q, mecanisme as M
@@ -48,6 +48,23 @@ def voiture(m, seuil=6.):
             if h[k] > pire[0]: pire = (h[k], '?+-'[int(np.sign(d))] + 'xyz'[a], Q_[k].round())
         if pire[0] > seuil or Q_[:, 2].min() < 130: bon = False; print(f"{n:20} dépasse {pire[0]:4.0f} mm {pire[1]} en {pire[2] if len(pire) > 2 else ''}  sol {Q_[:, 2].min():4.0f}")
     print('voiture propre' if bon else 'à reprendre')
+def peau(m, pas=4., seuil=.6):
+    """Voiture repliée : organe qui affleure à travers une tôle, même de 1 mm. Carte fine de la peau extérieure, points des organes semés tous les 4 mm."""
+    import transfo as X, animation; animation.R0 = m.r; P = m.monde(X.corps(0.), 0.); hors = ('ventre', 'boite', 'differentiel', 'roue_av_d', 'roue_av_g', 'roue_ar_d', 'roue_ar_g', 'antenne'); S = np.concatenate([semer(P[n], m.F[n], pas) for n in m.tole if n not in hors]); bon = True; N = 1600
+    ix = lambda v: np.floor((v + 900) / pas).astype(int).clip(0, N - 1); carte_ = {}
+    for d in (3, 2, -2, 1, -1):
+        a = abs(d) - 1; u, v = [i for i in range(3) if i != a]; C = np.full((N, N), -1e9); np.maximum.at(C, (ix(S[:, u] + (1200 if u == 1 else 0)), ix(S[:, v] + (1200 if v == 1 else 0))), S[:, a] * np.sign(d)); B = C.copy()
+        for x in (-1, 0, 1):
+            for y in (-1, 0, 1): B = np.maximum(B, np.roll(C, (x, y), (0, 1)))
+        carte_[d] = B, a, u, v
+    for n in m.neuf:
+        if n not in P: continue
+        q = semer(P[n], m.F[n], pas); pire = (0, None, '')
+        for d, (B, a, u, v) in carte_.items():
+            h = q[:, a] * np.sign(d) - B[ix(q[:, u] + (1200 if u == 1 else 0)), ix(q[:, v] + (1200 if v == 1 else 0))]; dehors = {1: np.abs(q[:, 1]) > 780, 2: q[:, 2] > 880, 0: ((q[:, 0] < -430) | (q[:, 0] > 3250)) & (q[:, 2] > 480)}[a]; h = np.where((h < 12) & dehors, h, -1); k = h.argmax()      # au-delà de 12 mm, le regard passe par une ouverture
+            if h[k] > pire[0]: pire = (h[k], q[k].round(), '?+-'[int(np.sign(d))] + 'xyz'[a])
+        if pire[0] > seuil: bon = False; print(f"{n:20} affleure de {pire[0]:4.1f} mm vers {pire[2]} en {pire[1]}")
+    print('peau nette' if bon else 'à reprendre')
 def mouvement(m, n=113):
     """Toute la transformation : rien sous le sol, pièces rigides, pas de saut, pieds et mains posés qui ne glissent pas."""
     import transfo as X, animation; animation.R0 = m.r; R = np.random.default_rng(1); s = {k: v[R.choice(len(v), min(len(v), 260), False)] for k, v in m.V.items()}; ext = {k: np.concatenate([v[v[:, i].argsort()[[0, -1]]] for i in range(3)]) for k, v in m.V.items()}; Vx = {k: np.concatenate([s[k], ext[k]]) for k in s}

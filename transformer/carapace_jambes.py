@@ -48,7 +48,7 @@ def construire():
     # ergots de talon
     g = {}
     for y in (-92, 92):
-        C = A([[K(x, y + q, z) for q in (-46, -18, 18, 46)] for x, z in ((196, 236), (290, 200), (366, 110), (392, 10))]); C[:, 1:3, 0] += 20; S = Peau(C, 7, K(180, y, 80)); L, H = S.l, S.h; blinde(g, S, S.forme([(-.8, 0), (.8, 0), (1, .5), (.5, 1), (-.5, 1), (-1, .5)]), coupes=[coupe((-L, H * .5), (L, H * .5))], lisere=('alu_robot', None), vis_=True, graine=20); ajoute(g, 'acier_robot', cv([K(x, y + q, z) for q in (-34, 34) for x, z in ((190, 210), (280, 180), (356, 96), (376, 2), (240, 2), (200, 120))], 6))
+        C = A([[K(x, y + q, z) for q in (-46, -18, 18, 46)] for x, z in ((196, 236), (288, 200), (359, 110), (385, 10))]); C[:, 1:3, 0] += 20; S = Peau(C, 7, K(180, y, 80)); L, H = S.l, S.h; blinde(g, S, S.forme([(-.8, 0), (.8, 0), (1, .5), (.5, 1), (-.5, 1), (-1, .5)]), coupes=[coupe((-L, H * .5), (L, H * .5))], lisere=('alu_robot', None), vis_=True, graine=20); ajoute(g, 'acier_robot', cv([K(x, y + q, z) for q in (-34, 34) for x, z in ((190, 210), (280, 180), (356, 96), (376, 2), (240, 2), (200, 120))], 6))
     piece('ergots', 'pied', g, 'd')
     # orteils : carapace à deux segments, griffe polie
     g = {}

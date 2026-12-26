@@ -9,6 +9,7 @@ def couper(prims, plans):
     for m, V, N, F in prims:
         V, N, F = V.astype(np.float64), N.astype(np.float64), F.astype(np.int64)
         for n, d in plans:
+            d = d + .5      # les morceaux se recouvrent d'un demi-millimètre de chaque côté : pas de jour clair le long des découpes quand la voiture est fermée
             if not len(F): break
             s = V @ A(n, float) - d; t = s[F]; dedans = (t <= 0).all(1); mixte = ~dedans & (t < 0).any(1); G = [F[dedans]]
             if mixte.any():
@@ -26,6 +27,8 @@ def couper(prims, plans):
     return out
 def lisible(nom, prims):
     """Roues gauches : la voiture les tient d'une symétrie, qui met les inscriptions des flancs à l'envers ; retournées d'avant en arrière autour de leur axe, elles se lisent."""
+    if nom == 'antenne':      # mât de 3 mm grossi à 6 : plus fin, il scintille à l'image
+        return [(m, np.c_[(V[:, :2] - V[:, :2].mean(0)) * 1.8 + V[:, :2].mean(0), V[:, 2]].astype(np.float32), N, F) if m == 'chrome' else (m, V, N, F) for m, V, N, F in prims]
     if nom not in ('pneu_avg', 'pneu_arg', 'cache_moyeu_avg', 'cache_moyeu_arg'): return prims
     c = 0. if nom.endswith('avg') else 2576.; r = A([-1, 1, 1], np.float32); return [(m, V * r + A([2 * c, 0, 0], np.float32), N * r, F[:, ::-1]) for m, V, N, F in prims]
 # plans : x<, x>, y<, y>, z<, z>

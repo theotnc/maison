@@ -17,7 +17,7 @@ def construire():
     # ================= épaulière : support de la roue et de l'aile, solidaire de la clavicule
     s = Pv('bras_d'); g = {}
     moyeu(g, s + v3(0, 90, 0), (0, 1, 0), 148, 120, dents=28, faces=(1, 0), n=10)
-    ajoute(g, 'acier_robot', cv([s + v3(*p) for p in ((-120, 60, 140), (120, 60, 140), (-90, 60, 178), (90, 60, 178), (-120, 190, 120), (120, 190, 120), (-80, 230, 60), (80, 230, 60), (-90, 220, -40), (90, 220, -40), (-90, 190, -60), (90, 190, -60))], 7))
+    ajoute(g, 'acier_robot', cv([s + v3(*p) for p in ((-120, 60, 140), (120, 60, 140), (-90, 60, 178), (90, 60, 178), (-120, 190, 120), (120, 190, 120), (-80, 225, 60), (80, 225, 60), (-90, 220, -40), (90, 220, -40), (-90, 190, -60), (90, 190, -60))], 7))
     greffe(g, s + v3(0, 60, 150), (0, -1, .1), (0, 0, 1), 170, 60, 21, 1.2, 20); piece('epaule', 'epauliere', g, 'd')
     # ================= clavicule : poutre en caisson et vérin de levage
     g = {}; a, b = v3(70, 330, 3850), s; ajoute(g, 'acier_robot', cv([a + v3(x, 0, z) for x in (-120, 120) for z in (-100, 100)] + [b + v3(x, -170, z) for x in (-92, 92) for z in (-84, 84)], 8)); ajoute(g, 'alu_robot', cv([b + v3(x, -186, z) for x in (-128, 128) for z in (-112, 112)] + [b + v3(x, -150, z) for x in (-118, 118) for z in (-104, 104)], 6))
