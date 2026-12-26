@@ -77,7 +77,7 @@ def principal(dossier, sortie, essai=False):
         else: q = mt.get(k) or mt['acier']; c, r, me, v, o = q['c'], q['r'], q['m'], q.get('v', 0), q.get('o', 1)
         m = Mt[k] = bpy.data.materials.new(k); m.use_nodes = True; nt_ = m.node_tree; b = nt_.nodes['Principled BSDF'].inputs; b['Base Color'].default_value = (*c, 1); b['Roughness'].default_value = r; b['Metallic'].default_value = me; b['Coat Weight'].default_value = v; m.diffuse_color = (*c, o); m.metallic = me; m.roughness = r
         if o < 1: b['Alpha'].default_value = o; m.surface_render_method = 'BLENDED'
-        elif k in ('oeil', 'pupille', 'lueur'): b['Emission Color'].default_value = dict(oeil=(.004, .12, 1., 1), pupille=(.12, .45, 1., 1), lueur=(1., .45, .1, 1))[k]; b['Emission Strength'].default_value = 6.
+        elif k in ('oeil', 'pupille', 'lueur'): b['Emission Color'].default_value = dict(oeil=(.0, .16, 1., 1), pupille=(.02, .43, 1., 1), lueur=(1., .45, .1, 1))[k]; b['Emission Strength'].default_value = 6.
         else:
             nd = lambda t, x, y, **z: (lambda n: ([setattr(n, a, w) for a, w in z.items()], setattr(n, 'location', (x, y)), n)[-1])(nt_.nodes.new(t)); li = nt_.links.new
             at = nd('ShaderNodeAttribute', -1100, 100, attribute_name='patine'); sp = nd('ShaderNodeSeparateColor', -920, 100); li(at.outputs['Color'], sp.inputs[0]); ao = nd('ShaderNodeMapRange', -740, 220); ao.inputs['To Min'].default_value = .18; li(sp.outputs[0], ao.inputs['Value'])
