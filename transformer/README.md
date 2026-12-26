@@ -37,4 +37,12 @@ Il faut Python avec shapely, triangle, scipy, manifold3d et embreex, plus Playwr
     MODELE=mv node rendu/rendre.js 1080 1080 2 0 1 travail/apercu apercu   # au plus deux calculs en parallèle (mémoire)
     rendu/montage.sh travail/apercu.mp4 16 travail/apercu apercu
 
+    # le même film en lancer de rayons, dans Blender (demande bpy ; le débruitage demande pyoidn, OpenEXR et opencv)
+    python exporter_robot_blend.py travail/mv travail/film.blend --film=travail/trames/apercu.json
+    python rendu/film_cycles.py travail/film.blend travail/cycles 1080 16 --hdr=studio_small_09_4k.hdr &      # reprend où il s'est arrêté
+    python rendu/debruite.py --suite travail/cycles
+    python rendu/debruite.py --tirage travail/cycles travail/tirage 1.15
+    rendu/montage.sh travail/film.mp4 16 travail/tirage image
+    python rendu/image_cycles.py travail/film.blend tete.exr 400 regard 1440 1440 64 studio_small_09_4k.hdr      # image fixe
+
 Décor : HDRI de Poly Haven « Derelict Airfield 02 » et texture « Cracked Concrete » (CC0). Trames de matière : ambientCG, sauf les tissus et la patine, calculés. Captures de mouvement étudiées (non incluses) : The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
