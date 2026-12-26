@@ -75,6 +75,7 @@ module('petale', 'torse', [R('x', (0, 262, 1118), (.40, 0.), (.50, -122.), (.70,
 module('dosseret', 'torse', [R('y', (536, 0, 1128), (.38, 0.), (.48, 80.), (.74, 80.), (.85, 7.))], paire=False)
 module('pc_flanc', 'torse', [P((-30, 0, 0), (.02, 0.), (.09, 1.)), R('z', (-600, 240, 0), (.50, 0.), (.62, -52.))])
 # ---- calandre en trois pans : le centre reste, les ailes de poitrine se replient vers l'arrière et cassent la façade
+module('baie_air', 'torse', [P((110, -350, 0), (.45, 0.), (.57, 1.))], paire=False); module('baie_elec', 'torse', [P((110, 330, 0), (.45, 0.), (.57, 1.))], paire=False)      # boîte à air et batterie glissent au centre, à la place du moteur, avant que les coins de la face se replient
 module('face', 'torse', [R('z', (-620, 225, 0), (.48, 0.), (.62, -36.))])
 module('nez', 'torse', [P((0, 0, -16), (.44, 0.), (.50, 1.))], 'face')
 module('pc_centre', 'torse', [P((-34, 0, 10), (.02, 0.), (.09, 1.))], paire=False)

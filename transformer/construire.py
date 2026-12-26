@@ -51,7 +51,7 @@ def principal(voiture, out, vite=False, mods=None, nu=False, leger=False):
     if leger: OBJ = [o for o in map(alleger, OBJ) if len(o[4])]
     if not vite:
         import occlusion as oc; hid = {g['nom'] for g in GN if g.get('cache')}; L = [(k, *monde(o), o[4], 'verre' in o[1], 'verre' not in o[1] and o[0] not in hid) for k, o in enumerate(OBJ)]
-        AO, _ = oc.cuire(L, 48, (-3000, -3000, 3000, 3000), 50)
+        AO, _ = oc.cuire(L, 48, (-3000, -3000, 3000, 3000), 50); OBJ = [list(o) for o in OBJ]; oc.affiner(OBJ, AO, monde, 48)
     B = bytearray(); tete = []
     def bloc(a): 
         while len(B) % 4: B.append(0)

@@ -50,7 +50,7 @@ def oppose(pl): return [(tuple(-A(n, float)), -d) for n, d in pl]
 # ================= poitrine : toute la face avant de la Jeep, à sa place
 FACE = ['calandre', 'porte_calandre', 'radiateur25', 'condenseur', 'echangeur_air25', 'traverse_sup'] + [f'{n}_{c}' for n in ('phare', 'clignotant_av', 'feu_lateral', 'support_optique') for c in 'dg']
 CENTRE = [i for i in FACE if not i.endswith(('_d', '_g'))]; groupe('face_c', 'torse', [(i, Y(-225, 225)) for i in CENTRE]); paire('face', 'face', [(i, Y(a=225)) for i in CENTRE] + [i for i in FACE if i.endswith('_d')])
-groupe('baie_moteur', 'torse', ['boite_air_haut', 'boite_air_bas', 'conduit_air25', 'filtre_gazole', 'batterie', 'bac_batterie', 'boitier_fusibles', 'vase_expansion25', 'lave_glace', 'servofrein', 'maitre_cylindre'])
+groupe('baie_moteur', 'torse', ['filtre_gazole', 'vase_expansion25', 'servofrein', 'maitre_cylindre']); groupe('baie_air', 'baie_air', ['boite_air_haut', 'boite_air_bas', 'conduit_air25']); groupe('baie_elec', 'baie_elec', ['batterie', 'bac_batterie', 'boitier_fusibles', 'lave_glace'])
 groupe('capot_nez', 'torse', [('capot', X(b=-300) + Y(-225, 225)), 'logo_capot']); paire('nez', 'nez', [('capot', X(b=-300) + Y(a=225))])
 paire('capot_flanc', 'capot_flanc', [('capot', X(a=-300) + Y(a=262))]); paire('petale', 'petale', [('capot', X(-300, 150) + Y(0, 262))]); groupe('dosseret', 'dosseret', [('capot', X(a=150) + Y(-262, 262))])
 groupe('pc_centre', 'pc_centre', [('pare_chocs_av', Y(-240, 240)), ('jupe_av', Y(-240, 240)), 'plaque_av']); paire('pc_flanc', 'pc_flanc', [('pare_chocs_av', Y(a=240)), 'embout_pc_av_d', ('jupe_av', Y(a=240))])
@@ -77,8 +77,8 @@ lames('porte_av', 'porte_av', [('porte_av_d', [])], T1, plus=['monogramme_droit'
 paire('porte_av_epaule', 'porte_av_epaule', [('porte_av_d', Z(905, 1004)), ('porte_av_d', VO), ('triangle_retro_d', []), 'poignee_ext_av_d', 'barillet_av_d']); paire('retro', 'retro', ['retro_d'])
 paire('porte_av_bavette', 'porte_av_bavette', [('porte_av_d', Z(b=655)), 'baguette_porte_av_d', ('bas_caisse_d', X(b=1580))])
 paire('porte_av_cadre', 'porte_av_cadre', [('porte_av_d', X(a=852) + Z(a=1004)), ('porte_av_d', X(b=852) + Z(a=1268)), 'vitre_porte_av_d', 'coulisse_av_d', ('montant_a_d', X(a=1040))])
-paire('porte_ar_epaule', 'porte_ar_epaule', [('porte_ar_d', Z(905, 1004)), ('custode_d', X(b=2250) + Z(905, 1004)), 'poignee_ext_ar_d']); paire('porte_ar_bavette', 'porte_ar_bavette', [('porte_ar_d', Z(b=655)), ('custode_d', X(b=2250) + Z(b=655)), 'baguette_porte_ar_d', ('bas_caisse_d', X(a=1580)), ('elargisseur_ar_d', X(b=2250))])
-paire('porte_ar_cadre', 'porte_ar_cadre', [('porte_ar_d', Z(a=1004)), ('custode_d', X(b=2410) + Z(a=1004)), 'vitre_porte_ar_d', 'coulisse_ar_d', 'vitre_fixe_ar_d', ('vitre_custode_d', X(b=2410))])
+paire('porte_ar_epaule', 'porte_ar_epaule', [('porte_ar_d', Z(905, 1004)), ('custode_d', X(b=2250) + Z(905, 1004))]); paire('porte_ar_bavette', 'porte_ar_bavette', [('porte_ar_d', Z(b=655)), ('custode_d', X(b=2250) + Z(b=655)), 'baguette_porte_ar_d', ('bas_caisse_d', X(a=1580)), ('elargisseur_ar_d', X(b=2250))])
+paire('porte_ar_cadre', 'porte_ar_cadre', ['poignee_ext_ar_d', ('porte_ar_d', Z(a=1004)), ('custode_d', X(b=2410) + Z(a=1004)), 'vitre_porte_ar_d', 'coulisse_ar_d', 'vitre_fixe_ar_d', ('vitre_custode_d', X(b=2410))])
 # ================= module arrière, talon
 CU = [('custode_d', X(a=2250) + Z(b=1000)), ('elargisseur_ar_d', X(a=2250))]
 groupe('trappe', 'arriere_g', ['trappe_carburant']); paire('custode', 'arriere', [*CU, 'feu_ar_d']); paire('montant_d', 'montant_d', [('custode_d', X(a=3130) + Z(a=1000))])

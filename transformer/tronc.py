@@ -14,7 +14,7 @@ def construire():
     ajoute(g, 'blindage', cv([(x, y, z) for x, y, z in ((-190, 66, 2262), (-190, -66, 2262), (-150, 96, 2280), (-150, -96, 2280), (-150, 40, 2150), (-150, -40, 2150), (40, 60, 2130), (40, -60, 2130), (90, 104, 2290), (90, -104, 2290), (-60, 110, 2300), (-60, -110, 2300))], 8)); greffe(g, (212, 0, 2560), (1, 0, 0), (0, 0, 1), 300, 130, 111, 1., 30); piece('bassin', 'bassin', g)
     # ================= vérins de taille et gaines
     verin('oblique', 'bassin*', (-60, 250, 2610), 'torse*', (-90, 330, 3330), 38, 'd', course=.56); verin('lombaire', 'bassin*', (230, 190, 2620), 'torse*', (300, 260, 3300), 40, 'd', course=.56)
-    for i, (y, x) in enumerate(((120, 90), (170, 150), (150, 230))): souple(f'intestin{i}', 'bassin*', 'torse*', [(x, y, 2600), (x + 14, y + 40, 2780), (x + 30, y + 58, 3000), (x + 30, y + 20, 3240), (x + 40, y, 3380)], (17, 12, 14)[i], ('durite', 'tresse', 'durite')[i], cote='d')
+    for i, (y, x) in enumerate(((120, 90), (170, 150), (150, 230))): souple(f'intestin{i}', 'bassin*', 'dorsale*', [(x, y, 2600), (x + 14, y + 40, 2780), (x + 30, y + 58, 3000), (x + 30, y + 20, 3240), (x + 40, y, 3380)], (17, 12, 14)[i], ('durite', 'tresse', 'durite')[i], cote='d')
     # ================= cage thoracique et dos
     g = {}
     for s in (1, -1):
