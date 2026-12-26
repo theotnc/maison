@@ -20,7 +20,7 @@ for t, s in (('_d', 1), ('_g', -1)):
     for k, (p, o) in {**_L, **_D}.items(): OS[k + t] = (p if p in _C else p + t, A(o, float) * [1, s, 1])
 def _dessin():
     h, k, a, t, s, e, w = (pivot(o + '_d') for o in ('cuisse', 'tibia', 'pied', 'orteil', 'bras', 'avbras', 'main')); d = dict(cuisse=h, tibia=h + (k - h) / JAMBE, pied=h + (a - h) / JAMBE, bras=s, avbras=s + (e - s) / BRAS, main=s + (w - s) / BRAS); d['orteil'] = d['pied'] + (t - a) / PIED
-    return d, {**{o: (h, h, JAMBE) for o in ('cuisse', 'tibia', 'guetre', 'fourche_e', 'rotule', 'volet_mollet_e', 'volet_mollet_i')}, **{o: (d['pied'], a, PIED) for o in ('pied', 'orteil', 'flasque_e', 'dome', 'volet_pied_e', 'volet_pied_i', 'bequille_e', 'bequille_i')}, **{o: (s, s, BRAS) for o in ('bras', 'avbras', 'organes_bras', 'volet_manche_e', 'volet_manche_i')}}
+    return d, {**{o: (h, h, JAMBE) for o in ('cuisse', 'tibia', 'guetre', 'fourche_e', 'rotule', 'volet_mollet_e', 'volet_mollet_i')}, **{o: (d['pied'], a, PIED) for o in ('pied', 'orteil', 'flasque_e', 'dome', 'volet_pied_e', 'volet_pied_i', 'bequille_e', 'bequille_i')}, **{o: (s, s, BRAS) for o in ('bras', 'avbras', 'organes_bras', 'volet_bras_e', 'volet_bras_i', 'volet_manche_e', 'volet_manche_i')}}
 def pivot(o): return OS[o][1]
 def rx(a): c, s = np.cos(np.radians(a)), np.sin(np.radians(a)); return A([[1, 0, 0], [0, c, -s], [0, s, c]])
 def ry(a): c, s = np.cos(np.radians(a)), np.sin(np.radians(a)); return A([[c, 0, s], [0, 1, 0], [-s, 0, c]])

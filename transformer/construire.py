@@ -4,7 +4,7 @@ import sys, os, json, pickle, importlib, time
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import squelette as Q, meca, armure
-MODULES = ['tronc', 'bras', 'jambes', 'pieds', 'carapace_jambes', 'carapace_bras', 'volets', 'carapace_tronc', 'tete', 'doublures', 'liaisons']
+MODULES = ['tronc', 'bras', 'jambes', 'pieds', 'carapace_jambes', 'carapace_bras', 'volets', 'carapace_tronc', 'tete', 'doublures', 'ossature', 'liaisons']
 A = np.asarray; TR = np.array([[1, 0, 0, 0], [0, 0, 1, 0], [0, -1, 0, 0], [0, 0, 0, 1.]])     # (x, y, z) mm -> (x, z, -y)
 def alleger(o, pas=16.):
     """Aperçu : sommets regroupés par cases ; seule l'animation est jugée avec ce modèle."""
@@ -13,10 +13,17 @@ def alleger(o, pas=16.):
 def principal(voiture, out, vite=False, mods=None, nu=False, leger=False):
     from kit import finish
     t0 = time.time(); car, _ = pickle.load(open(voiture, 'rb')); OBJ = []; manque = set()
+    import ecailles; ecailles.VOITURE = car; TU = {}
     for g in ([] if nu else armure.GR):
+        if 'tuile' in g:      # plaque d'une tôle écaillée : la tôle n'est découpée qu'une fois
+            n, plan, P, q = g['tuile']
+            if n not in TU: TU[n] = ecailles.diviser([x for p, pl in g['pieces'] if p in car for x in (armure.couper(car[p], pl) if pl else car[p]) if x[0] == 'peinture'], plan, P)
+            for m, V, N, F in TU[n][q]: OBJ += [[g['nom'], m, V, N, F, None, None], [g['nom'], 'doublure', *doubler(V, N, F, 9.)]]
+            continue
         for p, pl in g['pieces']:
             if p not in car: manque.add(p); continue
             for m, V, N, F in (armure.couper(car[p], pl) if pl else armure.lisible(p, car[p])):
+                if m == g.get('sans'): continue
                 if m.startswith('verre') and (p.startswith('vitre') or p in ('pare_brise', 'lunette')): m = 'vitre_noire'      # le robot remplit l'habitacle : vitres occultées
                 OBJ.append([g['nom'], m, V, N, F, None, None])
                 if m == 'peinture': OBJ.append([g['nom'], 'doublure', *doubler(V, N, F)])

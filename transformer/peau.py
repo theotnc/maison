@@ -1,5 +1,6 @@
 """Peau : enroule un motif dessiné à plat (mm) sur une surface facettée, avec plis adoucis. Sert à toute la carapace du robot : lames, jours, ouïes, nid d'abeille, trappes, vis."""
 from meca import *
+import relief as R_
 def _plis(C, r):
     """Adoucit les plis de la grille le long de l'axe 0 ; rend la grille affinée."""
     out = [C[0]]
@@ -73,13 +74,14 @@ def hexa(P, pas=13., jour=.80):
             c = (x0 + pas * (i + .5 * (j % 2)), y0 + dy * j); h = Polygon([(c[0] + pas * .577 * jour * np.cos(np.radians(60 * k + 30)), c[1] + pas * .577 * jour * np.sin(np.radians(60 * k + 30))) for k in range(6)])
             if bord.contains(h): H.append(h)
     return P.difference(unary_union(H)) if H else P
-def blinde(geo, S, F, coupes=(), fen=(), grav=(), sur=(), mat='carrosse', ep=11., z=5., jour=4.6, dessous='acier_robot', lisere=None, vis_=True, rv=5.5, etages=(0, 0, 4), bord=5., graine=1, deb=6.):
+def blinde(geo, S, F, coupes=(), fen=(), grav=(), sur=(), mat='carrosse', ep=11., z=5., jour=4.6, dessous='acier_robot', lisere=None, vis_=True, rv=5.5, etages=(0, 3, 5, 1), bord=5., graine=1, deb=6., relief=None, amax=30000.):
     """Blindage complet posé sur la peau S. F : contour ; coupes : lignes de séparation ; fen : (type, polygone) ouïes, nid, meca, trappe, fente ; grav : lignes gravées ; sur : (polygone, épaisseur, matière) rapportés ; lisere : (matière, morceau du contour)."""
-    rg = np.random.default_rng(graine)
-    if dessous: ajoute(geo, dessous, S.solide(coins(F.buffer(deb, join_style=2, mitre_limit=3), 6), -9, 9 + z - 1.2, 2.2, 2.2))
+    rg = np.random.default_rng(graine); u = relief if relief is not None else float(np.clip(ep / 11., .36, 1.15)); garde = unary_union([p for _, p in fen] + [p for p, _, _ in sur] + [l.buffer(2) for l in grav] + [c.buffer(3) for c in coupes]); F0 = F
+    if u: F = R_.encocher(F, rg, u, garde)
+    if dessous: F, F0 = F0, F; ajoute(geo, dessous, S.solide(coins(F.buffer(deb, join_style=2, mitre_limit=3), 6), -9, 9 + z - 1.2, 2.2, 2.2)); F = F0
     J = [c.buffer(jour / 2, cap_style=2, join_style=2) for c in coupes] + [p.buffer(3.6, join_style=2) for _, p in fen]; C = F.difference(unary_union(J)) if J else F; V = []
     GR = unary_union([l.buffer(1.5, cap_style=2, join_style=2) for l in grav]) if grav else None
-    for i, q in enumerate(sorted(_pieces(C), key=lambda q: -q.area)):
+    for i, q in enumerate(sorted([p for q in _pieces(C) for p in (R_.fendre(q, amax * u * u, rg, u, jour, unary_union([p for _, p in fen] + [p for p, _, _ in sur] + list(grav))) if u else [q])], key=lambda q: -q.area)):
         q = coins(q, bord if q.area > 4000 else 2.5); e = etages[i % len(etages)]; h = ep + e
         for q in _pieces(q):
             if GR is not None and GR.intersects(q):
@@ -92,6 +94,7 @@ def blinde(geo, S, F, coupes=(), fen=(), grav=(), sur=(), mat='carrosse', ep=11.
                     for p in list(r.simplify(6).exterior.coords)[:-1]:
                         if all(np.hypot(p[0] - o[0], p[1] - o[1]) > 58 for o in P) and (GR is None or GR.distance(Point(p)) > rv * 1.4): P.append(p)
                     for p in P: ajoute(geo, 'boulon', S.visse(*p, z + h - 1.2, rv))
+            if u and q.area > 5200 * u * u: R_.habiller(geo, S, q, z + h, mat, rg, u, unary_union([p for _, p in fen] + [p for p, _, _ in sur] + ([GR] if GR is not None else [])), ajoute, extrude, turn, cyl)
     for t, p in fen: fenetre(geo, S, t, p, z, ep, rg)
     for p, e, m in sur: ajoute(geo, m, S.solide(coins(p, min(4, p.area ** .5 * .12)), z + ep + 2.6 if m != mat else z + ep - 1, e + 3, min(2.6, e * .4)))
     if lisere:

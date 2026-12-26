@@ -19,6 +19,10 @@ class R:
 class P:
     def __init__(s, vec, *K): s.v, s.K = A(vec, float), K
     def m(s, t): return mat(None, s.v * cle(t, s.K))
+class RV:
+    """Pivot autour d'un axe quelconque."""
+    def __init__(s, axe, point, *K): s.a, s.p, s.K = A(axe, float), A(point, float), K
+    def m(s, t): q = np.radians(cle(t, s.K)); x, y, z = s.a; k = A([[0, -z, y], [z, 0, -x], [-y, x, 0]]); return autour(np.eye(3) + np.sin(q) * k + (1 - np.cos(q)) * k @ k, s.p)
 def bielles(p, a0, phi, *K):
     """Parallélogramme : deux bielles a0 depuis p tournent de phi, le module reste parallèle."""
     p = A(p, float); return [R('x', p, *[(t, phi * k) for t, k in K]), R('x', p + a0, *[(t, -phi * k) for t, k in K])]
@@ -63,7 +67,7 @@ module('toit2', 'torse', [R('y', (1700, 0, 1545), (PLIE[0], 0.), (PLIE[1], 180.)
 module('toit3', 'torse', [R('y', (2410, 0, 1698), (PLIE[0], 0.), (PLIE[1], -180.))], 'toit2', False)
 module('hayon', 'torse', [R('y', (3100, 0, 1600), (PLIE[0], 0.), (PLIE[1], 104.))], 'toit3', False)
 module('hayon_flanc', 'torse', [R('z', (3300, 650, 0), (.38, 0.), (.50, 96.))], 'hayon')
-module('hayon_bas', 'torse', [P((-60, 0, 0), (.30, 0.), (.38, 1.)), R('y', (3300, 0, 1050), (.34, 0.), (.50, 171.))], 'hayon', False)      # le bas du hayon se replie derrière la lunette
+module('hayon_bas', 'torse', [P((26, 0, 0), (.30, 0.), (.38, 1.)), R('y', (3424, 0, 1074), (.34, 0.), (.50, -201.))], 'hayon', False)      # le bas du hayon se rabat par-dehors sur la lunette, face mécanique visible
 module('custode_haut', 'torse', [R('x', (0, 702, 1512), (.10, 0.), (.26, -103.))], 'toit3')
 # ---- capot : flancs, pétales, dosseret
 module('capot_flanc', 'torse', [R('x', (0, 742, 1035), (.03, 0.), (.10, -7.), (.36, -7.), (.46, -24.), (.72, -24.), (.84, -13.))])
@@ -97,7 +101,7 @@ for n, os_, e in (('porte_av', 'torse', (0, 0, 0)), ('porte_ar', 'cuisse', (8, 2
 module('retro', 'torse', [R('z', (742, 846, 0), (.02, 0.), (.08, 78.))], 'porte_av_epaule')
 # ---- module arrière : demi-tour sur le tibia
 AX = (2820, 0, 700)
-module('arriere', 'tibia', [P((70, 0, 290), (.44, 0.), (.56, 1.)), P((0, 1, 0), (.04, 0.), (.115, 250.), (.54, 250.), (.62, -20.)), R('y', AX, (.31, 0.), (.47, 180.))])      # jusqu'à _LACHE, son bras à deux axes le garde posé au sol : voir _suivi
+module('arriere', 'tibia', [P((-85, 0, 0), (.40, 0.), (.50, 1.), (.62, 0.)), P((70, 0, 290), (.41, 0.), (.54, 1.)), P((0, 1, 0), (.04, 0.), (.115, 250.), (.54, 250.), (.62, -20.)), R('y', AX, (.31, 0.), (.47, 180.))])      # jusqu'à _LACHE, son bras à deux axes le garde posé au sol : voir _suivi
 module('montant_d', 'tibia', [R('x', (0, 818, 1002), (.20, 0.), (.32, 158.))], 'arriere')
 # ---- talon : pare-chocs et jupe, rigides sur le pied ; retours latéraux
 _C = (3408., 436., 612.); _B = (F['tibia_d'] @ np.r_[Q.pivot('tibia_d') + A([470., 16., -470.]), 1.])[:3]
@@ -124,8 +128,17 @@ OUVRE = P((0, 0, 790), (.212, 0.), (.262, 1.), (.325, 1.), (.375, 0.))
 module('flasque_e', 'pied', [P((0, -150, 0), (0., 1.), (.13, 1.), (.225, 0.)), OUVRE]); module('fourche_e', 'tibia', [P((0, -110, 0), (0., 1.), (.13, 1.), (.225, 0.)), OUVRE], 'guetre')
 module('dome', 'pied', [P((-110, 0, 0), (0., 1.), (.14, 1.), (.22, 0.))]); module('volet_pied_e', 'pied', [P((0, -190, 0), (0., 1.), (.36, 1.), (.42, 0.))]); module('volet_pied_i', 'pied', [P((0, 60, 0), (0., 1.), (.22, 1.), (.31, 0.))])
 for n, s, k in (('bequille_i', -1, (.19, .28)), ('bequille_e', 1, (.365, .44))): module(n, 'pied', [R('y', _a('pied_d', 84 * Q.PIED, 0, (176 - 330) * Q.PIED), (0., -104.), (k[0], -104.), (k[1], 0.))], 'flasque_e' if s > 0 else None)
+module('volet_bras_e', 'bras', [P((0, -270, -70), (0., 1.), (.40, 1.), (.48, 0.))]); module('volet_bras_i', 'bras', [P((0, 30, -70), (0., 1.), (.40, 1.), (.48, 0.))])
 module('organes_bras', 'bras', [P((0, 0, -230), (0., 1.), (.44, 1.), (.56, 0.))])
 def fixe(os_): return A(np.eye(4)) if os_ not in MOD else inv(F[MOD[os_][0]]) @ J(os_, 1.)
+# ---- écailles des tôles (dessin : ecailles.py ; courses relevées sur la tôle : ecailles.json)
+def _ecailles():
+    import json, os
+    f = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ecailles.json')
+    for r in json.load(open(f)) if os.path.exists(f) else []:
+        par = r['base'] if r['base'] + ('_d' if r['paire'] else '') in MOD else None; os_ = MOD[r['base'] + ('_d' if r['paire'] else '')][0] if par else r['base']; os_ = os_[:-2] if r['paire'] and os_.endswith('_d') else os_; d = .010 * (r['q'] % 6)
+        module(r['nom'], os_, [P(r['v'], (.80 + d, 0.), (.90 + d, 1.))] + ([RV(r['axe'], r['p'], (.79 + d, 0.), (.91 + d, 180.))] if 'axe' in r else []), par, r['paire'])
+_ecailles()
 def pose_tole(os_):
     """Matrice voiture -> repos du robot, pour une tôle montée sur l'os ou le module."""
     return inv(F[os_]) if os_ in F else inv(F[MOD[os_][0]]) @ J(os_, 1.)

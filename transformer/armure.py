@@ -88,3 +88,5 @@ paire('talon', 'talon', [('pare_chocs_ar', Y(232, 640)), ('jupe_ar', Y(232, 640)
 VENTRE = [f'{n}25' for n in 'bloc plaque_adaptation brides_culasse couvre_culasse joint_couvre_culasse bouchon_huile vilebrequin pignon_vilo pignon_cames pignon_injection pompe_vide carter_distrib damper carter_huile support_filtre filtre_huile jauge rampe_huile collecteur_adm turbo ecran_turbo tubes_turbo coude_admission vanne_egr pompe_injection injecteurs tubes_hp retour_fuite bougies_prechauffage pompe_eau poulie_eau collecteur_eau boitier_thermostat courroie galet1_ galet2_ tendeur alternateur support_alternateur pompe_da support_da support_ventilateur poulie_ventilateur visco ventilateur demarreur separateur_huile compresseur'.split()]
 VENTRE = [v.replace('_25', '_25') for v in VENTRE] + ['joint_culasse25_1', 'joint_culasse25_2', 'joint_culasse25_3', 'joint_culasse25_4']
 groupe('ventre', 'dorsale', VENTRE); groupe('boite', 'boite', ['carter_nv3550'])
+import ecailles
+if any('_e0' in n for n in M.MOD): ecailles.monter(GR, M)

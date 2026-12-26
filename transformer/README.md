@@ -1,6 +1,6 @@
 # Transformer : un robot original né d'un 4x4
 
-Projet à part. Il lit, sans jamais le modifier, le modèle du Cherokee rangé dans `../jeep/` (`rendu/voiture.py` en extrait une copie dans `travail/`), puis en fait un robot : un dessin original, avec des pièces de la voiture (calandre et phares en poitrine, portes en avant-bras, roues aux épaules et aux mollets) et une mécanique modélisée ici. Aucun nom, insigne ni personnage de film.
+Projet à part. Il lit, sans jamais le modifier, le modèle du Cherokee rangé dans `../jeep/` (`rendu/voiture.py` en extrait une copie dans `travail/`), puis en fait un robot : un dessin original, avec des pièces de la voiture (calandre et phares en poitrine, portes dans le dos, roues avant aux épaules, roues arrière dans les chevilles) et une mécanique modélisée ici. Aucun nom, insigne ni personnage de film.
 
 **La règle : rien ne vole.** Le robot est replié dans la voiture. Chaque tôle reste à l'échelle 1, rigide, et ne bouge que par des charnières, des rails et des bielles décrits dans `mecanisme.py`. Au temps 0, on retrouve exactement la voiture.
 
@@ -8,6 +8,9 @@ Projet à part. Il lit, sans jamais le modifier, le modèle du Cherokee rangé d
 - `armure.py` : découpe les pièces de la voiture et les attache aux os et aux modules.
 - `meca.py`, `peau.py`, `organes_robot.py` : vocabulaire hard surface. `peau.py` enroule un motif (lames, jours, ouïes, nid d'abeille, trappes, vis) sur une surface facettée ; `organes_robot.py` fournit ressorts, pignons, biellettes, tubes rigides, distributeurs, flasques ajourés, disques et servomoteurs.
 - `tete.py`, `tronc.py`, `bras.py`, `jambes.py` : la mécanique, membre par membre ; `carapace_*.py` : le blindage en couches par-dessus ; `doublures.py` : l'envers des tôles, les passages de roue ; `liaisons.py` : les bras visibles qui tiennent chaque tôle, dimensionnés sur toute la course.
+- `volets.py`, `pieds.py` : les coques qui élargissent les membres en se déployant, et les pieds avec la roue arrière dans la cheville.
+- `relief.py` : le détail posé d'office sur chaque lame de blindage : découpes décrochées, seconde marche, poches, stries, platines, marquages.
+- `ecailles.py` : découpe les tôles de la Jeep en plaques jointives quand la voiture est fermée ; debout, elles s'écartent de quelques millimètres et certaines se retournent sur leur face mécanique. Après tout changement du dessin : `python ecailles.py travail/voiture.pkl`, qui réécrit `ecailles.json`. `ossature.py` : longerons, traverses et vis sous ces plaques, envers blindés, panneau dorsal.
 - `construire.py` : assemble tout et calcule l'occlusion (`--vite` sans occlusion, `--leger` pour régler le mouvement).
 - `controles.py` : rien ne dépasse de la voiture fermée, rien ne passe sous le sol, pièces rigides, pieds et mains posés qui ne glissent pas.
 - `exporter_robot_blend.py` : fichier Blender riggé, un os par articulation et par charnière.
