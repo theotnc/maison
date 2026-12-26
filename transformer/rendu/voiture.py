@@ -1,5 +1,5 @@
-# extrait les pièces finies de la voiture : id -> [(matière, V, N, F)] en mm, pièces jumelles comprises
-import sys, os, pickle, time; ICI = os.path.dirname(os.path.abspath(__file__)); D = ICI + '/../travail/'; sys.path[:0] = [ICI + '/..', ICI + '/../../generateur']
+# extrait (lecture seule) les pièces finies de la voiture du projet jeep/ : id -> [(matière, V, N, F)] en mm, pièces jumelles comprises. Rien n'est écrit dans jeep/.
+import sys, os, pickle, time; ICI = os.path.dirname(os.path.abspath(__file__)); D = ICI + '/../travail/'; sys.path[:0] = [ICI + '/..', ICI + '/../../jeep/generateur']
 import numpy as np, genere, reg, asseoir
 if __name__ == '__main__':
     os.makedirs(D, exist_ok=True); t = time.time(); P, B = {}, []

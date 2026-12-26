@@ -1,7 +1,7 @@
 """Vocabulaire mécanique du robot : visserie, moyeux, vérins, plaques blindées, durites. Tout est en millimètres, dans le repère de la pose de repos."""
 import os, sys
 import numpy as np
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'generateur'))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'outils'))
 import shapely
 from shapely.geometry import Polygon, LineString, Point, box as sbox
 from shapely.ops import unary_union

@@ -7,7 +7,7 @@ l'un l'autre par une contrainte « Damped Track », ils suivent donc toute pose 
 déformé entre deux os. Les sept plans du film se suivent sur la même ligne de temps, un repère et une caméra par plan."""
 import json, os, sys, time, warnings
 import numpy as np
-ICI = os.path.dirname(os.path.abspath(__file__)); warnings.filterwarnings('ignore', category=DeprecationWarning); sys.path[:0] = [ICI, ICI + '/../generateur']
+ICI = os.path.dirname(os.path.abspath(__file__)); warnings.filterwarnings('ignore', category=DeprecationWarning); sys.path[:0] = [ICI, ICI + '/outils']
 A = np.asarray; P3 = A([[1., 0, 0], [0, 0, 1], [0, -1, 0]])
 FILM = dict(alu_robot=((.49, .50, .52), .32, .95, 0), acier_robot=((.24, .26, .28), .36, .94, 0), titane=((.27, .25, .22), .36, .95, 0), blindage=((.107, .122, .141), .36, .72, .45), graphite=((.047, .055, .061), .46, .8, 0), oeil=((.35, .67, 1.), .3, 0, 0), lueur=((1., .69, .36), .3, 0, 0))
 def quats(R):

@@ -81,35 +81,11 @@ La page affiche des triangles, avec des matières projetées sur les pièces ; e
 
 Ce modèle aide à comprendre et à préparer. Pour les freins, la direction, les airbags et le levage, suivre le manuel.
 
-## Le robot
-
-`robot/` transforme la Jeep en robot : un dessin original, fait des pièces du modèle (calandre et phares en poitrine, portes en avant-bras, roues aux épaules et aux mollets) et d'une mécanique interne modélisée pour l'occasion. L'atelier en ligne ne le contient pas.
-
-- `squelette.py` : os, pivots, cinématique, IK des bras et des jambes. `rig.py` : place chaque pièce entre la voiture et le robot ; les membres se déploient en télescope, les vérins se visent.
-- `armure.py` : découpe les pièces de la Jeep et les attache aux os. `meca.py` : vocabulaire hard surface (plaques, blindage en couches, vérins, moyeux, faisceaux). `tete.py`, `tronc.py`, `bras.py`, `jambes.py` : la mécanique.
-- `animation.py` : arrivée, transformation, marche, ressorts des tôles. `film.py` : découpage, caméras, lumière, poussière.
-- `exporter_robot_blend.py` : fichier Blender riggé et animé.
-
-Refaire le film, depuis `robot/` (il faut en plus shapely, scipy, manifold3d, embreex, Playwright et ffmpeg ; tout ce qui est produit va dans `robot/travail/`, hors du dépôt) :
-
-    python rendu/voiture.py                              # pièces de la Jeep
-    mkdir -p travail/m travail/decor
-    python construire.py travail/voiture.pkl travail/m   # robot et occlusion
-    python rendu/lieu.py derelict_airfield_02_16k.hdr travail/decor
-    # et les trois images « Cracked Concrete » de Poly Haven dans travail/hdri/dl : cracked_concrete_Diffuse.jpg, cracked_concrete_arm.jpg, cracked_concrete_nor_gl.jpg
-    python rendu/trames.py                               # matrices de chaque image
-    python rendu/mouvement.py                            # contrôle : à-coups, pieds qui glissent
-    (cd ../.. && python3 -m http.server 8123) &
-    node rendu/rendre.js 1920 1080 4 0 1 travail/final arrivee verrous transfo main tete marche pose
-    # plan de présentation sur plateau : trames.py tour, puis rendre.js ... tour
-    rendu/montage.sh travail/robot.mp4 15 travail/final arrivee verrous transfo main tete marche pose
-    python exporter_robot_blend.py travail/m travail/robot.blend
-
 ## Sources
 
 Manuels d'atelier 2000 (volumes 1 et 2) et 2001 et catalogue de pièces 2000 révisé, consultables sur archive.org ; les liens sont dans l'onglet Données. Aucune page ni illustration n'en est reproduite ici.
 
-Décor du robot : HDRI de Poly Haven « Derelict Airfield 02 » (16K, CC0). Décors de l'atelier : HDRI de Poly Haven « Rural Asphalt Road », « Goegap Road », « Canary Wharf » (16K) et « Studio Small 09 » (4K). Trames de matière : ambientCG, sauf les tissus et la patine, calculés. Le tout est en licence CC0. `generateur/ambiances.py` prépare les images à partir des fichiers d'origine (il faut en plus opencv-python-headless).
+Décors : HDRI de Poly Haven « Rural Asphalt Road », « Goegap Road », « Canary Wharf » (16K) et « Studio Small 09 » (4K). Trames de matière : ambientCG, sauf les tissus et la patine, calculés. Le tout est en licence CC0. `generateur/ambiances.py` prépare les images à partir des fichiers d'origine (il faut en plus opencv-python-headless).
 
 ## Modules de l'habitacle et de la peinture
 

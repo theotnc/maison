@@ -1,5 +1,5 @@
 # mouvement.py : contrôles chiffrés de l'animation : à-coups, pieds qui glissent, pièces sous le sol, allonge des membres
-import sys, os, numpy as np; ICI = os.path.dirname(os.path.abspath(__file__)); D = ICI + '/../travail/'; sys.path[:0] = [ICI + '/..', ICI + '/../../generateur']
+import sys, os, numpy as np; ICI = os.path.dirname(os.path.abspath(__file__)); D = ICI + '/../travail/'; sys.path[:0] = [ICI + '/..', ICI + '/../outils']
 import animation as an, film, squelette as Q; from concurrent.futures import ProcessPoolExecutor
 R=an.ouvrir(D+'m/robot.json')
 def f(n):

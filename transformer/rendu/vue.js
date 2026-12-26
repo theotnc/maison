@@ -1,13 +1,13 @@
 // vue.js : charge le robot (robot.bin + robot.json), l'éclaire avec le lieu photographié, et le rend pour des matrices fournies par Python.
 import * as THREE from 'three';
-const Q = window.__film || {}, W = Q.w || 1280, H = Q.h || 720, B0 = Q.base || '/jeep/robot/travail/';
-const { creerMateriaux, chargerTrames, communs, copie, satin, verni, vitrage } = await import('/jeep/js/materiaux.js');
+const Q = window.__film || {}, W = Q.w || 1280, H = Q.h || 720, B0 = Q.base || '/transformer/travail/';
+const { creerMateriaux, chargerTrames, communs, copie, satin, verni, vitrage } = await import('./materiaux.js');
 export const r = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' }); r.setPixelRatio(1); r.setSize(W, H, false); document.body.append(r.domElement); r.autoClear = false; r.info.autoReset = false;
 r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false;
 export const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, W / H, .1, 400), racine = new THREE.Group(); S.add(racine);
 const gl = r.getContext(), PLEIN = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 THREE.ShaderChunk.tonemapping_fragment = 'gl_FragColor.rgb = max(gl_FragColor.rgb, 0.); gl_FragColor.rgb /= 1. + max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b));';
-await chargerTrames('/jeep/decor/trames.webp', r); communs.uSale.value = .3; communs.uPatine.value = .55; 
+await chargerTrames('/transformer/rendu/trames.webp', r); communs.uSale.value = .3; communs.uPatine.value = .55; 
 export const M = creerMateriaux();
 Object.assign(M, {      // matières propres au robot
   alu_robot: satin('#b9bcbf', .32, .95, {}, { t: ['brosse', 70, .5, .2, .06], s: .9, meca: 1 }), acier_robot: satin('#868b90', .36, .94, {}, { t: ['brosse', 90, .5, .24, .05], s: 1., meca: 1 }), titane: satin('#8d8880', .36, .95, {}, { t: ['brosse', 60, .5, .18, .08], s: .8, meca: 1 }),
