@@ -9,7 +9,7 @@ import numpy as np, squelette as Q
 from squelette import rx, ry, rz, euler, mat, autour
 from rig import lisse, rampe
 from animation import cles_posees as cles
-A = np.array; FIN = 16.; HZ = 48; COTES = ('_d', '_g'); INDEX = {n: i for i, n in enumerate([f'{j}{i}' for i in range(4) for j in 'aebc'] + ['pa', 'pb', 'pc', 'po', 'wf', 'wd', 'wr'])}; ND = len(INDEX)
+A = np.array; FIN = 17.6; HZ = 48; COTES = ('_d', '_g'); INDEX = {n: i for i, n in enumerate([f'{j}{i}' for i in range(4) for j in 'aebc'] + ['pa', 'pb', 'pc', 'po', 'wf', 'wd', 'wr'])}; ND = len(INDEX)
 # ================= poses : flexion des trois articulations par doigt (index, majeur, annulaire, auriculaire), écartement, pouce (racine, milieu, bout : 1 = refermé ; ouverture en degrés)
 POSES = dict(plie=([74] * 4, [86] * 4, [59] * 4, .4, (.8, .8, .8, 0)), tendue=([-10, -6, -6, -12], [9, 13, 12, 8], [3, 5, 5, 3], 8., (-.25, -.1, -.1, 10)), sol=([-8] * 4, [14, 18, 17, 12], [5, 7, 7, 4], 8., (-.2, .1, .1, 8)),
              lache=([20, 26, 31, 34], [34, 40, 44, 46], [20, 24, 27, 28], 1.5, (.25, .3, .3, 0)), repos=([13, 19, 26, 33], [26, 33, 39, 46], [12, 17, 21, 26], 2.6, (.24, .32, .30, 0)), ouverte=([-4, 1, 2, -3], [15, 19, 18, 14], [6, 9, 9, 7], 6.5, (-.15, .05, .05, 8)),
@@ -20,8 +20,8 @@ def _pose(n):
     v[16:20] = [100 * x for x in p[:3]] + [p[3]]; return v
 _P = {n: _pose(n) for n in POSES}
 # ================= clés : instant (s), pose, décalage d'un doigt au suivant (> 0 : l'index part le premier, < 0 : l'auriculaire)
-CLES = {'_d': [(0, 'plie', 0), (2.45, 'plie', 0), (3.0, 'tendue', .05), (3.5, 'tendue', 0), (5.72, 'sol', 0), (6.28, 'lache', -.06), (7.15, 'repos', .04), (7.9, 'ouverte', .05), (8.45, 'ouverte', 0), (8.95, 'prise', .06), (10.92, 'prise', 0), (11.22, 'ouverte', -.03), (11.75, 'lache', -.06), (12.25, 'repos', .05), (12.72, 'repos', 0), (12.98, 'ouverte', .02), (13.6, 'repos', .08), (FIN, 'repos', 0)],
-        '_g': [(0, 'plie', 0), (2.95, 'plie', 0), (3.5, 'tendue', .05), (4.05, 'tendue', 0), (5.98, 'sol', 0), (6.55, 'lache', -.06), (7.3, 'repos', .04), (7.88, 'repos', 0), (8.12, 'ouverte', .02), (8.95, 'repos', .08), (9.7, 'repos', 0), (10.3, 'serre', .09), (11.1, 'serre', 0), (11.6, 'ouverte', -.06), (12.55, 'ouverte', 0), (13.4, 'repos', .08), (FIN, 'repos', 0)]}
+CLES = {'_d': [(0, 'plie', 0), (2.45, 'plie', 0), (3.0, 'tendue', .05), (3.5, 'tendue', 0), (5.72, 'sol', 0), (6.28, 'lache', -.06), (7.15, 'repos', .04), (7.9, 'ouverte', .05), (8.45, 'ouverte', 0), (8.95, 'prise', .06), (10.92, 'prise', 0), (11.22, 'ouverte', -.03), (11.75, 'lache', -.06), (12.25, 'repos', .05), (12.72, 'repos', 0), (12.98, 'ouverte', .02), (13.6, 'repos', .08), (15.2, 'repos', 0), (16.2, 'lache', -.07), (17.3, 'lache', 0)],
+        '_g': [(0, 'plie', 0), (2.95, 'plie', 0), (3.5, 'tendue', .05), (4.05, 'tendue', 0), (5.98, 'sol', 0), (6.55, 'lache', -.06), (7.3, 'repos', .04), (7.88, 'repos', 0), (8.12, 'ouverte', .02), (8.95, 'repos', .08), (9.7, 'repos', 0), (10.3, 'serre', .09), (11.1, 'serre', 0), (11.6, 'ouverte', -.06), (12.55, 'ouverte', 0), (13.4, 'repos', .08), (14.4, 'repos', 0), (15.2, 'ouverte', -.07), (16.4, 'repos', .09), (17.4, 'repos', 0)]}
 POIGNET = {'_d': dict(wf=[(5.7, 0), (6.35, 34), (7.1, 6), (7.9, -16), (8.5, 0), (11.1, 0), (11.65, 26), (12.4, -9), (13.05, 13), (13.9, 6)], wd=[(5.7, 0), (6.5, 6), (7.6, 0), (11.2, 0), (12.0, -6), (13.0, 0)], wr=[(11.2, 0), (13.2, 12)]),
            '_g': dict(wf=[(5.95, 0), (6.6, 36), (7.3, 8), (8.1, -26), (9.2, -4), (10.3, 22), (11.2, 12), (11.8, -18), (12.6, -20), (13.4, 13), (14.2, 6)], wd=[(5.95, 0), (7.4, 0), (8.2, -7), (9.4, 0), (11.2, 0), (11.9, 8), (13.2, 0)], wr=[(6.0, 0), (7.5, 10), (8.2, 24), (9.5, 10), (10.5, 0), (11.8, 28), (12.7, 20), (13.6, 12)])}
 def commande(s, c):
@@ -77,7 +77,7 @@ def _nuages(m):
     def racine(o):
         while o in M.MOD: o = M.MOD[o][1] or M.MOD[o][0]
         return o
-    G = {g['nom']: racine(g['os']) for g in m.r.G}; s = 9.4; W = X.corps(s / X.DUREE, mains=False); P = m.monde(W, s / X.DUREE); C = {}
+    G = {g['nom']: racine(g['os']) for g in m.r.G}; s = X.reel(9.4); W = X.corps(s / X.DUREE, mains=False); P = m.monde(W, s / X.DUREE); C = {}
     for o in ('cuisse_d', 'tibia_d'):
         T = np.linalg.inv(W[o]); S = np.concatenate([K.semer(P[n], m.F[n], 14.) for n in m.V if n in P and n[0] != '~' and G[n] == o]) @ T[:3, :3].T + T[:3, 3] - Q.pivot('tibia_d'); lo, pas, N = A([-560., -620., -640.]), 13., A([76, 96, 98]); i = ((S - lo) / pas).astype(int); k = ((i >= 0) & (i < N)).all(1) & (S > lo).all(1); V = np.ones(N, bool); V[tuple(i[k].T)] = False; C[o] = (lo, pas, N, distance_transform_edt(V) * pas, S[k])
     return D, C, W
@@ -131,7 +131,7 @@ class Doigts:
         return J
 def cuire(dossier):
     import time; t0 = time.time(); import controles as K, transfo as X, animation as an, rig; global _D
-    m = K.Modele(dossier); an.R0 = m.r; _D = {}; D, C, W = _nuages(m); ap = _appui(m, C, W); _D['appui'] = ap.ravel().round(6).tolist(); H = 96; n = int(FIN * H) + 1; T = np.arange(n) / H; Do = [Doigts(D, c) for c in COTES]; CM = [commande_suite(T, c) for c in COTES]; print('clés', round(time.time() - t0, 1), 's', flush=True)
+    m = K.Modele(dossier); an.R0 = m.r; _D = {}; D, C, W = _nuages(m); ap = _appui(m, C, W); _D['appui'] = ap.ravel().round(6).tolist(); H = 96; n = int(FIN * H) + 1; T = np.arange(n) / H; Do = [Doigts(D, c) for c in COTES]; CM = [commande_suite([X.tempo(x) for x in T], c) for c in COTES]; print('clés', round(time.time() - t0, 1), 's', flush=True)
     W = [X.corps(t / X.DUREE, mains=False) for t in T]; print('corps', round(time.time() - t0, 1), 's', flush=True); V = np.zeros((n, 2, ND)); journal = {}
     for k, c in enumerate(COTES):
         g = 1 if k == 0 else -1; t1, t2 = APPUI_SOL[c]; o = 'main' + c; pv = Q.pivot(o); F = np.stack([w['avbras' + c] for w in W]); M0 = np.stack([w[o] for w in W]); cs, x, vx = CM[k], CM[k][0].copy(), np.zeros(ND)
@@ -142,8 +142,9 @@ def cuire(dossier):
             d = np.zeros((len(R), 3)); r = R[2:] @ R[:-2].transpose(0, 2, 1); d[1:-1] = np.stack([r[:, 2, 1] - r[:, 1, 2], r[:, 0, 2] - r[:, 2, 0], r[:, 1, 0] - r[:, 0, 1]], 1) / 2 / (2 * dt); return d
         from scipy.ndimage import gaussian_filter1d as gf; al = gf(np.gradient(gf(derive(F[:, :3, :3], 1 / H), 2.5, axis=0), 1 / H, axis=0), 2., axis=0).clip(-60, 60); pm = gf(M0[:, :3, :3] @ pv + M0[:, :3, 3], 2.5, axis=0) / 1000; ac = gf(np.gradient(np.gradient(pm, 1 / H, axis=0), 1 / H, axis=0), 2., axis=0).clip(-40, 40)
         nd = derive(M0[:, :3, :3], 1 / H); ah = gf(np.gradient(gf(nd, 2.5, axis=0), 1 / H, axis=0), 2., axis=0).clip(-60, 60); tire = lambda i, n_, a_, L: np.degrees(-(a_[i] @ n_) - 1.5 / L * (n_ @ np.cross(bout[i], ac[i])))
-        for i, s in enumerate(T):
-            ks = lisse(rampe(s, t1 - .35, t1)) * (1 - lisse(rampe(s, t2, t2 + .3))); kg = (lisse(rampe(s, 8.2, 8.55)) * (1 - lisse(rampe(s, 10.95, 11.3)))) if k == 0 else 0.; tenu = max(ks, kg); cib = cs[i].copy(); cib[20:] *= 1 - tenu; raide = f.copy(); raide[20:] *= 1 + 2 * tenu; pose = M0[i] @ autour(locales(x, g)[1], pv); lim = {}
+        for i, vrai in enumerate(T):
+            s = X.tempo(vrai)
+            ks = lisse(rampe(s, t1 - .35, t1)) * (1 - lisse(rampe(s, t2, t2 + .3))); kg = (lisse(rampe(vrai, 8.2, 8.55)) * (1 - lisse(rampe(s, 10.95, 11.3)))) if k == 0 else 0.; tenu = max(ks, kg); cib = cs[i].copy(); cib[20:] *= 1 - tenu; raide = f.copy(); raide[20:] *= 1 + 2 * tenu; pose = M0[i] @ autour(locales(x, g)[1], pv); lim = {}
             if t1 - .60 < s < t2 + .55:
                 ch = float(lisse(rampe(s, *((4.3, 4.6) if g > 0 else (4.6, 4.9)))) * (1 - lisse(rampe(s, t2 - .6, t2))))      # part du poids portée : les doigts s'aplatissent et s'écartent
                 for j in range(4):
@@ -151,11 +152,11 @@ def cuire(dossier):
                     if a is not None and a < 48: w = float(lisse(rampe(s, t1 - .28 + .03 * j, t1 - .02 + .03 * j))) * (1 - float(lisse(rampe(s, t2 + .22 - .05 * j, t2 + .42 - .05 * j)))); cib[q] = cib[q] * (1 - w) + a * w; raide[q] *= 1 + 2.5 * w; raide[q + 1:q + 4] *= 1 + 1.2 * w; lim[q] = a
                 if i % 2 == 0 or 16 not in garde: garde[16] = Do[k].pouce_sol(pose, x[17], x[18], x[19])
                 lim[16] = garde[16]
-            if k == 0 and 8.3 < s < 11.4:
+            if k == 0 and vrai > 8.3 and s < 11.4:
                 loin = lambda P: _loin(C, W[i], P); serre = float(lisse(rampe(s, 9.55, 10.0)) * (1 - lisse(rampe(s, 10.7, 11.0))))
                 y = A([Do[0].prise(pose, j, x[j * 4 + 1], loin, 54. - 14. * serre) for j in range(4)]) if prec is None or i % 2 == 0 else brut; brut = y; prec = y if prec is None else prec + (y - prec) * .16
                 for j in range(4):
-                    q = j * 4; w = float(lisse(rampe(s, 8.48 + .07 * j, 8.72 + .07 * j)) * (1 - lisse(rampe(s, 11.00 - .05 * j, 11.36 - .05 * j)))); a, b, d = prec[j]; cib[q] = cib[q] * (1 - w) + a * w; cib[q + 2] = cib[q + 2] * (1 - w) + b * w; cib[q + 3] = cib[q + 3] * (1 - w) + d * w; raide[q:q + 4] *= 1 + .7 * w; jeu = 3 + 75 * (1 - float(lisse(rampe(s, 8.36 + .03 * j, 8.74 + .03 * j)) * (1 - lisse(rampe(s, 10.96, 11.36))))); lim.update({q: max(a, brut[j][0]) + jeu, q + 2: max(b, brut[j][1]) + jeu, q + 3: max(d, brut[j][2]) + jeu})      # la tôle arrête le doigt ; la butée se resserre à mesure que la main descend
+                    q = j * 4; w = float(lisse(rampe(vrai, 8.42 + .07 * j, 8.74 + .07 * j)) * (1 - lisse(rampe(s, 11.00 - .05 * j, 11.36 - .05 * j)))); a, b, d = prec[j]; cib[q] = cib[q] * (1 - w) + a * w; cib[q + 2] = cib[q + 2] * (1 - w) + b * w; cib[q + 3] = cib[q + 3] * (1 - w) + d * w; raide[q:q + 4] *= 1 + .7 * w; jeu = 3 + 75 * (1 - float(lisse(rampe(vrai, 8.34 + .03 * j, 8.80 + .03 * j)) * (1 - lisse(rampe(s, 10.96, 11.36))))); lim.update({q: max(a, brut[j][0]) + jeu, q + 2: max(b, brut[j][1]) + jeu, q + 3: max(d, brut[j][2]) + jeu})      # la tôle arrête le doigt ; la butée se resserre à mesure que la main descend
             u = np.zeros(ND); L_ = .36; fl = tire(i, ax[i, 0], ah, .36); ec = tire(i, ax[i, 1], ah, .36); lib = 1 - .9 * tenu
             for j in range(4): u[j * 4:j * 4 + 4] = A([1.0, .35, .75, .5]) * [fl, ec, fl, fl] * lib * (1 + .12 * (j - 1.5))
             u[16:19] = fl * .5 * lib; u[20] = tire(i, ax[i, 0], al, .62) * 1.15 * (1 - tenu); u[21] = tire(i, ax[i, 1], al, .62) * .8 * (1 - tenu)
