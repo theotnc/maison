@@ -55,7 +55,7 @@ def _pg(g): return [q for q in getattr(g, 'geoms', [g]) if q.geom_type == 'Polyg
 def disque_ventile(geo, c, a, R, ep=22, etrier=None):
     """Disque ventilé percé, bol central, étrier rouge laiton en option (angle)."""
     P = lambda m: place(m, c, a); T = unary_union([Point(q * np.cos(t), q * np.sin(t)).buffer(R * .026, 5) for i in range(18) for q, t in ((R * .74, i * np.pi / 9), (R * .86, i * np.pi / 9 + .13))]); f = circ(0, 0, R, 72).difference(circ(0, 0, R * .60, 60)).difference(T)
-    for z in (-ep / 2, ep / 2 - ep * .30): ajoute(geo, 'chrome', P(extrude(f, ep * .30, 1., o=(0, 0, z))))
+    for z in (-ep / 2, ep / 2 - ep * .30): ajoute(geo, 'fonte_robot', P(extrude(f, ep * .30, 1., o=(0, 0, z))))
     ajoute(geo, 'acier_robot', P(join(*[rot(cbox((R * .79, 0, 0), (R * .36, R * .022, ep * .44), .6), 'z', 12 * i) for i in range(30)])), P(turn([(0, -ep * .7), (R * .62, -ep * .7), (R * .64, -ep * .5), (R * .64, ep * .5), (R * .56, ep * .8), (0, ep * .8)], 1.6, 60))); ajoute(geo, 'boulon', P(couronne((0, 0, ep * .8), (0, 0, 1), R * .42, 6, R * .055)))
     if etrier is not None:
         M = lambda m: P(rot(m, 'z', etrier)); q = [np.radians(t) for t in (-30, -18, 0, 18, 30)]; e = ep * 1.25; ajoute(geo, 'laiton', M(cv([(r * np.cos(t), r * np.sin(t), z) for t in q for r in (R * .66, R * 1.10) for z in (ep * .62, e)], 4)), M(cv([(r * np.cos(t), r * np.sin(t), z) for t in q for r in (R * 1.03, R * 1.14) for z in (-e, e)], 4)), M(cv([(r * np.cos(t), r * np.sin(t), z) for t in q for r in (R * .66, R * 1.10) for z in (-ep * .62, -e)], 4))); ajoute(geo, 'boulon', *[M(vis((R * .88 * np.cos(t), R * .88 * np.sin(t), e), (0, 0, 1), R * .06)) for t in (-.33, .33)])

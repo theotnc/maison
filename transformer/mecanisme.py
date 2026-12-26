@@ -53,8 +53,8 @@ module('hayon_flanc', 'torse', [R('z', (3300, 650, 0), (.38, 0.), (.50, 96.))], 
 module('custode_haut', 'torse', [R('x', (0, 702, 1512), (.10, 0.), (.26, -103.))], 'toit3')
 # ---- capot : flancs, pétales, dosseret
 module('capot_flanc', 'torse', [R('x', (0, 742, 1035), (.03, 0.), (.10, -7.), (.36, -7.), (.46, -24.), (.72, -24.), (.84, -13.))])
-module('petale', 'torse', [R('x', (0, 262, 1118), (.40, 0.), (.50, -122.), (.70, -122.), (.82, -66.))], 'capot_flanc')
-module('dosseret', 'torse', [R('y', (536, 0, 1128), (.38, 0.), (.48, 80.), (.72, 80.), (.83, 60.))], paire=False)
+module('petale', 'torse', [R('x', (0, 262, 1118), (.40, 0.), (.50, -122.), (.70, -122.), (.82, -171.))], 'capot_flanc')
+module('dosseret', 'torse', [R('y', (536, 0, 1128), (.38, 0.), (.48, 80.), (.74, 80.), (.85, 7.))], paire=False)
 module('pc_flanc', 'torse', [P((-30, 0, 0), (.02, 0.), (.09, 1.)), R('z', (-560, 240, 0), (.50, 0.), (.60, -6.))])
 module('pc_centre', 'torse', [P((-34, 0, 10), (.02, 0.), (.09, 1.))], paire=False)
 module('pont_av', 'torse', [P((0, 0, 86), (.16, 0.), (.30, 1.))], paire=False)

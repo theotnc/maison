@@ -31,7 +31,7 @@ def Z(a=None, b=None): return [p for p in ((((0, 0, -1), -a) if a is not None el
 GR = []      # (nom, module ou os, pièces [(id, plans)])
 def groupe(nom, os_, pieces, **k): GR.append(dict(nom=nom, os=os_, pieces=[(p, []) if isinstance(p, str) else p for p in pieces], K=M.pose_tole(os_), **k))
 def miroir(p):
-    i, pl = (p, []) if isinstance(p, str) else p; j = i[:-2] + '_g' if i.endswith('_d') else i[:-2] + '_d' if i.endswith('_g') else i[:-1] + 'g' if i.endswith(('_avd', '_ard')) else i
+    i, pl = (p, []) if isinstance(p, str) else p; j = i[:-2] + '_g' if i.endswith('_d') else i[:-2] + '_d' if i.endswith('_g') else i[:-1] + 'g' if i.endswith(('_avd', '_ard')) else i.replace('droit', 'gauche')
     return j, [((n[0], -n[1], n[2]), d) for n, d in pl]
 def paire(nom, os_, pieces, **k):
     """Décrit à droite ; la gauche est le miroir (y -> -y)."""
@@ -62,12 +62,12 @@ groupe('antenne', 'aile_queue_g', ['antenne'])
 paire('roue_av', 'aile', ['pneu_avd', 'jante_avd', 'cache_moyeu_avd', 'disque_d', 'moyeu_av_d', 'etrier_d', 'plaquettes_d'])
 # ================= portes : cinq lames taillées en biais, une bavette, une épaule, un cadre
 VO = X(b=852) + Z(1004, 1268)
-def lames(n, os_, src, traits, z0=655., z1=905.):
+def lames(n, os_, src, traits, z0=655., z1=905., plus=()):
     B = [biais(*t) for t in traits]
-    for k in range(len(B) + 1): paire(f'{n}{k + 1}', f'{os_}{k + 1}', [(i, p + Z(z0, z1) + ([] if k == len(B) else B[k]) + (oppose(B[k - 1]) if k else [])) for i, p in src])
+    for k in range(len(B) + 1): paire(f'{n}{k + 1}', f'{os_}{k + 1}', [(i, p + Z(z0, z1) + ([] if k == len(B) else B[k]) + (oppose(B[k - 1]) if k else [])) for i, p in src] + (list(plus) if k == 0 else []))
 T1 = [(900, 655, 1010, 905), (1330, 655, 1220, 905)]; T2 = [(1790, 655, 1880, 905), (2130, 655, 2050, 905)]
-lames('porte_av', 'porte_av', [('porte_av_d', [])], T1); lames('porte_ar', 'porte_ar', [('porte_ar_d', []), ('custode_d', X(b=2250))], T2)
-paire('porte_av_epaule', 'porte_av_epaule', [('porte_av_d', Z(905, 1004)), ('porte_av_d', VO), ('triangle_retro_d', []), 'poignee_ext_av_d', 'barillet_av_d', 'monogramme_droit']); paire('retro', 'retro', ['retro_d'])
+lames('porte_av', 'porte_av', [('porte_av_d', [])], T1, plus=['monogramme_droit']); lames('porte_ar', 'porte_ar', [('porte_ar_d', []), ('custode_d', X(b=2250))], T2)
+paire('porte_av_epaule', 'porte_av_epaule', [('porte_av_d', Z(905, 1004)), ('porte_av_d', VO), ('triangle_retro_d', []), 'poignee_ext_av_d', 'barillet_av_d']); paire('retro', 'retro', ['retro_d'])
 paire('porte_av_bavette', 'porte_av_bavette', [('porte_av_d', Z(b=655)), 'baguette_porte_av_d', ('bas_caisse_d', X(b=1580))])
 paire('porte_av_cadre', 'porte_av_cadre', [('porte_av_d', X(a=852) + Z(a=1004)), ('porte_av_d', X(b=852) + Z(a=1268)), 'vitre_porte_av_d', 'coulisse_av_d', ('montant_a_d', X(a=1040))])
 paire('porte_ar_epaule', 'porte_ar_epaule', [('porte_ar_d', Z(905, 1004)), ('custode_d', X(b=2250) + Z(905, 1004)), 'poignee_ext_ar_d']); paire('porte_ar_bavette', 'porte_ar_bavette', [('porte_ar_d', Z(b=655)), ('custode_d', X(b=2250) + Z(b=655)), 'baguette_porte_ar_d', ('bas_caisse_d', X(a=1580))])
