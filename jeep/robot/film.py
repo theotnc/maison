@@ -2,7 +2,7 @@
 import numpy as np
 import animation as an
 from animation import cles, bruit, choc, IPS, lisse, rampe
-A = np.asarray; TOUR = 1.5708; CIEL, BAS, EXPO = 1.25, 1.6, 1.7; REGL = {}
+A = np.asarray; TOUR = 1.5708; CIEL, BAS, EXPO = 1.25, 1.6, 1.7; REGL = {'tour': dict(expo=2.3)}
 TOILES = [[140, 36, 80, 44, 5.6, '#fff1e0'], [226, 14, 40, 56, 5.0, '#dbe7ff'], [20, 50, 60, 30, 3.0, '#ffffff'], [182, 6, 50, 14, 4.0, '#fff6ea']]
 def cam(p, c, f, mouv=.0, t=0., s=1., roulis=0.):
     """Caméra d'épaule : petit bruit de position et de visée."""
@@ -34,11 +34,12 @@ def p_marche(t):
 def p_pose(t):
     r = cles(t, [(0, 0.), (1.2, 0.), (2.2, 1.), (5, 1.)]); W, P = an.debout(1300., np.sin(t * 1.5), 10 - 12 * r, (-3 - 13 * r, 22 - 30 * r), .4); a = np.radians(cles(t, [(0, 196.), (5, 170.)])); R = cles(t, [(0, 5.3), (5, 4.7)]); c = cam((1.2 + R * np.cos(a), .28 + .03 * t, R * np.sin(a)), (1.25, 2.28, 0.), 54, .6, t, 7); return dict(W=W, V=np.eye(4), loc=None, tr=None, cam=c, foyer=R, ouv=.002, phares=float(lisse(rampe(t, 1.5, 1.7))))
 def p_tour(t):
-    """Hors film : un tour complet, de près, des pieds à la tête, pour montrer la mécanique."""
-    k = float(lisse(rampe(t, -.6, 10.6)) * .5 + rampe(t, 0, 10) * .5); W, _ = an.debout(1300., np.sin(t * 1.1), 2., (4 - 6 * k, 10 - 16 * k), .3); a = np.radians(205 + 360 * k); R = cles(t, [(0, 3.5), (5, 3.35), (8.2, 3.2), (10, 2.9)]); y = cles(t, [(0, .62), (2.6, 1.35), (5.2, 2.45), (7.6, 3.45), (10, 4.05)]); x = cles(t, [(0, 1.25), (7, 1.27), (10, 1.22)]); c = cam((1.25 + R * np.cos(a), y + .10 + .25 * k, R * np.sin(a)), (x, y, 0.), 36, .15, t, 8); return dict(W=W, V=np.eye(4), loc=None, tr=None, cam=c, foyer=R - .55, ouv=.007)
+    """Hors film : le robot sur un plateau tournant, lumière et caméra fixes en azimut, des pieds à la tête."""
+    k = float(lisse(rampe(t, -.8, 11.2)) * .35 + rampe(t, 0, 11) * .65); W, _ = an.debout(1300., np.sin(t * 1.1), 2., (4 - 4 * k, 0), .3); B = an.mat(None, (0, 0, 62)) @ an.autour(an.rz(-22 + 360 * k), (1300, 0, 0)); W = {o: B @ M for o, M in W.items()}; a = np.radians(cles(t, [(0, 168.), (11, 180.)]))
+    R = cles(t, [(0, 3.7), (3, 3.9), (6, 3.9), (8.3, 4.0), (11, 3.0)]); y = cles(t, [(0, .70), (2.6, 1.30), (5.6, 2.45), (8.4, 3.45), (11, 4.02)]); c = cam((1.3 + R * np.cos(a), y + .12 + .10 * k, R * np.sin(a)), (1.3, y, 0.), 38, .10, t, 8); return dict(W=W, V=np.eye(4), loc=None, tr=None, cam=c, foyer=R - .55, ouv=.006, plateau=float(-22 + 360 * k))
 PLANS = [('arrivee', p_arrivee, 3.9), ('verrous', p_verrous, 1.55), ('transfo', p_transfo, 4.5), ('main', p_main, 1.75), ('tete', p_tete, 2.5), ('marche', p_marche, 5.3), ('pose', p_pose, 4.4)]
 def images(): return [(n, f, k / IPS) for n, f, d in PLANS for k in range(int(round(d * IPS)))]
-HORS = [('tour', p_tour, 10.)]
+HORS = [('tour', p_tour, 11.)]
 def plan(nom): return next(p for p in PLANS + HORS if p[0] == nom)
 # ---- poussière et fumée : bouffées (x, y, z, rayon, densité, angle, graine, blancheur) dans le repère de l'écran, en mètres
 def _bouffees(ev, t, vent=(.25, 0, -.12)):
@@ -71,4 +72,4 @@ def trames(nom, avec_sec=True):
 def ecrire(nom, dossier):
     """Écrit nom.bin (float32, image x groupes x 26, la première image sert au flou) et nom.json (caméras, lumière, fumée)."""
     import json; E = trames(nom); np.stack([e['a'] for e in E]).astype(np.float32).tofile(f'{dossier}/{nom}.bin'); ok = lambda v: [[round(float(x), 4) for x in l] for l in v]
-    json.dump([dict(cam=e['cam'], foyer=e.get('foyer', 6.), ouv=e.get('ouv', 0.), yeux=e.get('yeux', 1. if e['tr'] is None else 0.), phares=e.get('phares', 0.), fum=ok(e['fum']), centre=[float((e['W']['bassin'][0, 3] if e['tr'] is None else 1300.) / 1000), 0.] if nom != 'arrivee' else [float((e['V'] @ [1290, 0, 0, 1])[0] / 1000), float(-(e['V'] @ [1290, 0, 0, 1])[1] / 1000)]) for e in E], open(f'{dossier}/{nom}.json', 'w')); return len(E) - 1
+    json.dump([dict(cam=e['cam'], foyer=e.get('foyer', 6.), ouv=e.get('ouv', 0.), yeux=e.get('yeux', 1. if e['tr'] is None else 0.), phares=e.get('phares', 0.), plateau=e.get('plateau'), fum=ok(e['fum']), centre=[float((e['W']['bassin'][0, 3] if e['tr'] is None else 1300.) / 1000), 0.] if nom != 'arrivee' else [float((e['V'] @ [1290, 0, 0, 1])[0] / 1000), float(-(e['V'] @ [1290, 0, 0, 1])[1] / 1000)]) for e in E], open(f'{dossier}/{nom}.json', 'w')); return len(E) - 1

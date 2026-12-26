@@ -107,6 +107,18 @@ export const uYeux = 1; export function yeux(k) { if (M.oeil) M.oeil.emissiveInt
 const mPh = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { k: { value: 0 } }, vertexShader: 'attribute vec3 uvp; varying vec2 v; void main(){ v = uvp.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec2 v; uniform float k; void main(){ vec2 q = v * vec2(1., 1.32); float r = length(q); float s = .72 + .28 * sin(v.x * 78.); vec3 c = vec3(1., .93, .80) * (9. * exp(-r * r * 26.) + 1.5 * exp(-r * r * 4.) * s); gl_FragColor = vec4(c * k, 1.); }' });
 const PHA = [], F0 = G.get('face'); if (F0) for (const s of [1, -1]) { const g = new THREE.PlaneGeometry(2, 1.36, 24, 16), P = g.attributes.position, Q = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { const y = P.getX(i) * 90, z = P.getY(i) * 90, x = -603.5 + .0894 * y + .1586 * z + .00069 * y * y + .00115 * z * z - 1.2; Q[i * 3] = x / 1000; Q[i * 3 + 1] = (889 + z) / 1000; Q[i * 3 + 2] = -s * (684 + y) / 1000; } g.setAttribute('uvp', P.clone()); g.setAttribute('position', new THREE.BufferAttribute(Q, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, mPh); m.matrixAutoUpdate = false; m.visible = false; m.castShadow = false; m.userData = { mat: 'lueur', g: F0, souple: false }; F0.add(m); mailles.push(m); PHA.push(m); }
 export function phares(k = 0) { mPh.uniforms.k.value = k; for (const m of PHA) m.visible = k > .01; }
+// plateau tournant : disque d'acier vissé, pour le plan de présentation
+let PLT = null;
+export function plateau(a = null, avant = a) {
+  if (a === null || a === undefined) { if (PLT) PLT.visible = false; return; }
+  if (!PLT) {
+    PLT = new THREE.Group(); PLT.matrixAutoUpdate = false; PLT.av = new THREE.Matrix4(); PLT.ass = 1; racine.add(PLT);
+    const faire = (L, mat) => { const P = [], N = [], I = []; for (const g of L) { const o = P.length / 3; P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); I.push(...Array.from(g.index.array, i => i + o)); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('ao', new THREE.BufferAttribute(new Uint8Array(P.length / 3 * 2).fill(255), 2, true)); g.setIndex(I); const m = new THREE.Mesh(g, M[mat]); m.matrixAutoUpdate = false; m.castShadow = m.receiveShadow = true; m.userData = { mat, g: PLT, souple: false }; m.onBeforeRender = (_, __, ___, ____, mt) => { const u = mt.userData.uAss; if (u && u.value !== 1) { u.value = 1; mt.uniformsNeedUpdate = true; } }; PLT.add(m); mailles.push(m); };
+    const tour = L => L.slice(1).map((p, i) => new THREE.LatheGeometry([new THREE.Vector2(...L[i]), new THREE.Vector2(...p)], 160)), vis = []; for (let i = 0; i < 36; i++) { const g = new THREE.CylinderGeometry(.017, .018, .012, 6); g.translate(1.27 * Math.cos(i * Math.PI / 18), .066, 1.27 * Math.sin(i * Math.PI / 18)); vis.push(g); }
+    faire(tour([[1.36, 0], [1.36, .05], [1.35, .06], [1.20, .06], [1.196, .055], [1.180, .055], [1.176, .061]]), 'acier_robot'); faire(tour([[1.176, .061], [.80, .061], [.797, .057], [.783, .057], [.78, .061], [.001, .061]]), 'graphite'); faire(vis, 'boulon');
+  }
+  const pose = (M4, d) => M4.makeRotationY(d * Math.PI / 180).setPosition(1.3, 0, 0); PLT.visible = true; pose(PLT.matrix, a); pose(PLT.av, avant); PLT.matrixWorldNeedsUpdate = true; racine.updateMatrixWorld(true);
+}
 export function rendre(camAv = null, graine = 0) {
   cam.updateMatrixWorld(); r.toneMapping = THREE.NoToneMapping; contact(); VPA.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); VPB.copy(camAv || VPA);
   // vitesses et normales

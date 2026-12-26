@@ -101,7 +101,8 @@ Refaire le film, depuis `robot/` (il faut en plus shapely, scipy, manifold3d, em
     python rendu/mouvement.py                            # contrôle : à-coups, pieds qui glissent
     (cd ../.. && python3 -m http.server 8123) &
     node rendu/rendre.js 1920 1080 4 0 1 travail/final arrivee verrous transfo main tete marche pose
-    rendu/montage.sh travail/robot.mp4 16 travail/final arrivee verrous transfo main tete marche pose
+    # plan de présentation sur plateau : trames.py tour, puis rendre.js ... tour
+    rendu/montage.sh travail/robot.mp4 15 travail/final arrivee verrous transfo main tete marche pose
     python exporter_robot_blend.py travail/m travail/robot.blend
 
 ## Sources
