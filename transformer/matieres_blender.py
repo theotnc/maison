@@ -65,7 +65,7 @@ def groupe(bpy):
     # couleur, rugosité, métal
     ton = plage(tache, .28, .72, .80, 1.10, x=-820, y=460); gris = nd('ShaderNodeCombineColor', -640, 460); [li(ton, gris.inputs[i]) for i in range(3)]
     c = mele(1., E['Couleur'], gris.outputs[0], -460, 460, 'MULTIPLY'); c = mele(nu, c, E['Métal à nu'], -60, 460); li(mele(sale, c, CRASSE, 140, 460), S['Couleur'])
-    r = math('ADD', E['Rugosité'], math('MULTIPLY', math('MULTIPLY', math('SUBTRACT', brosse, .5, -1000, -100), .46, -820, -100), E['Brossage'], -640, -100), -460, 260); r = math('ADD', r, math('MULTIPLY', math('SUBTRACT', tache, .5, -820, -300), .42, -640, -300), -280, 260, True)
+    r = math('ADD', E['Rugosité'], math('MULTIPLY', math('MULTIPLY', math('SUBTRACT', brosse, .5, -1000, -100), .46, -820, -100), E['Brossage'], -640, -100), -460, 260); r = math('ADD', r, math('MULTIPLY', math('SUBTRACT', tache, .5, -820, -300), math('MULTIPLY', E['Crasse'], 1.1, -820, -380, True), -640, -300), -280, 260, True)
     r = melf(nu, r, .27, -60, 260); r = melf(sale, r, .88, 140, 260); li(math('MAXIMUM', r, .05, 320, 260), S['Rugosité'])
     li(melf(sale, melf(nu, E['Métal'], 1., -60, 100), 0., 140, 100), S['Métal'])
     h = math('ADD', math('MULTIPLY', math('MULTIPLY', brosse, E['Brossage'], -100, -300), .55, 80, -300), math('MULTIPLY', grain, .22, 80, -450), 260, -300); h = math('SUBTRACT', h, math('MULTIPLY', rayures, .8, 80, -600), 420, -300)
@@ -73,13 +73,16 @@ def groupe(bpy):
 
 
 BROSSE = dict(alu_robot=1., acier_robot=1., titane=.9, bronze=.9, dore=.9, blindage=.6, carrosse=.35, fonte_robot=.4, alu_brut=.6, alu=.6, tole_alu=.6, acier=.6, acier_brut=.6)
-PROPRE = dict(peinture=.14, peinture_noire=.18, peinture_int=.3, carrosse=.55, miroir=.2, chrome=.3, reflecteur=.2, dore=.6)      # la carrosserie reste noire et vernie
+PROPRE = dict(peinture=.14, peinture_noire=.18, peinture_int=.3, carrosse=.55, miroir=.2, chrome=.3, reflecteur=.2, dore=.6, vitre_noire=.03, blanc_plaque=.3, jaune_plaque=.3)      # la carrosserie reste noire et vernie
 
 
 def brancher(bpy, nt, k, c, r, me, us):
     """Relie le groupe « Usure » au Principled BSDF de la matière k. us : clarté du métal mis à nu (0 : pas d'usure)."""
     b = nt.nodes['Principled BSDF']; n = nt.nodes.new('ShaderNodeGroup'); n.node_tree = groupe(bpy); n.location = (-320, 200); e = n.inputs; u = us ** 2.2 if us else .5
     e['Couleur'].default_value = (*c, 1); e['Rugosité'].default_value = r; e['Métal'].default_value = me; e['Métal à nu'].default_value = (u, u * .985, u * .96, 1); e['Usure des arêtes'].default_value = .85 if us else 0.; e['Brossage'].default_value = BROSSE.get(k, 0.); e['Crasse'].default_value = PROPRE.get(k, .85)
-    for a, s in (('Couleur', 'Base Color'), ('Rugosité', 'Roughness'), ('Métal', 'Metallic'), ('Relief', 'Normal')): nt.links.new(n.outputs[a], b.inputs[s])
+    for a, s in (('Couleur', 'Base Color'), ('Rugosité', 'Roughness'), ('Métal', 'Metallic'), ('Relief', 'Normal')):
+        if s == 'Normal' and k == 'vitre_noire': continue      # un verre reste plan
+        nt.links.new(n.outputs[a], b.inputs[s])
     if BROSSE.get(k, 0) > .5: b.inputs['Anisotropic'].default_value = .4
     if k in ('peinture', 'peinture_noire', 'peinture_int'): b.inputs['Specular IOR Level'].default_value = .10      # sous le vernis, un noir profond
+    if k == 'vitre_noire': b.inputs['Specular IOR Level'].default_value = .2; b.inputs['Coat Weight'].default_value = .3      # verre teinté : le projecteur ne le blanchit pas

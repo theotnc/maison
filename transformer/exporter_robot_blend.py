@@ -1,6 +1,6 @@
 """Fichier Blender du robot, riggé et animé : la transformation voiture -> robot, charnière par charnière.
 
-    python exporter_robot_blend.py dossier_du_modele sortie.blend [--essai]      (demande bpy ; dossier : robot.bin et robot.json)
+    python exporter_robot_blend.py dossier_du_modele sortie.blend [--essai] [--film=travail/trames/apercu.json]      (demande bpy ; dossier : robot.bin et robot.json)
 
 Squelette : un os par articulation, plus un os par charnière, rail ou bielle, posé sur son axe. Toutes les pièces sont rigides et
 simplement enfants de leur os : aucune n'a d'animation propre. Vérins et colonnes télescopiques : contraintes seulement, ils suivent
@@ -8,7 +8,7 @@ donc toute pose faite à la main. Durites et câbles : maillage déformé entre 
 import json, os, sys, time, warnings
 import numpy as np
 ICI = os.path.dirname(os.path.abspath(__file__)); warnings.filterwarnings('ignore', category=DeprecationWarning); sys.path[:0] = [ICI, ICI + '/outils']
-A = np.asarray; P3 = A([[1., 0, 0], [0, 0, 1], [0, -1, 0]]); IPS = 24; REPOS, TENUE = 24, 60
+A = np.asarray; P3 = A([[1., 0, 0], [0, 0, 1], [0, -1, 0]]); IPS = 24; REPOS, TENUE = 20, 64      # mêmes images que le film (rendu/apercu.py)
 def lin(h): v = A([int(h[i:i + 2], 16) for i in (1, 3, 5)]) / 255; return tuple(np.where(v <= .04045, v / 12.92, ((v + .055) / 1.055) ** 2.4))
 ROBOT = dict(marquage=('#b9b5a8', .78, 0, 0, 0), alu_robot=('#b9bcbf', .32, .95, 0, .88), acier_robot=('#969ba0', .34, .94, 0, .76), fonte_robot=('#7d7f80', .42, .9, 0, 0), titane=('#8d8880', .36, .95, 0, .70), blindage=('#828990', .34, .80, .45, .66), graphite=('#4a5056', .46, .8, 0, .42), carrosse=('#343a42', .40, .78, .55, .46), bronze=('#7a6146', .42, .92, 0, .62), doublure=('#1b1d20', .55, .55, 0, .55), vitre_noire=('#040506', .10, 0, 1, 0), dore=('#b08a4c', .34, .94, 0, .70), oeil=('#0b2c5e', .3, 0, 0, 0), pupille=('#9fd6ff', .3, 0, 0, 0), lueur=('#ffd9a0', .3, 0, 0, 0))
 def quats(R):
@@ -27,7 +27,7 @@ def trs(M):
     e = np.cbrt(np.linalg.det(M[:, :3, :3])); return M[:, :3, 3], quats(M[:, :3, :3] / e[:, None, None]), np.repeat(e[:, None], 3, 1)
 def inv(M): return np.linalg.inv(M)
 def tr4(c): M = np.eye(4); M[:3, 3] = c; return M
-def principal(dossier, sortie, essai=False):
+def principal(dossier, sortie, essai=False, film=None):
     import animation as an, transfo as X, mecanisme as M_, squelette as Q
     t0 = time.time(); T = json.load(open(f'{dossier}/robot.json')); BIN = np.memmap(f'{dossier}/robot.bin', np.uint8, 'r'); R = an.ouvrir(f'{dossier}/robot.json'); an.R0 = R; G = T['groupes']; noms = [g['nom'] for g in G]
     # ---- os : articulations du squelette, puis modules (charnières et rails), chacun avec son pivot et son axe au repos du robot
@@ -160,6 +160,20 @@ def principal(dossier, sortie, essai=False):
     ca = bpy.data.cameras.new('Caméra'); o = bpy.data.objects.new('Caméra', ca); col('Studio').objects.link(o); o.rotation_mode = 'QUATERNION'; ca.lens = 42; ca.clip_end = 300; k = np.linspace(0, 1, nf); az = np.radians(-38 + 70 * k); lv = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1)); h = 1. + 1.5 * lv((k * nf - 60) / 130); c = np.c_[np.full(nf, X.XF / 1000 + .25), np.zeros(nf), h]; p = c + np.c_[-np.cos(az) * 11.5, np.sin(az) * 11.5, np.full(nf, 1.3)]; q = np.zeros((nf, 4)); Rm = []
     for i in range(nf): z = (p[i] - c[i]) / np.linalg.norm(p[i] - c[i]); x = np.cross([0, 0, 1.], z); x /= np.linalg.norm(x); Rm.append(np.stack([x, np.cross(z, x), z], 1))
     q = quats(np.stack(Rm)); canaux(o, [('location', i, p[:, i], 0) for i in range(3)] + [('rotation_quaternion', i, q[:, i], 0) for i in range(4)]); sc.camera = o
+    if film:      # caméra, yeux et phares du film ; la caméra du tour reste dans le fichier
+        J = json.load(open(film))[1:]; assert len(J) == nf, (len(J), nf); ca = bpy.data.cameras.new('Caméra du film'); o = bpy.data.objects.new('Caméra du film', ca); col('Studio').objects.link(o); o.rotation_mode = 'QUATERNION'; ca.clip_end = 300; ca.sensor_fit = 'VERTICAL'; ca.sensor_height = 24.
+        p = np.array([e['cam']['p'] for e in J]) @ P3; c = np.array([e['cam']['c'] for e in J]) @ P3; Rm = []
+        for i in range(nf): z = (p[i] - c[i]) / np.linalg.norm(p[i] - c[i]); x = np.cross([0, 0, 1.], z); x /= np.linalg.norm(x); Rm.append(np.stack([x, np.cross(z, x), z], 1))
+        q = quats(np.stack(Rm)); canaux(o, [('location', i, p[:, i], 0) for i in range(3)] + [('rotation_quaternion', i, q[:, i], 0) for i in range(4)]); canaux(ca, [('lens', 0, 12. / np.tan(np.radians([e['cam']['f'] for e in J]) / 2), 0)]); sc.camera = o; y = np.array([e['yeux'] for e in J])
+        for k, f in (('oeil', 1.6), ('pupille', 7.)):
+            if k in Mt: Mt[k].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = f; canaux(Mt[k].node_tree, [('nodes["Principled BSDF"].inputs["Emission Strength"].default_value', 0, f * y, 0)])
+        m = bpy.data.materials.new('phare'); m.use_nodes = True; t_ = m.node_tree; t_.nodes.clear(); N = t_.nodes.new; li = t_.links.new; uv = N('ShaderNodeAttribute'); uv.attribute_name = 'rayon'; em, tr, ad, so = N('ShaderNodeEmission'), N('ShaderNodeBsdfTransparent'), N('ShaderNodeAddShader'), N('ShaderNodeOutputMaterial')
+        ex = [N('ShaderNodeMath') for _ in range(5)]; ex[0].operation = 'MULTIPLY'; ex[0].inputs[1].default_value = -26.; ex[1].operation = 'EXPONENT'; ex[2].operation = 'MULTIPLY'; ex[2].inputs[1].default_value = -4.; ex[3].operation = 'EXPONENT'; ex[4].operation = 'MULTIPLY_ADD'; ex[4].inputs[1].default_value = 6.
+        li(uv.outputs['Fac'], ex[0].inputs[0]); li(ex[0].outputs[0], ex[1].inputs[0]); li(uv.outputs['Fac'], ex[2].inputs[0]); li(ex[2].outputs[0], ex[3].inputs[0]); li(ex[1].outputs[0], ex[4].inputs[0]); li(ex[3].outputs[0], ex[4].inputs[2]); li(ex[4].outputs[0], em.inputs['Strength']); em.inputs['Color'].default_value = (1., .93, .80, 1); li(em.outputs[0], ad.inputs[0]); li(tr.outputs[0], ad.inputs[1]); li(ad.outputs[0], so.inputs['Surface'])
+        for s_, n in ((1, 'face_d'), (-1, 'face_g')):      # foyer lumineux derrière la glace du phare, bombé comme elle
+            if n not in OB: continue
+            u, v = (a.ravel() for a in np.meshgrid(np.linspace(-1, 1, 25), np.linspace(-1, 1, 17))); y_, z_ = u * 90, v * 61.2; x_ = -603.5 + .0894 * y_ + .1586 * z_ + .00069 * y_ ** 2 + .00115 * z_ ** 2 - 1.2; V = np.c_[x_, s_ * (684 + y_), 889 + z_] / 1000; F_ = [(j * 25 + i, j * 25 + i + 1, j * 25 + i + 26, j * 25 + i + 25) for j in range(16) for i in range(24)]
+            me = bpy.data.meshes.new('Phare ' + n[-1]); me.from_pydata(V.tolist(), [], F_); me.attributes.new('rayon', 'FLOAT', 'POINT').data.foreach_set('value', (u ** 2 + (v * 1.32 * .68) ** 2).astype(np.float32)); me.materials.append(m); ob = bpy.data.objects.new('Phare ' + n[-1], me); col('Studio').objects.link(ob); parente(ob, G[noms.index(n)]['os']); K = A(G[noms.index(n)]['K'], float).reshape(4, 4).copy(); K[:3, 3] /= 1000; ob.matrix_basis = Matrix(K.tolist())
     for n, f in (('voiture', 1), ('transformation', REPOS + 1), ('robot', REPOS + nt + 1)): sc.timeline_markers.new(n, frame=f)
     me = bpy.data.meshes.new('Sol'); me.from_pydata([(-60, -60, 0), (60, -60, 0), (60, 60, 0), (-60, 60, 0)], [], [(0, 1, 2, 3)]); m = bpy.data.materials.new('sol'); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF'].inputs; b['Base Color'].default_value = (.055, .06, .068, 1); b['Roughness'].default_value = .5; me.materials.append(m); col('Studio').objects.link(bpy.data.objects.new('Sol', me))
     for n, pos, t, e in (('Grande boîte', (-5, -5, 6.5), 5., 1500), ('Contre', (6, 4, 6), 4., 1300), ('Face', (-7, 4.5, 3), 3., 500)): l = bpy.data.lights.new(n, 'AREA'); l.size = t; l.energy = e; o = bpy.data.objects.new(n, l); o.location = pos; o.rotation_euler = (Vector((X.XF / 1000, 0, 1.8)) - Vector(pos)).to_track_quat('-Z', 'Y').to_euler(); col('Studio').objects.link(o)
@@ -177,4 +191,4 @@ def principal(dossier, sortie, essai=False):
             pire[t] = max(pire.get(t, (0., 0, '')), (round(e * 1000, 4), k + 1, g['nom']))
     print('écart maximal Blender / modèle (mm, image, pièce) :', pire)
     sc.frame_set(nf - 30); bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(sortie), compress=True); print(sortie, round(os.path.getsize(sortie) / 1e6, 1), 'Mo', round(time.time() - t0, 1), 's')
-if __name__ == '__main__': principal(sys.argv[1], sys.argv[2], '--essai' in sys.argv)
+if __name__ == '__main__': principal(sys.argv[1], sys.argv[2], '--essai' in sys.argv, next((a[7:] for a in sys.argv if a.startswith('--film=')), None))

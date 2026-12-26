@@ -1,25 +1,106 @@
 """EXR à passes de Cycles -> image finie : débruitage (Intel Open Image Denoise), éclat autour des lumières, tirage photo.
 
-    python debruite.py entree.exr sortie.jpg [exposition]        (demande OpenEXR, pyoidn, Pillow, numpy)"""
-import sys, numpy as np, OpenEXR
+    python debruite.py entree.exr sortie.jpg [exposition]                image fixe
+    python debruite.py --suite dossier                                   film : débruite les images à mesure qu'elles arrivent (film_*.exr -> net_*.exr)
+    python debruite.py --tirage dossier sortie [exposition] [k/n]        film : stabilise d'une image à l'autre, ajoute le flou de mouvement et tire les JPEG
+
+Demande OpenEXR, pyoidn, opencv, Pillow, numpy."""
+import glob, os, sys, time, cv2, numpy as np, OpenEXR
 from PIL import Image
-from pyoidn import denoise
-C = {k: v.pixels.astype(np.float32) for p in OpenEXR.File(sys.argv[1]).parts for k, v in p.channels.items()}; ex = float(sys.argv[3]) if len(sys.argv) > 3 else 1.
-def passe(nom):
-    """Une passe RVB ou XYZ, rangée en (h, l, 3)."""
-    for k, v in C.items():
-        if k.split('.')[1] == nom and v.ndim == 3: return np.ascontiguousarray(v[:, :, :3])
-    return np.ascontiguousarray(np.stack([next(v for k, v in C.items() if k.split('.')[1:] == [nom, a]) for a in 'XYZ'], 2))
-coul, teinte, nor = passe('Combined'), passe('Denoising Albedo'), passe('Denoising Normal')
-x = np.asarray(denoise(np.nan_to_num(coul), albedo=np.nan_to_num(teinte), normal=np.nan_to_num(nor), hdr=True)) if '--brut' not in sys.argv else coul
-def flou(a, s):
-    r = max(1, int(3 * s)); k = np.exp(-np.arange(-r, r + 1) ** 2 / (2 * s * s)).astype(np.float32); k /= k.sum()
-    for ax in (0, 1): a = np.apply_along_axis(lambda v: np.convolve(np.pad(v, r, mode='edge'), k, 'valid'), ax, a)
-    return a
-H = x.shape[0]; vif = np.minimum(np.maximum(x - 1.1, 0), 9); x = x + sum(p * flou(vif, H * s) for p, s in ((.07, .003), (.04, .012), (.02, .04)))      # éclat : seules les lumières débordent
-Y, X = np.mgrid[:H, :x.shape[1]]; d = np.hypot((X / x.shape[1] - .5), (Y / H - .5)); x = x * (1 - .30 * np.clip((d - .30) / .45, 0, 1) ** 2)[:, :, None] * ex
-I = np.array([[.59719, .35458, .04823], [.076, .90834, .01566], [.0284, .13383, .83777]], np.float32); O = np.array([[1.60475, -.53108, -.07367], [-.10208, 1.10813, -.00605], [-.00327, -.07276, 1.07602]], np.float32)
-x = np.maximum(x, 0) @ I.T; x = (x * (x + .0245786) - .000090537) / (x * (.983729 * x + .432951) + .238081); x = np.clip(x @ O.T, 0, 1)
-x = x * (1 - .16) + .16 * x * x * (3 - 2 * x); x = np.maximum(x - .004, 0) / .996      # contraste de tirage
-x = np.where(x <= .0031308, x * 12.92, 1.055 * x ** (1 / 2.4) - .055); x = x + np.random.default_rng(1).normal(0, .006, x.shape[:2])[:, :, None]
-Image.fromarray((np.clip(x, 0, 1) * 255 + .5).astype(np.uint8)).save(sys.argv[2], quality=95, subsampling=0)
+I_ = np.array([[.59719, .35458, .04823], [.076, .90834, .01566], [.0284, .13383, .83777]], np.float32); O_ = np.array([[1.60475, -.53108, -.07367], [-.10208, 1.10813, -.00605], [-.00327, -.07276, 1.07602]], np.float32); OBTU = .36
+
+
+def passes(f):
+    C = {k: v.pixels for p in OpenEXR.File(f).parts for k, v in p.channels.items()}
+    def lit(nom, axes='XYZ'):
+        """Une passe, rangée en (h, l, voies)."""
+        for k, v in C.items():
+            if nom in k.split('.') and v.ndim == 3: return np.nan_to_num(np.ascontiguousarray(v[:, :, :len(axes)], np.float32))
+        return np.nan_to_num(np.ascontiguousarray(np.stack([next(v for k, v in C.items() if k.split('.')[-2:] == [nom, a]) for a in axes], 2), np.float32))
+    return lit
+
+
+_DV = []
+
+
+def guide(nom, a):
+    """Nettoie une passe guide (teinte ou normale) avant de s'en servir, comme le réglage « Accurate » de Blender."""
+    from pyoidn import device, filter as fi, capi
+    if not _DV: _DV.append(device.Device()); _DV[0].commit()
+    o = np.zeros_like(a); f = fi.Filter(_DV[0], 'RT'); F3 = capi.oidn.OIDN_FORMAT_FLOAT3 if hasattr(capi, 'oidn') else 3; f.set_image(nom, a, F3); f.set_image('output', o, F3); f.commit(); f.execute(); e = _DV[0].get_error(); f.release()
+    if e: raise RuntimeError(e)
+    return o
+
+
+def debruiter(lit):
+    from pyoidn import denoise
+    return np.asarray(denoise(lit('Combined'), albedo=guide('albedo', lit('Denoising Albedo')), normal=guide('normal', lit('Denoising Normal')), hdr=True, clean_aux=True))
+
+
+def tirer(x, sortie, ex=1., g=1):
+    """Éclat, vignettage, courbe de film, grain."""
+    H, W = x.shape[:2]; vif = np.minimum(np.maximum(x - 1.1, 0), 9); x = x + sum(p * cv2.GaussianBlur(vif, (0, 0), H * s) for p, s in ((.07, .003), (.04, .012), (.02, .04)))      # seules les lumières débordent
+    Y, X = np.mgrid[:H, :W]; d = np.hypot(X / W - .5, Y / H - .5); x = x * (1 - .30 * np.clip((d - .30) / .45, 0, 1) ** 2)[:, :, None] * ex
+    x = np.maximum(x, 0) @ I_.T; x = (x * (x + .0245786) - .000090537) / (x * (.983729 * x + .432951) + .238081); x = np.clip(x @ O_.T, 0, 1)
+    x = x * (1 - .16) + .16 * x * x * (3 - 2 * x); x = np.maximum(x - .004, 0) / .996      # contraste de tirage
+    x = np.where(x <= .0031308, x * 12.92, 1.055 * x ** (1 / 2.4) - .055); x = x + np.random.default_rng(g).normal(0, .005, (H, W))[:, :, None]
+    Image.fromarray((np.clip(x, 0, 1) * 255 + .5).astype(np.uint8)).save(sortie + '.tmp', 'JPEG', quality=95, subsampling=0); os.rename(sortie + '.tmp', sortie)
+
+
+def suite(D):
+    while True:
+        fini = os.path.exists(D + '/fini'); L = sorted(f for f in glob.glob(D + '/film_*.exr') if '.tmp' not in f)
+        for f in L:
+            lit = passes(f); x = debruiter(lit); n = f.replace('film_', 'net_'); v = lit('Vector', 'XYZW'); z = lit('Depth', 'Z')
+            OpenEXR.File({'compression': OpenEXR.ZIP_COMPRESSION, 'type': OpenEXR.scanlineimage}, {'RGB': x.astype(np.float16), **{'v' + a: v[:, :, k].astype(np.float16) for k, a in enumerate('XYZW')}, 'Z': np.minimum(z[:, :, 0], 1e4).astype(np.float16)}).write(n + '.tmp'); os.rename(n + '.tmp', n); os.remove(f)
+        if fini and not L: break
+        time.sleep(1)
+
+
+def net(D, i):
+    f = f'{D}/net_{i:04d}.exr'
+    if not os.path.exists(f): return None
+    c = {k: v.pixels for k, v in OpenEXR.File(f).channels().items()}; return np.ascontiguousarray(c['RGB'], np.float32), np.stack([c['v' + a] for a in 'XYZW'], 2).astype(np.float32), c['Z'].astype(np.float32)
+
+
+def log_(x): return np.log1p(np.maximum(x, 0) * 4)
+
+
+def stable(D, i):
+    """Moyenne de l'image avec ses voisines recalées par leur mouvement ; une voisine qui sort de la plage locale est ramenée dedans (pas de traînée)."""
+    x, v, z = net(D, i); H, W = z.shape; Y, X = np.mgrid[:H, :W].astype(np.float32); y = log_(x); k = np.ones((3, 3), np.uint8); m = cv2.blur(y, (5, 5)); e = np.sqrt(np.maximum(cv2.blur(y * y, (5, 5)) - m * m, 0)); bas, haut = np.minimum(m - 1.1 * e, cv2.erode(y, k) * .5 + y * .5), np.maximum(m + 1.1 * e, cv2.dilate(y, k) * .5 + y * .5); S, P = y * 1., np.ones((H, W, 1), np.float32)
+    for j, a, sg in ((i - 1, 0, 1), (i + 1, 2, -1)):      # Cycles : vers l'image d'avant (X, Y), depuis la suivante (Z, W)
+        o = net(D, j)
+        if o is None: continue
+        mx, my = X + sg * v[:, :, a], Y - sg * v[:, :, a + 1]; w = cv2.remap(log_(o[0]), mx, my, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE); zz = cv2.remap(o[2], mx, my, cv2.INTER_NEAREST, borderMode=cv2.BORDER_REPLICATE); p = ((np.abs(zz - z) < .02 * z + .04) & (mx >= 0) & (mx < W) & (my >= 0) & (my < H)).astype(np.float32)[:, :, None] * .75; S += np.clip(w, bas, haut) * p; P += p
+    return np.expm1(S / P) / 4, v, z
+
+
+def bouge(x, v, z, n=15):
+    """Flou de mouvement : chaque point est étalé le long du mouvement dominant autour de lui, l'avant-plan passant devant."""
+    H, W = z.shape; u = np.stack([(v[:, :, 0] + v[:, :, 2]) / 2, -(v[:, :, 1] + v[:, :, 3]) / 2], 2) * OBTU / 2; r = np.hypot(u[:, :, 0], u[:, :, 1]); lim = H * .03; u *= np.minimum(1, lim / np.maximum(r, 1e-6))[:, :, None]; r = np.minimum(r, lim); t = 24
+    if r.max() < .4: return x
+    h, w = -(-H // t), -(-W // t); R = np.pad(r, ((0, h * t - H), (0, w * t - W))).reshape(h, t, w, t).transpose(0, 2, 1, 3).reshape(h, w, -1); U = np.pad(u, ((0, h * t - H), (0, w * t - W), (0, 0))).reshape(h, t, w, t, 2).transpose(0, 2, 1, 3, 4).reshape(h, w, -1, 2); a = R.argmax(2); q, s = np.take_along_axis(R, a[:, :, None], 2)[:, :, 0], np.take_along_axis(U, a[:, :, None, None], 2)[:, :, 0]
+    Q, S_ = q.copy(), s.copy()
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1): a, b = np.roll(q, (dy, dx), (0, 1)), np.roll(s, (dy, dx), (0, 1)); g = a > Q; Q[g] = a[g]; S_[g] = b[g]
+    M = cv2.resize(S_, (w * t, h * t), interpolation=cv2.INTER_LINEAR)[:H, :W]; L = np.maximum(np.hypot(M[:, :, 0], M[:, :, 1]), 1e-3); Y, X = np.mgrid[:H, :W].astype(np.float32); al = np.random.default_rng(7).random((H, W), np.float32) - .5; pt = 1 / np.maximum(r, .5); C = x * pt[:, :, None]; P = pt.copy()
+    for k in range(n):
+        if k == n // 2: continue
+        f = ((k + al + .5) / n) * 2 - 1; mx, my = X + M[:, :, 0] * f, Y + M[:, :, 1] * f; ds = np.abs(f) * L; c = cv2.remap(x, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); zz = cv2.remap(z, mx, my, cv2.INTER_NEAREST, borderMode=cv2.BORDER_REPLICATE); rr = cv2.remap(r, mx, my, cv2.INTER_NEAREST, borderMode=cv2.BORDER_REPLICATE)
+        e = .02 * z + .02; av, ar = np.clip(1 - (zz - z) / e, 0, 1), np.clip(1 - (z - zz) / e, 0, 1); co = lambda d, r_: np.clip(1 - d / np.maximum(r_, 1e-3), 0, 1); cy = lambda d, r_: 1 - np.clip((d - .95 * r_) / np.maximum(.1 * r_, 1e-3), 0, 1); q = (av * co(ds, rr) / np.maximum(rr, .5) + ar * co(ds, r) / np.maximum(r, .5) + 2 * cy(ds, rr) * cy(ds, r) / np.maximum(rr, .5)); C += c * q[:, :, None]; P += q
+    return np.where((L > .4)[:, :, None], C / P[:, :, None], x)
+
+
+def tirage(D, S, ex=1., k=0, n=1):
+    os.makedirs(S, exist_ok=True); L = sorted(int(f[-8:-4]) for f in glob.glob(D + '/net_*.exr'))
+    for i in L[k::n]:
+        s = f'{S}/image_{i:04d}.jpg'
+        if not os.path.exists(s): tirer(bouge(*stable(D, i)), s, ex, i + 1)
+
+
+if __name__ == '__main__':
+    A = sys.argv[1:]
+    if A[0] == '--suite': suite(A[1])
+    elif A[0] == '--tirage': k, n = map(int, (A[4] if len(A) > 4 else '0/1').split('/')); cv2.setNumThreads(2); tirage(A[1], A[2], float(A[3]) if len(A) > 3 else 1., k, n)
+    else: tirer(debruiter(passes(A[0])), A[1], float(A[2]) if len(A) > 2 else 1., int(''.join(c for c in os.path.basename(A[0]) if c.isdigit()) or 1))
