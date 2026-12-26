@@ -24,13 +24,17 @@ def debout(t=0.):
     return _debout(t)
 # pose finale : poids sur la jambe droite, hanche poussée de ce côté, épaules penchées à l'inverse, jambe gauche souple et pied ouvert, dos un peu voûté, bras lourds et dissymétriques
 POSE = dict(bassin=(4., 3., -7.), lombaire=(-2.6, -5., 2.5), dorsale=(-3.4, -7., 4.5), torse=(-2., -6., 4.5), cou=(1.4, -6., 2.), tete=(2.4, 17., 5.), y=96., z=-176.)
-BRAS_FIN = {'_d': (19., 11., 4., 33.), '_g': (18., 3., 8., 38.)}      # écart, balancement, vrille, coude
+# bras libres : ils pendent. Angles dans le repère du sol, en secondes du film, jamais par rapport au buste : quand il se penche, ils restent sous l'épaule et balancent (écart, balancement vers l'avant, vrille, coude)
+BRAS = {'_g': ([(7.0, 30.), (7.6, 29.), (8.3, 22.), (9.0, 17.), (10.2, 15.), (11.4, 14.), (12.3, 17.), (13.0, 12.), (13.7, 13.)], [(7.0, 3.), (7.6, 6.), (8.2, 4.), (9.4, -13.), (10.3, -21.), (11.1, -17.), (11.8, -6.), (12.4, 5.), (12.95, -3.), (13.5, 2.), (14.0, 0.)], 7., [(7.0, 37.), (7.6, 35.), (8.3, 24.), (9.4, 15.), (10.4, 13.), (11.4, 17.), (12.45, 25.), (13.0, 18.), (13.6, 24.), (14.2, 22.)]),
+        '_d': ([(8.6, 26.), (10.4, 24.), (11.1, 18.), (12.3, 18.), (13.0, 14.), (13.7, 15.)], [(8.6, 4.), (10.4, 6.), (11.1, 0.), (11.8, -9.), (12.4, 7.), (12.95, -3.), (13.5, 2.), (14.0, 1.)], 4., [(8.6, 40.), (10.4, 36.), (11.2, 28.), (12.0, 24.), (12.5, 32.), (13.1, 25.), (13.7, 31.), (14.3, 30.)])}
+PREND = {'_g': (6.7, 7.7), '_d': (8.7, 9.3)}      # passage de la pose clé à la pose pendante ; à droite, la main tient alors le genou
+def _pend(c, W, vrai):
+    """Rotation du bras dans son parent et flexion du coude, bras pendant sous l'épaule."""
+    g = 1 if c == '_d' else -1; e, b, v, k = BRAS[c]; r, p, q = _vie(vrai - DUREE - .25); t = W['torse'][:3, :3]; cap = np.degrees(np.arctan2(t[1, 0], t[1, 1])); return W['clav' + c][:3, :3].T @ rz(cap) @ euler((g * (cles(vrai, e) + 1.2 * r), cles(vrai, b) + 1.8 * p + 1.2 * q * g, g * v)), cles(vrai, k) + 2.6 * q + 1.4 * r
 LACET = {'_d': 11., '_g': 27.}      # ouverture des pieds
 def _vie(t):
     """Ce qui continue de bouger quand il est debout : respiration, report du poids, regard. t : secondes après DUREE ; commence avant la fin du lever, pour qu'il ne se fige jamais."""
     a = float(lisse(rampe(t, -1.6, .6))); r = lambda T, f: np.sin(2 * np.pi * (t / T + f)); return a * r(3.4, .05), a * r(6.1, .30), a * r(4.7, .62)
-def _bras_fin(c, t):
-    e, b, v, k = BRAS_FIN[c]; g = 1 if c == '_d' else -1; r, p, q = _vie(t - .25); return (g * (e + 1.4 * r), b + 2.4 * p + 1.4 * q * g, g * v), (0, k + 3. * q + 1.6 * r, 0)
 def _clav_fin(g, r): return (g * -(1.2 + 1.5 * r), 0, 0)
 def _tete_fin(t):
     r, p, q = _vie(t - .1); k = float(lisse(rampe(t, .2, 1.7))); c, h = POSE['cou'], POSE['tete']; return (c[0], c[1] - .9 * r, c[2] + 2.2 * q + 1.5 * k), (h[0] - 1.6 * p - 1.5 * k, h[1] + .5 * r - 1.5 * k, h[2] + 4. * q - 3. * k)      # il finit par regarder devant lui
@@ -39,7 +43,9 @@ def _debout(t):
     r, p, q = _vie(t); o = POSE; P = {'racine': ((o['bassin'][0] + 1.2 * p, o['bassin'][1] + .3 * r, o['bassin'][2] + .9 * q), (XF - 7. * q, o['y'] + 44. * p, o['z'] + 8. * r - 14. * p * p))}
     for n, kr, kt, kl in (('lombaire', -.6, -.3, -.5), ('dorsale', -.8, 1.0, -.9), ('torse', -.4, 1.3, -.8)): e = o[n]; P[n] = (e[0] + kr * p, e[1] + kt * r, e[2] + kl * q)
     P['+dorsale'] = P['+torse'] = (0, 0, -55.); P['+cou'] = (0, 0, -70.); P['cou'], P['tete'] = _tete_fin(t)
-    for c, g in (('_d', 1), ('_g', -1)): P['clav' + c] = _clav_fin(g, r); P['bras' + c], P['avbras' + c] = _bras_fin(c, t); an.doigts(P, c, [.34, .38, .42, .46], .6, .32)
+    for c, g in (('_d', 1), ('_g', -1)): P['clav' + c] = _clav_fin(g, r); an.doigts(P, c, [.34, .38, .42, .46], .6, .32)
+    W = an.R0.squelette(P)
+    for c in ('_d', '_g'): P['bras' + c], k = _pend(c, W, t + DUREE); P['avbras' + c] = (0, k, 0)
     W = an.R0.squelette(P)
     for c, g in (('_d', 1), ('_g', -1)):
         M_ = an.pied(c, (XF + 76 - g * 130, g * 730), 0., -g * LACET[c]); f = np.radians(LACET[c] * .75 + 4.); Q.deux_os(W, 'cuisse' + c, 'tibia' + c, 'pied' + c, (M_ @ np.r_[Q.pivot('pied' + c), 1])[:3], A([-np.cos(f), g * np.sin(f), 0]), M_[:3, :3]); P['orteil' + c] = (0, 0., 0)
@@ -118,7 +124,13 @@ def _lever(s, W1, P1):
     rel = R.T @ _bati((tp, tr, tl)); w = lisse(rampe(s, 5.7, 8.6)); parts = A([0., 90 / 97, 7 / 97]) * (1 - w) + A([.30, .40, .30]) * w; M_ = W['bassin']; fait = 0.
     for o, part, (a, b) in zip(('lombaire', 'dorsale', 'torse'), parts, ((6.1, 7.6), (6.35, 8.3), (7.0, 8.9))):      # la colonne se redéploie étage par étage
         g = matq(slerp(A([1., 0, 0, 0]), quat(rel), fait)).T @ matq(slerp(A([1., 0, 0, 0]), quat(rel), min(fait + part, 1.))); fait += part; q, d = slerp(quat(g), local(W1, o)[0], float(lisse(rampe(s, 13., 14.4)))), mele(_L0[o], local(W1, o), float(lisse(rampe(s, a, b))))[1]; M_ = W[o] = M_ @ remonte(q, d, Q.OS[o][1])
-    lib = _libre(s, P1, vrai); _membres(W, t, lambda o: (quat(euler(lib[o])), local(W1, o)[1] if o in ('cou', 'tete') else np.zeros(3)) if o in lib else local(W1, o))
+    lib = _libre(s, P1, vrai)
+    def tenue(o):
+        if o not in lib: return local(W1, o)
+        q, c = quat(euler(lib[o])), o[-2:]; w = float(lisse(rampe(vrai, *PREND[c]))) if o[:-2] in ('bras', 'avbras') else 0.
+        if w > 0: b, k = _pend(c, W, vrai); q = slerp(q, quat(b if o[:-2] == 'bras' else ry(k)), w)      # la gravité prend la main sur les clés
+        return q, local(W1, o)[1] if o in ('cou', 'tete') else np.zeros(3)
+    _membres(W, t, tenue)
     _jambe_avant(W, W1, s, t); _jambe_arriere(W, W1, s, t); _mains(W, t, s); _cuisse(W, s, vrai)
     for c in ('_d', '_g'): m = W['clav' + c]; W['epauliere' + c] = m @ autour(Q.epaule(m[:3, :3].T @ W['bras' + c][:3, :3], u_('epauliere' + c, t)), Q.pivot('epauliere' + c))
     return W
@@ -138,7 +150,7 @@ def _libre(s, P1, vrai=0.):
     f = float(lisse(rampe(s, 12.6, 14.3))); u = vrai - DUREE
     if f > 0:
         r_ = _vie(u)[0]; B = dict(zip(('cou', 'tete'), _tete_fin(u)))
-        for c, g in (('_d', 1), ('_g', -1)): B['bras' + c], B['avbras' + c] = _bras_fin(c, u); B['clav' + c] = _clav_fin(g, r_)
+        for c, g in (('_d', 1), ('_g', -1)): B['clav' + c] = _clav_fin(g, r_)
         for o, v in B.items(): P[o] = tuple(A(P[o]) * (1 - f) + A(v) * f)
     return P
 DEFAUT = {}      # défaut d'allonge des jambes et des bras à la dernière pose calculée (mm)
