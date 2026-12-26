@@ -127,8 +127,8 @@ def souple(id, os_a, os_b, pts, r=11, mat='durite', cote='', embouts=True, w=Non
     d = ((v[:, None] - p[None]) ** 2).sum(2).argmin(1); u = np.clip((s[d] - .18) / .64, 0, 1); poids = u * u * (3 - 2 * u); geo = {mat: (v, f, poids)}
     if embouts:
         e = [];
-        for q, d_ in ((p[0], p[1] - p[0]), (p[-1], p[-2] - p[-1])):
-            d_ = unit(d_); e.append((join(cyl(q - d_ * r * .6, q + d_ * r * 1.3, r * 1.42, seg=6), cyl(q + d_ * r * 1.2, q + d_ * r * 3.4, r * 1.24, seg=24)), 0 if q is p[0] else 1))
+        for bout, q, d_ in ((0, p[0], p[1] - p[0]), (1, p[-1], p[-2] - p[-1])):
+            d_ = unit(d_); e.append((join(cyl(q - d_ * r * .6, q + d_ * r * 1.3, r * 1.42, seg=6), cyl(q + d_ * r * 1.2, q + d_ * r * 3.4, r * 1.24, seg=24)), bout))
         k = join(*[x[0] for x in e]); geo['laiton'] = (*k, np.concatenate([np.full(len(x[0][0]), float(x[1])) for x in e]))
     for t in (('_d', '_g') if cote else ('',)):
         g = {a: ((x[0] * [1, -1, 1], x[1][:, ::-1], x[2]) if t == '_g' else x) for a, x in geo.items()}

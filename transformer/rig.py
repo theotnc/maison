@@ -18,7 +18,7 @@ def lisse(x): x = np.clip(x, 0, 1); return x * x * x * (x * (x * 6 - 15) + 10)
 def rampe(t, a, b): return np.clip((t - a) / max(b - a, 1e-6), 0, 1)
 class Rig:
     def __init__(s, js):
-        T = json.load(open(js)); s.T = T; s.G = T['groupes']; s.V = {v['id']: v for v in T['verins']}; s.c = {}; s.r = {}
+        T = json.load(open(js)); s.T = T; s.G = T['groupes']; s.V = {v['id']: v for v in T['verins']}; s.c = {}; s.r = {}; s.tolerie = {o['g'] for o in T['objets'] if o['m'] in ('peinture', 'peinture_int')} - {g['nom'] for g in T['groupes'] if g.get('neuf')}
         for o in T['objets']:
             if o.get('c'): s.c.setdefault(o['g'], []).append((o['n'], A(o['c'], float)))
         for g in s.G: L = s.c.get(g['nom']); s.c[g['nom']] = sum(n * c for n, c in L) / sum(n for n, _ in L) if L else np.zeros(3)
@@ -33,7 +33,7 @@ class Rig:
         sec : petits déplacements secondaires par groupe. Toute pièce est rigide et montée sur un os ou sur un module. Rend un tableau (groupes, 26)."""
         out = np.zeros((len(s.G), 26), np.float32); N = {**W, **M.modules(W, 1. if t is None else t)}
         for k, g in enumerate(s.G):
-            n = g['nom']; out[k, 24:] = 1.
+            n = g['nom']; out[k, 24:] = 1.; out[k, 25] = 1. if t is None or n not in s.tolerie else min(max((t - .62) / .2, 0.), 1.)      # ombre de la tôle : celle de la voiture, puis celle du robot
             if 'os2' in g: s._ecrire(out[k], 0, N[g['os']]); s._ecrire(out[k], 12, N[g['os2']]); continue
             if 'verin' in g: m = s._verin(N, *g['verin'])
             elif g.get('neuf'): m = N[g['os']]

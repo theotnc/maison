@@ -1,5 +1,5 @@
 """Assemble l'armure (pièces de la Jeep) et la mécanique modélisée, calcule l'occlusion, écrit robot.bin + robot.json.
-    python construire.py voiture.pkl dossier [--vite]"""
+    python construire.py voiture.pkl dossier [--vite] [--leger=pas en mm]"""
 import sys, os, json, pickle, importlib, time
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -10,7 +10,7 @@ def alleger(o, pas=16.):
     """Aperçu : sommets regroupés par cases ; seule l'animation est jugée avec ce modèle."""
     n, m, V, N, F, w, us = o; c = np.floor(V / pas).astype(np.int64); q = (np.abs(N).argmax(1) * 2 + (N[np.arange(len(N)), np.abs(N).argmax(1)] > 0)); k = ((c[:, 0] + 4096) * 8192 + c[:, 1] + 4096) * 8192 + c[:, 2] + 4096; k = k * 8 + q; _, i, r = np.unique(k, return_index=True, return_inverse=True); r = r.reshape(-1); f = r[F]; f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]
     f = f[np.unique(np.sort(f, 1), axis=0, return_index=True)[1]] if len(f) else f; return [n, m, V[i], N[i], f.astype(np.int32), None if w is None else w[i], None if us is None else us[i]]
-def principal(voiture, out, vite=False, mods=None, nu=False, leger=False):
+def principal(voiture, out, vite=False, mods=None, nu=False, leger=0.):
     from kit import finish
     t0 = time.time(); car, _ = pickle.load(open(voiture, 'rb')); OBJ = []; manque = set()
     import ecailles; ecailles.VOITURE = car; TU = {}
@@ -48,7 +48,7 @@ def principal(voiture, out, vite=False, mods=None, nu=False, leger=False):
             from kit import frame; M = np.eye(4); M[:3, :3] = frame(-d if c else d); M[:3, 3] = o_
         else: return V.astype(float), N.astype(float)
         return V @ M[:3, :3].T + M[:3, 3], N @ M[:3, :3].T
-    if leger: OBJ = [o for o in map(alleger, OBJ) if len(o[4])]
+    if leger: OBJ = [o for o in (alleger(o, leger) for o in OBJ) if len(o[4])]
     if not vite:
         import occlusion as oc; hid = {g['nom'] for g in GN if g.get('cache')}; L = [(k, *monde(o), o[4], 'verre' in o[1], 'verre' not in o[1] and o[0] not in hid) for k, o in enumerate(OBJ)]
         AO, _ = oc.cuire(L, 48, (-3000, -3000, 3000, 3000), 50); OBJ = [list(o) for o in OBJ]; oc.affiner(OBJ, AO, monde, 48)
@@ -94,4 +94,4 @@ def _finir(a):
     V, N, F = finish(x, 32); us = None
     if m in USE: V, N, F, us = usure(V, N, F, lg)
     return V.astype(np.float32), N.astype(np.float32), F.astype(np.int32), None, us
-if __name__ == '__main__': principal(sys.argv[1], sys.argv[2], '--vite' in sys.argv, next((a[7:].split(',') for a in sys.argv if a.startswith('--mods=')), None), '--nu' in sys.argv, '--leger' in sys.argv)
+if __name__ == '__main__': principal(sys.argv[1], sys.argv[2], '--vite' in sys.argv, next((a[7:].split(',') for a in sys.argv if a.startswith('--mods=')), None), '--nu' in sys.argv, next((float(a[8:]) if '=' in a else 16. for a in sys.argv if a.startswith('--leger')), 0))

@@ -49,7 +49,7 @@ def construire():
                 w_ = [(-.62, .20), (-.10, .20), (.02, .30), (.02, .56), (-.52, .56), (-.62, .46)]; w_ = [(-x, y) for x, y in w_] if rp.random() < .5 else w_; w_ = [(x, 1 - y) for x, y in w_] if rp.random() < .5 else w_; fen = [(s_, z) for z in [f(w_)] if Fp.buffer(-14).contains(z)]
                 blinde(g, H, Fp, fen=fen, mat=['carrosse', 'blindage'][t[1] % 2], dessous='graphite', ep=9, z=1.5, relief=.86, amax=26000., lisere=('alu_robot', None), graine=200 + t[1], deb=0.); piece(f'envers_{nom}_{q}', mod, vers_repos(mod + ('_d' if paire else ''), g), cote); continue
             cx, cy, w, h, sorte = t; g = {}; s, n = T(cx, cy); a, b = w / 2 - 5, h / 2 - 5
-            C = A([[(lambda r: r[0] - r[1] * 9.)(T(cx + x * a, cy + y * b)) for x in (-1, -.4, .4, 1)] for y in (-1, 0, 1)]); H = Peau(C, 3, s + n * 200); f = H.forme; k = .5 if min(w, h) < 74 else .6
+            C = A([[(lambda r: r[0] - r[1] * 11.5)(T(cx + x * a, cy + y * b)) for x in (-1, -.4, .4, 1)] for y in (-1, 0, 1)]); H = Peau(C, 3, s + n * 200); f = H.forme; k = .5 if min(w, h) < 74 else .6
             blinde(g, H, f([(-1, .10), (-.92, 0), (.92, 0), (1, .10), (1, .90), (.92, 1), (-.92, 1), (-1, .90)]), fen=[(sorte, f([(-.70, .24), (.62, .20), (.74, .30), (.70, .78), (-.62, .80), (-.74, .70)]))], mat='blindage' if q % 2 else 'titane', dessous='graphite', ep=8, z=1., rv=4., relief=k, lisere=('alu_robot', None), graine=q + len(nom), deb=0.)
             mod = f'{nom}_e{q}'; piece(f'envers_{nom}_{q}', mod, vers_repos(mod + ('_d' if paire else ''), g), cote)
     interieurs()

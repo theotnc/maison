@@ -11,7 +11,7 @@ Projet à part. Il lit, sans jamais le modifier, le modèle du Cherokee rangé d
 - `volets.py`, `pieds.py` : les coques qui élargissent les membres en se déployant, et les pieds avec la roue arrière dans la cheville.
 - `relief.py` : le détail posé d'office sur chaque lame de blindage : découpes décrochées, seconde marche, poches, stries, platines, marquages.
 - `ecailles.py` : découpe les tôles de la Jeep en plaques jointives quand la voiture est fermée ; debout, elles s'écartent de quelques millimètres et certaines se retournent sur leur face mécanique. Après tout changement du dessin : `python ecailles.py travail/voiture.pkl`, qui réécrit `ecailles.json`. `ossature.py` : longerons, traverses et vis sous ces plaques, envers blindés, panneau dorsal.
-- `construire.py` : assemble tout et calcule l'occlusion (`--vite` sans occlusion, `--leger` pour régler le mouvement).
+- `construire.py` : assemble tout et calcule l'occlusion (`--vite` sans occlusion, `--leger=16` : sommets regroupés tous les 16 mm, pour régler le mouvement ; `--leger=5` pour une vidéo).
 - `controles.py` : rien ne dépasse de la voiture fermée, rien ne passe sous le sol, pièces rigides, pieds et mains posés qui ne glissent pas.
 - `exporter_robot_blend.py` : fichier Blender riggé, un os par articulation et par charnière.
 - `outils/`, `rendu/` : copies autonomes du noyau géométrique et des matières, pour que rien ici ne dépende de l'atelier.
@@ -26,8 +26,9 @@ Il faut Python avec shapely, triangle, scipy, manifold3d et embreex, plus Playwr
     python construire.py travail/voiture.pkl travail/m   # robot complet et occlusion, 2 min
     python exporter_robot_blend.py travail/m travail/transformer.blend
     python rendu/lieu.py derelict_airfield_02_16k.hdr travail/decor      # lu au chargement de la page de rendu
-    python rendu/apercu.py                               # matrices de la transformation en studio
-    node rendu/rendre.js 1280 720 2 0 1 travail/apercu apercu
+    python construire.py travail/voiture.pkl travail/mv --leger=5         # modèle de la vidéo, 8 millions de triangles
+    MODELE=mv python rendu/apercu.py travail 1           # matrices de la transformation en studio, image carrée
+    MODELE=mv node rendu/rendre.js 1080 1080 2 0 1 travail/apercu apercu   # au plus deux calculs en parallèle (mémoire)
     rendu/montage.sh travail/apercu.mp4 16 travail/apercu apercu
 
 Décor : HDRI de Poly Haven « Derelict Airfield 02 » et texture « Cracked Concrete » (CC0). Trames de matière : ambientCG, sauf les tissus et la patine, calculés.
