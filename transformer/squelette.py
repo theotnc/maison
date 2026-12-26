@@ -25,10 +25,10 @@ def mat(R=None, t=(0, 0, 0)):
     return M
 def autour(R, c): c = A(c, float); return mat(R, c - R @ c)
 def cinematique(pose):
-    """pose : {os: euler ou matrice 3x3, 'racine': (euler, translation)}. Rend {os: matrice 4x4 repos -> monde}."""
+    """pose : {os: euler ou matrice 3x3, '+os': coulissement dans le repère du parent, 'racine': (euler, translation)}. Rend {os: matrice 4x4 repos -> monde}."""
     W = {}; e, t = pose.get('racine', ((0, 0, 0), (0, 0, 0))); R0 = e if np.ndim(e) == 2 else euler(e); base = mat(None, t) @ autour(R0, OS['bassin'][1])
     for o, (p, c) in OS.items():      # parents déclarés avant les enfants
-        r = pose.get(o); W[o] = (base if p is None else W[p]) @ (autour(A(r) if np.ndim(r) == 2 else euler(r), c) if r is not None else np.eye(4))
+        r = pose.get(o); d = pose.get('+' + o); W[o] = (base if p is None else W[p]) @ (mat(None, d) if d is not None else np.eye(4)) @ (autour(A(r) if np.ndim(r) == 2 else euler(r), c) if r is not None else np.eye(4))
     return W
 def _vers(a, b):
     """Rotation minimale qui amène a sur b."""
@@ -46,4 +46,4 @@ def enfants(W, pose, racines):
     """Recalcule les os situés sous les racines (après IK)."""
     fait = set(racines)
     for o, (p, c) in OS.items():
-        if p in fait and o not in fait: r = pose.get(o); W[o] = W[p] @ (autour(A(r) if np.ndim(r) == 2 else euler(r), c) if r is not None else np.eye(4)); fait.add(o)
+        if p in fait and o not in fait: r = pose.get(o); d = pose.get('+' + o); W[o] = W[p] @ (mat(None, d) if d is not None else np.eye(4)) @ (autour(A(r) if np.ndim(r) == 2 else euler(r), c) if r is not None else np.eye(4)); fait.add(o)

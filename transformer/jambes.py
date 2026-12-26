@@ -1,5 +1,6 @@
 """Jambes : hanche à rotule, cuisse à double longeron, genou, mollet à vérins d'Achille, cheville, pied articulé à trois orteils."""
-from meca import *
+from peau import *
+from organes_robot import *
 import squelette as Q
 Pv = Q.pivot
 def construire():
