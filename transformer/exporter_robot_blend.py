@@ -4,7 +4,7 @@
 
 Squelette : un os par articulation, plus un os par charnière, rail ou bielle, posé sur son axe. Toutes les pièces sont rigides et
 simplement enfants de leur os : aucune n'a d'animation propre. Vérins et colonnes télescopiques : contraintes seulement, ils suivent
-donc toute pose faite à la main. Durites et câbles : maillage déformé entre deux os. Usure et ombres de contact : attribut « patine »."""
+donc toute pose faite à la main. Durites et câbles : maillage déformé entre deux os. Matières usées : voir matieres_blender.py."""
 import json, os, sys, time, warnings
 import numpy as np
 ICI = os.path.dirname(os.path.abspath(__file__)); warnings.filterwarnings('ignore', category=DeprecationWarning); sys.path[:0] = [ICI, ICI + '/outils']
@@ -52,7 +52,7 @@ def principal(dossier, sortie, essai=False):
         W = X.corps(t); N = {**W, **M_.modules(W, min(t, 1.))}; x = np.stack([N[o] for o in OS]).astype(float); x[:, :3, 3] /= 1000; NO.append(x)
         r = R.evaluer(W, min(t, 1.))[:, :12].reshape(-1, 3, 4).astype(float); m = np.tile(np.eye(4), (len(G), 1, 1)); m[:, :3, :3] = P3.T @ r[:, :, :3] @ P3; m[:, :3, 3] = r[:, :, 3] @ P3; MG.append(m)
     NO, MG = np.stack(NO), np.stack(MG); nf = len(NO); os_i = {o: i for i, o in enumerate(OS)}; print(nf, 'images', len(G), 'groupes', len(OS), 'os', round(time.time() - t0, 1), 's', flush=True)
-    import bpy, bmesh; from mathutils import Matrix, Vector
+    import bpy, bmesh, matieres_blender; from mathutils import Matrix, Vector
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.unit_settings.system = 'METRIC'; sc.render.fps = IPS; sc.frame_start, sc.frame_end = 1, nf; sc.render.resolution_x, sc.render.resolution_y = 1920, 1080
     Co = {}
     def col(n):
@@ -78,14 +78,7 @@ def principal(dossier, sortie, essai=False):
         m = Mt[k] = bpy.data.materials.new(k); m.use_nodes = True; nt_ = m.node_tree; b = nt_.nodes['Principled BSDF'].inputs; b['Base Color'].default_value = (*c, 1); b['Roughness'].default_value = r; b['Metallic'].default_value = me; b['Coat Weight'].default_value = v; m.diffuse_color = (*c, o); m.metallic = me; m.roughness = r
         if o < 1: b['Alpha'].default_value = o; m.surface_render_method = 'BLENDED'
         elif k in ('oeil', 'pupille', 'lueur'): b['Emission Color'].default_value = dict(oeil=(.0, .16, 1., 1), pupille=(.02, .43, 1., 1), lueur=(1., .45, .1, 1))[k]; b['Emission Strength'].default_value = 6.
-        else:
-            nd = lambda t, x, y, **z: (lambda n: ([setattr(n, a, w) for a, w in z.items()], setattr(n, 'location', (x, y)), n)[-1])(nt_.nodes.new(t)); li = nt_.links.new
-            at = nd('ShaderNodeAttribute', -1100, 100, attribute_name='patine'); sp = nd('ShaderNodeSeparateColor', -920, 100); li(at.outputs['Color'], sp.inputs[0]); ao = nd('ShaderNodeMapRange', -740, 220); ao.inputs['To Min'].default_value = .18; li(sp.outputs[0], ao.inputs['Value'])
-            ml = nd('ShaderNodeMix', -300, 260, data_type='RGBA', blend_type='MULTIPLY'); ml.inputs[0].default_value = 1.; e = [s for s in ml.inputs if s.type == 'RGBA']; e[0].default_value = (*c, 1); li(ao.outputs[0], e[1]); fin = [s for s in ml.outputs if s.type == 'RGBA'][0]
-            if us:
-                tc = nd('ShaderNodeTexCoord', -1100, -200); no = nd('ShaderNodeTexNoise', -920, -200); no.inputs['Scale'].default_value = 34.; no.inputs['Detail'].default_value = 5.; li(tc.outputs['Object'], no.inputs['Vector']); mr = nd('ShaderNodeMapRange', -740, -200); mr.inputs['From Min'].default_value = .42; mr.inputs['From Max'].default_value = .62; li(no.outputs[0], mr.inputs['Value']); mu = nd('ShaderNodeMath', -520, -100, operation='MULTIPLY'); li(mr.outputs[0], mu.inputs[0]); li(sp.outputs[1], mu.inputs[1])
-                mx = nd('ShaderNodeMix', -120, 160, data_type='RGBA'); e = [s for s in mx.inputs if s.type == 'RGBA']; li(mu.outputs[0], mx.inputs[0]); li(fin, e[0]); e[1].default_value = (us ** 2.2, us ** 2.2 * .98, us ** 2.2 * .95, 1); fin = [s for s in mx.outputs if s.type == 'RGBA'][0]
-            li(fin, b['Base Color'])
+        else: matieres_blender.brancher(bpy, nt_, k, c, r, me, us)
         return m
     # ---- squelette
     ar = bpy.data.armatures.new('Squelette'); sq = bpy.data.objects.new('Squelette', ar); col('Squelette').objects.link(sq); bpy.context.view_layer.objects.active = sq; bpy.ops.object.mode_set(mode='EDIT'); fils = {}
