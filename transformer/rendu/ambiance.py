@@ -50,9 +50,10 @@ def derriere(c, av):
     o, d = repere(c)[:2]; return max(9., max(float((A([av + x, y, z]) - o) @ d) for x in (-2.5, 5.) for y in (-2., 2.) for z in (0., 6.)) + 2.)
 
 
-def reflets(x, corps, seuil=5., pente_=.45):
-    """Éclats sur la carrosserie : comprimés au-dessus du seuil et sans dominante verte, pour qu'une vitre ne brille pas comme une lampe."""
-    l = (x @ A([.2126, .7152, .0722], np.float32))[..., None]; n = np.where(l > seuil, seuil * (np.maximum(l, 1e-4) / seuil) ** pente_, l); y = x * (n / np.maximum(l, 1e-4)); v = np.maximum(y[..., 0], y[..., 2]) * .5 + np.minimum(y[..., 0], y[..., 2]) * .5; y[..., 1] = np.where(l[..., 0] > 1.5, np.minimum(y[..., 1], v), y[..., 1]); return np.where(corps[..., None], y, x)
+def reflets(x, corps, seuil=3.5, pente_=.38):
+    """Éclats sur la carrosserie : comprimés au-dessus du seuil et ramenés vers un blanc à peine chaud : sinon un reflet de vitre change de couleur à chaque image et clignote comme une lampe."""
+    brut = x; q = np.clip((x[..., 1] / np.maximum(x[..., 0], 1e-4) - 1.15) / .4, 0, 1) * np.clip((x[..., 1] / np.maximum(x[..., 2], 1e-4) - .70) / .15, 0, 1) * pente(x[..., 1], .10, .35); l = (x @ A([.2126, .7152, .0722], np.float32))[..., None]; x = x * (1 - q[..., None]) + l * A([1.05, 1., .92], np.float32) * (.45 * q)[..., None]      # lueur sarcelle : reflet froid étalé par le débruitage (les yeux, bien plus bleus, n'y passent pas)
+    l = (x @ A([.2126, .7152, .0722], np.float32))[..., None]; n = np.where(l > seuil, seuil * (np.maximum(l, 1e-4) / seuil) ** pente_, l); y = x * (n / np.maximum(l, 1e-4)); g = .85 * pente(l, .8, 3.); ly = (y @ A([.2126, .7152, .0722], np.float32))[..., None]; y = y * (1 - g) + ly * A([1.05, 1., .90], np.float32) * g; return np.where(corps[..., None], y, brut)
 
 
 def bokeh(x, z, force=1., fond_a=11.5, pres=30., loin=160.):
