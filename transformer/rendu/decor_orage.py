@@ -153,15 +153,22 @@ def ciel(exr, az, force=1., face=1., vue=None):
     w.cycles.sampling_method = 'MANUAL'; w.cycles.sample_map_resolution = 4096; return u0
 
 
-def appoint(az=-30., E=0., ouvre=1.2, elev=22.):
+def appoint(az=-30., E=0., ouvre=1.2, elev=22., couleur=(1., .60, .30)):
     """Renfort de contre-jour, un peu plus haut que le soleil de la photo pour border les épaules et la tête : le miroir du chef opérateur."""
-    a, e = math.radians(az), math.radians(elev); d = Vector((math.cos(a) * math.cos(e), math.sin(a) * math.cos(e), math.sin(e))); l = bpy.data.lights.new('Contre-jour', 'SUN'); l.energy = E; l.color = (1., .60, .30); l.angle = math.radians(ouvre); o = bpy.data.objects.new('Contre-jour', l); o.rotation_euler = d.to_track_quat('Z', 'Y').to_euler(); bpy.context.scene.collection.objects.link(o); return o
+    a, e = math.radians(az), math.radians(elev); d = Vector((math.cos(a) * math.cos(e), math.sin(a) * math.cos(e), math.sin(e))); l = bpy.data.lights.new('Contre-jour', 'SUN'); l.energy = E; l.color = couleur; l.angle = math.radians(ouvre); o = bpy.data.objects.new('Contre-jour', l); o.rotation_euler = d.to_track_quat('Z', 'Y').to_euler(); bpy.context.scene.collection.objects.link(o); return o
 
 
-def reflecteurs(force=1.):
-    """Deux grands panneaux hors champ, côté caméra : sans rien de clair devant lui, un métal est noir. Ils dessinent de longs reflets sur les tôles et laissent le noir noir."""
-    for nom, p, t, e, c in (('Réflecteur froid', (-11., 8.5, 7.5), (2.2, 9.), 830., (.80, .89, 1.)), ('Réflecteur chaud', (-8., -11., 4.5), (1.3, 8.), 420., (1., .76, .52))):
-        l = bpy.data.lights.new(nom, 'AREA'); l.shape = 'RECTANGLE'; l.size, l.size_y = t; l.energy = e * force; l.color = c; l.diffuse_factor = .12; o = bpy.data.objects.new(nom, l); o.location = p; o.rotation_euler = (Vector((0, 0, 2.8)) - Vector(p)).to_track_quat('-Z', 'Y').to_euler(); o.visible_camera = False; bpy.context.scene.collection.objects.link(o)
+def reflecteurs(force=1., cote=0, clair=1., lisere=1.):
+    """Deux grands panneaux hors champ, côté caméra : sans rien de clair devant lui, un métal est noir. Ils dessinent de longs reflets sur les tôles et laissent le noir noir.
+    cote (-1 : droite de l'image) : éclairage latéral, un grand banc de ciel doré du côté du soleil, l'autre côté tombe dans l'ombre, bordé d'un filet froid venu de l'arrière."""
+    L = (('Réflecteur froid', (-11., 8.5, 7.5), (2.2, 9.), 830., (.80, .89, 1.), .12), ('Réflecteur chaud', (-8., -11., 4.5), (1.3, 8.), 420., (1., .76, .52), .12))
+    if cote: L = (('Banc doré', (-5.2, 13. * cote, 6.5), (4., 9.), 5200. * clair, (1., .60, .30), .55), ('Filet froid', (9., -9. * cote, 7.5), (1.2, 8.), 500. * lisere, (.62, .78, 1.), .15))
+    for nom, p, t, e, c, di in L:
+        l = bpy.data.lights.new(nom, 'AREA'); l.shape = 'RECTANGLE'; l.size, l.size_y = t; l.energy = e * force; l.color = c; l.diffuse_factor = di; o = bpy.data.objects.new(nom, l); o.location = p; o.rotation_euler = (Vector((0, 0, 2.8)) - Vector(p)).to_track_quat('-Z', 'Y').to_euler(); o.visible_camera = False; bpy.context.scene.collection.objects.link(o)
+        if nom == 'Filet froid':      # il ne touche que le robot : pas de tache sur le parapet ni sur la route
+            k = bpy.data.collections.new('Reçoit le filet'); o.light_linking.receiver_collection = k
+            for n in ('Mécanique du robot', 'Pièces de la voiture', 'Vérins', 'Bras télescopiques', 'Durites et câbles'):
+                if n in bpy.data.collections: k.children.link(bpy.data.collections[n])
 
 
 def faisceaux(J):

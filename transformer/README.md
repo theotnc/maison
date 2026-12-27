@@ -55,7 +55,7 @@ Il faut Python avec shapely, triangle, scipy, manifold3d et embreex, plus Playwr
     python rendu/debruite.py --suite travail/ras
     python rendu/debruite.py --tirage travail/ras travail/tirage_ras 1.35 0/1 travail/trames/ras.json      # la poussière est posée ici, à sa vraie profondeur
 
-    # le film « après l'orage » : mêmes mouvements, sept plans montés à contre-jour sur une route mouillée, format 2,39:1
+    # le film « après l'orage » : mêmes mouvements, sept plans montés sur une route mouillée, soleil hors champ à droite (AZ=-6 pour revenir au contre-jour), format 2,39:1
     python rendu/plans.py                                                 # découpage : ras.pkl et ras.json -> orage.json (caméra, coupes, mise au point)
     python rendu/pluie.py travail/mv travail/trames/ras.pkl travail/trames/orage.json travail/trames/pluie.npz      # averse simulée : abri, impacts sur les tôles, ruissellement, 40 s
     python rendu/ciel_orage.py cedar_bridge_sunset_1_16k.hdr travail/orage.exr travail/orage_2k.npy
@@ -65,7 +65,7 @@ Il faut Python avec shapely, triangle, scipy, manifold3d et embreex, plus Playwr
     python rendu/debruite.py --orage travail/orage travail/tirage_orage .92 0/1 travail/trames/orage.json travail/orage_2k.npy travail/trames/pluie.npz      # brume, flou, pluie, eau projetée et courbe AgX
 
     # la version retenue : le pont devant une vraie ville photographiée (tirage à .62)
-    python rendu/skyline.py durban_pier_dawn_16k.hdr travail/orage.exr travail/pont.exr -6
+    python rendu/skyline.py durban_pier_dawn_16k.hdr travail/orage.exr travail/pont.exr -82      # le même angle que AZ dans plans.py
     python outils/carte_degats.py travail/degats 4096      # rayures, entailles, éclats et bosses : relief et rugosité, sans raccord, 12 s
     python rendu/monter_orage.py travail/ras.blend travail/pont.blend dossier_tex travail/pont.exr travail/trames/orage.json --projo=.5 --degats=travail/degats
     python rendu/film_cycles.py travail/pont.blend travail/pont 1600x670 110 --decor=2 --fin=1 --seuil=.01      # --fin=1 : image poussée, reflets de reflets
@@ -82,7 +82,7 @@ La lumière du film « après l'orage » suit la façon dont on éclaire une voi
 
 L'averse est simulée par `pluie.py` : tailles de gouttes de Marshall et Palmer, vitesses de chute d'Atlas, vent. Une carte des hauteurs du robot, vue dans l'axe de la pluie, arrête les gouttes à chaque image : dessous il fait sec, dessus elles éclatent sur la tôle et repartent avec elle, puis l'eau s'écoule par les points bas. Dans Blender, `decor_orage.py` fait naître des ronds dans les flaques et pose un film d'eau et des perles sur toutes les matières. `--pluie=0` et l'absence de `pluie.npz` rendent la version sans pluie. `NIVEAU=.28 python rendu/plans.py` règle la lumière du ciel par rapport à la photo (1 : fin d'orage claire) ; la brume, la pluie et le contre-jour suivent, les phares, les lampadaires et les yeux gardent leur puissance.
 
-Le fond du film est un matte painting : `skyline.py` détoure la skyline du panorama « Durban Pier Dawn » (Poly Haven, CC0), la remet à contre-jour sur le ciel d'orage, la voile de pluie et garde ses lampes à leur vraie intensité. Aucun immeuble en 3D. `decor_orage.garde_corps` pose la main courante du pont.
+Le fond du film est un matte painting : `skyline.py` détoure la skyline du panorama « Durban Pier Dawn » (Poly Haven, CC0), la remet à contre-jour sur le ciel d'orage, la voile de pluie et garde ses lampes à leur vraie intensité. Aucun immeuble en 3D. Lumière de côté : quand le soleil est à plus de 60 degrés de l'axe du pont, `monter_orage.py` pose une lumière principale chaude de trois quarts avant, un grand banc doré du même côté et un filet froid à l'opposé, qui ne touche que le robot. `decor_orage.garde_corps` pose la main courante du pont.
 
 Variante : une avenue en 3D, montée par `ville.py` : immeubles faits des travées « Modular Urban Apartments Facade » (Poly Haven), boutiques garnies derrière leur vitre, fenêtres éclairées par de vraies photos panoramiques d'intérieurs regardées en parallaxe, tours, rue transversale, feux, berlines, arbres d'hiver, enseignes. `plans.py` place le soleil dans l'axe de l'avenue (`AZ`). `projecteurs` ajoute l'éclairage de tournage, réservé au robot et à la route. Au tirage, `etalonnage.py` pose les rayons qui passent autour de la silhouette, les faisceaux des phares dans la pluie et l'étalonnage froid.
 

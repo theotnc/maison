@@ -7,7 +7,7 @@ Repère de Blender en mètres : la voiture regarde vers -X, sa droite est vers +
 import json, os, pickle, sys, numpy as np
 from scipy.interpolate import PchipInterpolator
 NIVEAU = float(os.environ.get('NIVEAU', .28))      # lumière du ciel par rapport à la photo : l'averse assombrit tout, les phares, les lampadaires et les yeux ressortent
-AZ = -6.      # soleil presque dans l'axe de l'avenue
+AZ = float(os.environ.get('AZ', -82.))      # soleil : -6 = presque dans l'axe du pont, derrière le sujet ; -82 = hors champ à droite, le sujet est éclairé de côté devant l'orage
 A = np.asarray; IPS = 24; P3 = A([[1, 0, 0], [0, 0, 1], [0, -1, 0]], float)      # Blender -> three.js
 # plan : première image, part de l'avance de la voiture suivie par la visée, tremblé de la main, clefs (instant 0..1, œil, visée, champ vertical, mise au point, ouverture)
 PLANS = [
