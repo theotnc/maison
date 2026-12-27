@@ -139,11 +139,11 @@ def perler(bpy):
     for ech, r0, r1, seuil in ((120., .16, .30, .42), (310., .18, .26, .35)):
         vo = q.n('ShaderNodeTexVoronoi', voronoi_dimensions='3D'); vo.inputs['Scale'].default_value = ech; q.li(tc.outputs['Object'], vo.inputs['Vector']); sp = q.n('ShaderNodeSeparateColor'); q.li(vo.outputs['Color'], sp.inputs[0]); R = q.m('ADD', r0, q.m('MULTIPLY', sp.outputs[0], r1)); d = q.m('DIVIDE', vo.outputs['Distance'], R); h = q.m('MULTIPLY', q.m('MULTIPLY', q.m('SQRT', q.m('MAXIMUM', q.m('SUBTRACT', 1., q.m('MULTIPLY', d, d)), 0.)), q.m('DIVIDE', R, ech)), q.m('GREATER_THAN', sp.outputs[1], seuil)); tot = h if tot is None else q.m('MAXIMUM', tot, h)
     ca = q.n('ShaderNodeCameraData'); fo = q.m('MINIMUM', q.m('DIVIDE', 1.6, ca.outputs['View Distance']), 1.); S = next(n for n in g.nodes if n.type == 'GROUP_OUTPUT')
-    for nom, k in (('Relief du vernis', .55), ('Relief', .18)):
+    for nom, k in (('Relief du vernis', .26), ('Relief', .10)):
         e = S.inputs[nom]; s = e.links[0].from_socket; b = q.n('ShaderNodeBump'); b.inputs['Distance'].default_value = 1.; q.li(q.m('MULTIPLY', fo, k), b.inputs['Strength']); q.li(tot, b.inputs['Height']); q.li(s, b.inputs['Normal']); q.li(b.outputs[0], e)
     for m in bpy.data.materials:
         L = m.node_tree.nodes if m.node_tree else (); u = next((n for n in L if n.type == 'GROUP' and n.node_tree is g), None); b = next((n for n in L if n.type == 'BSDF_PRINCIPLED'), None)
-        if u and b and not b.inputs['Coat Weight'].links: b.inputs['Coat Weight'].default_value = .75; b.inputs['Coat IOR'].default_value = 1.33; b.inputs['Coat Roughness'].default_value = .035; m.node_tree.links.new(u.outputs['Relief du vernis'], b.inputs['Coat Normal'])
+        if u and b and not b.inputs['Coat Weight'].links: b.inputs['Coat Weight'].default_value = .6; b.inputs['Coat IOR'].default_value = 1.33; b.inputs['Coat Roughness'].default_value = .035; m.node_tree.links.new(u.outputs['Relief du vernis'], b.inputs['Coat Normal'])
 
 
 def monter(tex, exr, J, az=-17., force=1., face=1., pluie=False):
