@@ -2,6 +2,7 @@
 
     python debruite.py entree.exr sortie.jpg [exposition]                image fixe
     python debruite.py --suite dossier                                   film : débruite les images à mesure qu'elles arrivent (film_*.exr -> net_*.exr)
+    python debruite.py --orage dossier sortie exposition k/n orage.json ciel2k.npy      tirage du film « après l'orage »
     python debruite.py --tirage dossier sortie [exposition] [k/n] [ras.json]    film (ras.json : ajoute la poussière) : stabilise d'une image à l'autre, ajoute le flou de mouvement et tire les JPEG
 
 Demande OpenEXR, pyoidn, opencv, Pillow, numpy."""
@@ -52,7 +53,9 @@ def suite(D):
         fini = os.path.exists(D + '/fini'); L = sorted(f for f in glob.glob(D + '/film_*.exr') if '.tmp' not in f)
         for f in L:
             lit = passes(f); x = debruiter(lit); n = f.replace('film_', 'net_'); v = lit('Vector', 'XYZW'); z = lit('Depth', 'Z')
-            OpenEXR.File({'compression': OpenEXR.ZIP_COMPRESSION, 'type': OpenEXR.scanlineimage}, {'RGB': x.astype(np.float16), **{'v' + a: v[:, :, k].astype(np.float16) for k, a in enumerate('XYZW')}, 'Z': np.minimum(z[:, :, 0], 1e4).astype(np.float16)}).write(n + '.tmp'); os.rename(n + '.tmp', n); os.remove(f)
+            try: brume = lit('Mist', 'Z')[:, :, 0]
+            except Exception: brume = None
+            OpenEXR.File({'compression': OpenEXR.ZIP_COMPRESSION, 'type': OpenEXR.scanlineimage}, {'RGB': np.minimum(x, 6e4).astype(np.float16), **{'v' + a: v[:, :, k].astype(np.float16) for k, a in enumerate('XYZW')}, 'Z': np.minimum(z[:, :, 0], 1e4).astype(np.float16), **({'M': brume.astype(np.float16)} if brume is not None else {})}).write(n + '.tmp'); os.rename(n + '.tmp', n); os.remove(f)
         if fini and not L: break
         time.sleep(1)
 
@@ -66,11 +69,14 @@ def net(D, i):
 def log_(x): return np.log1p(np.maximum(x, 0) * 4)
 
 
-def stable(D, i):
+def stable(D, i, coupes=()):
     """Moyenne de l'image avec ses voisines recalées par leur mouvement ; une voisine qui sort de la plage locale est ramenée dedans (pas de traînée)."""
-    x, v, z = net(D, i); H, W = z.shape; Y, X = np.mgrid[:H, :W].astype(np.float32); y = log_(x); k = np.ones((3, 3), np.uint8); m = cv2.blur(y, (5, 5)); e = np.sqrt(np.maximum(cv2.blur(y * y, (5, 5)) - m * m, 0)); bas, haut = np.minimum(m - 1.1 * e, cv2.erode(y, k) * .5 + y * .5), np.maximum(m + 1.1 * e, cv2.dilate(y, k) * .5 + y * .5); S, P = y * 1., np.ones((H, W, 1), np.float32)
+    x, v, z = net(D, i); v = v.copy(); H, W = z.shape
+    if i in coupes: v[:, :, :2] = v[:, :, 2:]      # au changement de plan, le mouvement ne vaut que d'un côté
+    if i + 1 in coupes: v[:, :, 2:] = v[:, :, :2]
+    Y, X = np.mgrid[:H, :W].astype(np.float32); y = log_(x); k = np.ones((3, 3), np.uint8); m = cv2.blur(y, (5, 5)); e = np.sqrt(np.maximum(cv2.blur(y * y, (5, 5)) - m * m, 0)); bas, haut = np.minimum(m - 1.1 * e, cv2.erode(y, k) * .5 + y * .5), np.maximum(m + 1.1 * e, cv2.dilate(y, k) * .5 + y * .5); S, P = y * 1., np.ones((H, W, 1), np.float32)
     for j, a, sg in ((i - 1, 0, 1), (i + 1, 2, -1)):      # Cycles : vers l'image d'avant (X, Y), depuis la suivante (Z, W)
-        o = net(D, j)
+        o = net(D, j) if max(i, j) not in coupes else None
         if o is None: continue
         mx, my = X + sg * v[:, :, a], Y - sg * v[:, :, a + 1]; w = cv2.remap(log_(o[0]), mx, my, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE); zz = cv2.remap(o[2], mx, my, cv2.INTER_NEAREST, borderMode=cv2.BORDER_REPLICATE); p = ((np.abs(zz - z) < .02 * z + .04) & (mx >= 0) & (mx < W) & (my >= 0) & (my < H)).astype(np.float32)[:, :, None] * .75; S += np.clip(w, bas, haut) * p; P += p
     return np.expm1(S / P) / 4, v, z
@@ -92,6 +98,16 @@ def bouge(x, v, z, n=15):
     return np.where((L > .4)[:, :, None], C / P[:, :, None], x)
 
 
+def orage(D, S, ex, k, n, film, ciel, az=-17.):
+    """Tirage du film « après l'orage » : brume, flou de mouvement, embruns, courbe AgX."""
+    import json; from etalonnage import Atmosphere, tirer as tire; from embruns import Embruns
+    J = json.load(open(film)); co = set(J[0]['_']['coupes']); J = J[1:]; at = Atmosphere(ciel, .59985 + az / 360); em = Embruns(film, at, az); os.makedirs(S, exist_ok=True)
+    for i in sorted(int(f[-8:-4]) for f in glob.glob(D + '/net_*.exr'))[k::n]:
+        s = f'{S}/image_{i:04d}.jpg'
+        if os.path.exists(s): continue
+        x, v, z = stable(D, i, co); m = OpenEXR.File(f'{D}/net_{i:04d}.exr').channels()['M'].pixels.astype(np.float32); x = np.nan_to_num(np.minimum(x, 6e4)); x, _ = at.poser(x, z, J[i]['cam'], J[i]['brume'], m); tire(em.poser(bouge(x.astype(np.float32), v, z), z, i), s, ex, i + 1, 1.42, 1.16)
+
+
 def tirage(D, S, ex=1., k=0, n=1, film=None):
     if film: from poussiere import Poussiere; po = Poussiere(film)
     os.makedirs(S, exist_ok=True); L = sorted(int(f[-8:-4]) for f in glob.glob(D + '/net_*.exr'))
@@ -104,5 +120,6 @@ def tirage(D, S, ex=1., k=0, n=1, film=None):
 if __name__ == '__main__':
     A = sys.argv[1:]
     if A[0] == '--suite': suite(A[1])
+    elif A[0] == '--orage': k, n = map(int, A[4].split('/')); cv2.setNumThreads(2); orage(A[1], A[2], float(A[3]), k, n, A[5], A[6])
     elif A[0] == '--tirage': k, n = map(int, (A[4] if len(A) > 4 else '0/1').split('/')); cv2.setNumThreads(2); tirage(A[1], A[2], float(A[3]) if len(A) > 3 else 1., k, n, A[5] if len(A) > 5 else None)
     else: tirer(debruiter(passes(A[0])), A[1], float(A[2]) if len(A) > 2 else 1., int(''.join(c for c in os.path.basename(A[0]) if c.isdigit()) or 1))

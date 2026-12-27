@@ -1,0 +1,14 @@
+"""Monte le film « après l'orage » sur l'export : python monter_orage.py film.blend sortie.blend dossier_tex ciel.exr orage.json [--ech_ciel=.35] [--az=-17] [--face=.6] [--appoint=8]
+
+film.blend vient de exporter_robot_blend.py --film=ras.json ; ciel.exr est l'HDRI multiplié par ech_ciel (pour que le soleil tienne en demi-précision) ; orage.json vient de plans.py."""
+import bpy, json, math, os, sys, time, numpy as np
+from mathutils import Matrix, Vector
+R = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [R, os.path.join(R, '..')]; import decor_orage as d, matieres_blender as mb
+o = dict(a[2:].split('=') for a in sys.argv[1:] if a[:2] == '--'); src, s, tex, exr, js = [a for a in sys.argv[1:] if a[:2] != '--']; t = time.time(); bpy.ops.wm.open_mainfile(filepath=src); sc = bpy.context.scene; J = json.load(open(js))[1:]; assert len(J) == sc.frame_end; az = float(o.get('az', -17)); d.mouiller(bpy, mb)
+d.monter(tex, exr, J, az, 1 / float(o.get('ech_ciel', .35)), float(o.get('face', .6))); d.appoint(az - 13, float(o.get('appoint', 9))); w = sc.world.mist_settings; w.start, w.depth, w.falloff = 0, 900, 'LINEAR'
+ca = sc.camera; ca.animation_data_clear(); ca.data.animation_data_clear(); ca.data.clip_start, ca.data.clip_end = .02, 3000; ca.data.dof.use_dof = True; b = lambda v: Vector((v[0], -v[2], v[1]))
+nt = bpy.data.materials['phare'].node_tree; nt.animation_data_clear(); en = nt.nodes['Allumage'].inputs[1]
+for i, e in enumerate(J):
+    p, c = b(e['cam']['p']), b(e['cam']['c']); ca.location = p; ca.rotation_quaternion = (c - p).to_track_quat('-Z', 'Y') @ Matrix.Rotation(math.radians(e['cam']['r']), 4, 'Z').to_quaternion(); ca.data.lens = 12. / math.tan(math.radians(e['cam']['f']) / 2); ca.data.dof.focus_distance = e['mise']; ca.data.dof.aperture_fstop = e['ouv']; en.default_value = e['phares'] * 3; f = i + 1
+    ca.keyframe_insert('location', frame=f); ca.keyframe_insert('rotation_quaternion', frame=f); ca.data.keyframe_insert('lens', frame=f); ca.data.dof.keyframe_insert('focus_distance', frame=f); ca.data.dof.keyframe_insert('aperture_fstop', frame=f); en.keyframe_insert('default_value', frame=f)
+bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(s), compress=False); print('orage', round(time.time() - t), 's', flush=True)

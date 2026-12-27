@@ -55,6 +55,18 @@ Il faut Python avec shapely, triangle, scipy, manifold3d et embreex, plus Playwr
     python rendu/debruite.py --suite travail/ras
     python rendu/debruite.py --tirage travail/ras travail/tirage_ras 1.35 0/1 travail/trames/ras.json      # la poussière est posée ici, à sa vraie profondeur
 
+    # le film « après l'orage » : mêmes mouvements, sept plans montés à contre-jour sur une route mouillée, format 2,39:1
+    python rendu/plans.py                                                 # découpage : ras.pkl et ras.json -> orage.json (caméra, coupes, mise au point)
+    python rendu/ciel_orage.py cedar_bridge_sunset_1_16k.hdr travail/orage.exr travail/orage_2k.npy
+    python rendu/monter_orage.py travail/ras.blend travail/orage.blend dossier_tex travail/orage.exr travail/trames/orage.json
+    python rendu/film_cycles.py travail/orage.blend travail/orage 1600x670 12 --decor=2 &
+    python rendu/debruite.py --suite travail/orage
+    python rendu/debruite.py --orage travail/orage travail/tirage_orage .92 0/1 travail/trames/orage.json travail/orage_2k.npy      # brume, flou, eau projetée et courbe AgX
+
+La lumière du film « après l'orage » suit la façon dont on éclaire une voiture noire au cinéma : le soleil bas derrière elle borde les arêtes, un grand ciel doux se reflète dans les tôles, et la face reste sombre. `decor_orage.py` pose la route, les flaques, les glissières et les lampadaires ; `etalonnage.py` tire la brume de la lumière du ciel lui-même ; `embruns.py` ajoute l'eau des roues, des impacts et des tôles.
+
 Rugosité : `textures/imperfections_a.jpg` (micro-rayures, traces de chiffon, coulures) et `imperfections_b.jpg` (voile de saleté, gouttes séchées, éraflures), tirées des matières ambientCG Scratches003 et 004, Smear003 et 004, SurfaceImperfections003, 008, 012 et 013 (CC0). Route : HDRI « Goegap Road », textures « Gravel Stones », « Rocky Trail », « Gravelly Sand », pierres, rochers, plantes du Namaqualand et poteaux électriques de Poly Haven (CC0).
+
+Après l'orage : HDRI « Cedar Bridge Sunset 1 », textures « Clean Asphalt » et « Asphalt Track », glissières « Concrete Road Barrier 02 » de Poly Haven (CC0).
 
 Décor : HDRI de Poly Haven « Derelict Airfield 02 » et texture « Cracked Concrete » (CC0). Trames de matière : ambientCG, sauf les tissus et la patine, calculés. Captures de mouvement étudiées (non incluses) : The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.

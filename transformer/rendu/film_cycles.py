@@ -9,12 +9,14 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from studio_blender import studio, reglages
 opt = dict(a[2:].split('=') for a in sys.argv[1:] if a.startswith('--')); blend, D, cote, ech = [a for a in sys.argv[1:] if not a.startswith('--')]; os.makedirs(D, exist_ok=True); t0 = time.time()
 bpy.ops.wm.open_mainfile(filepath=blend); sc = bpy.context.scene; print('ouvert', round(time.time() - t0), 's', flush=True)
-decor = opt.get('decor') == '1'
+decor = opt.get('decor') in ('1', '2'); cle = opt.get('decor') == '2'      # 2 : film « après l'orage », mise au point et ouverture animées dans le fichier
 if not decor: studio(Vector((.9, 0, 2.1)), True, opt.get('hdr'), sol=(.4, 7.2))
 r, cy = reglages(int(ech), float(opt.get('seuil', .04)), int(opt.get('fils', 4)), True); r.resolution_x, r.resolution_y = (int(x) for x in (cote.split('x') if 'x' in cote else (cote, cote))); r.resolution_percentage = 100; cy.adaptive_min_samples = 6
 cy.max_bounces, cy.glossy_bounces, cy.diffuse_bounces = 5, 4, 2; r.use_persistent_data = opt.get('garde', '1') == '1'
 if decor:      # en extérieur : le soleil fait l'essentiel, le feuillage est percé, le premier plan est flou
-    cy.transparent_max_bounces = 12; cy.sample_clamp_indirect = 3; ca = sc.camera.data; N = float(opt.get('ouverture', 2.8)); ca.dof.use_dof = N > 0; ca.dof.aperture_fstop = max(N, .1)
+    cy.transparent_max_bounces = 12; cy.sample_clamp_indirect = 3; ca = sc.camera.data; N = float(opt.get('ouverture', 2.8)); ca.dof.use_dof = N > 0
+    if not cle: ca.dof.aperture_fstop = max(N, .1)
+    else: cy.max_bounces = 6; cy.sample_clamp_indirect = 4
     fo = lambda: max(1.2, (sc.camera.matrix_world.translation - Vector((max(-.9, sc.camera.matrix_world.translation.x + 1.2) if not avance() else avance() - .9, 0, .9))).length)
 if opt.get('dyn', '0') == '1': cy.debug_bvh_type = 'DYNAMIC_BVH'
 def avance():
@@ -27,7 +29,8 @@ for i in L:
     f = f'{D}/film_{i:04d}'
     if i in vus or os.path.exists(f'{D}/net_{i:04d}.exr') or os.path.exists(f + '.exr'): vus.add(i); continue
     vus.add(i); t = time.time(); sc.frame_set(i + 1); cy.seed = i
-    if decor and i < sc.timeline_markers['transformation'].frame: sc.camera.data.dof.focus_distance = fo()
+    if cle: pass
+    elif decor and i < sc.timeline_markers['transformation'].frame: sc.camera.data.dof.focus_distance = fo()
     elif decor: sc.camera.data.dof.focus_distance = max(1.5, (sc.camera.matrix_world.translation - Vector((-.2, 0, 1.6))).length - .3)
     r.filepath = f + '.tmp.exr'; bpy.ops.render.render(write_still=True); os.rename(f + '.tmp.exr', f + '.exr'); print('image', i, round(time.time() - t, 1), 's', flush=True)
 open(f'{D}/fini', 'w').close()

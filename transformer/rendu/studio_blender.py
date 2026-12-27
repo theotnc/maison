@@ -34,7 +34,7 @@ def reglages(ech, seuil=.02, fils=3, film=False):
     """Lancer de rayons au processeur ; passes de débruitage gardées dans l'image."""
     sc = bpy.context.scene
     r = sc.render; r.engine = 'CYCLES'; cy = sc.cycles; cy.device = 'CPU'; cy.samples = ech; cy.use_adaptive_sampling = True; cy.adaptive_threshold = seuil; cy.use_denoising = False; cy.max_bounces = 8; cy.glossy_bounces = 5; cy.diffuse_bounces = 3; cy.transmission_bounces = 6; cy.sample_clamp_indirect = 6; cy.caustics_reflective = cy.caustics_refractive = False; cy.blur_glossy = .5
-    vl = bpy.context.view_layer; vl.cycles.denoising_store_passes = True; vl.use_pass_normal = True; vl.use_pass_diffuse_color = not film; vl.use_pass_glossy_color = not film; vl.use_pass_vector = vl.use_pass_z = film
+    vl = bpy.context.view_layer; vl.cycles.denoising_store_passes = True; vl.use_pass_normal = True; vl.use_pass_diffuse_color = not film; vl.use_pass_glossy_color = not film; vl.use_pass_vector = vl.use_pass_z = vl.use_pass_mist = film
     r.threads_mode = 'FIXED'; r.threads = fils; s = r.image_settings
     try: s.media_type = 'MULTI_LAYER_IMAGE'
     except Exception as x: print(x)
