@@ -55,7 +55,7 @@ class Traits:
 
 
 class Pluie:
-    COUCHES = ((7., 6., 1.3, 0., 3.6), (22., 11., 2.1, 3.4, 11.), (64., 20., 3.4, 10.5, 34.))      # côté et hauteur de la boîte (m), plus petite goutte (mm), profondeurs montrées
+    COUCHES = ((7., 6., 1.3, .9, 3.6), (22., 11., 2.1, 3.4, 11.), (64., 20., 3.4, 10.5, 34.))      # côté et hauteur de la boîte (m), plus petite goutte (mm), profondeurs montrées
     def __init__(s, npz, film, atmo, az=-17., elev=8.5, soleil=(6.2, 3.4, 1.5), densite=.6):
         D = np.load(npz); s.hm, s.imp, s.gou, s.ph, s.av = D['hm'], D['imp'], D['gou'], D['phares'], D['avance']; s.J = json.load(open(film)); nv = s.J[0]['_'].get('niveau', 1.); s.J = s.J[1:]; s.at = atmo; a, e = np.radians(az), np.radians(elev); s.S = A([np.cos(a) * np.cos(e), np.sin(a) * np.cos(e), np.sin(e)]); s.E = A(soleil) * nv; s.C = []; g = np.random.default_rng(21); s.F = densite
         for c, h, d0, _, _ in s.COUCHES: n = int(8000 / PENTE * np.exp(-PENTE * d0) * c * c * h * densite); d = tirer_diametres(g, n, d0).astype(np.float32); s.C.append((g.random((n, 3)).astype(np.float32) * A([c, c, h], np.float32), d, chute(d).astype(np.float32)))
@@ -70,7 +70,7 @@ class Pluie:
             xa, ya, za = vue(a); xb, yb, zb = vue(b); ok = np.flatnonzero((za > .22) & (zb > .22) & (np.maximum(xa, xb) > 0) & (np.minimum(xa, xb) < W) & (np.maximum(ya, yb) > 0) & (np.minimum(ya, yb) < H) & (a[:, 2] > 0) & (b[:, 2] > 0))
             if not len(ok): return
             xa, ya, za, xb, yb, zb = (v[ok] for v in (xa, ya, za, xb, yb, zb)); m = z[np.clip((ya + yb) / 2, 0, H - 1).astype(int), np.clip((xa + xb) / 2, 0, W - 1).astype(int)]; v = np.flatnonzero(m > (za + zb) / 2 - marge); ok = ok[v]; xa, ya, za, xb, yb = xa[v], ya[v], za[v], xb[v], yb[v]; l = f * dia[ok] * .001 / za; cf = flou(za); l1 = l + .30 * cf; al = np.minimum(1, 1.5 * np.maximum(l, .6) / (np.maximum(l, .6) + .6 * cf)) * np.clip(np.minimum(1, l) ** .8 * (gain[ok] if np.ndim(gain) else gain), 0, .9) * force; q = za < 1.7
-            loin.poser(xa[~q], ya[~q], xb[~q], yb[~q], al[~q], l1[~q]); pres.poser(xa[q], ya[q], xb[q], yb[q], al[q] * .50, l1[q])
+            loin.poser(xa[~q], ya[~q], xb[~q], yb[~q], al[~q], l1[~q]); pres.poser(xa[q], ya[q], xb[q], yb[q], al[q] * .34, l1[q])
             if lueur is not None:
                 g = lueur[ok]; c = np.flatnonzero(g > .02)
                 if len(c): feu.poser(xa[c], ya[c], xb[c], yb[c], np.clip(np.minimum(1, l[c]) ** .8 * g[c], 0, .9) * force, l[c])
@@ -82,7 +82,7 @@ class Pluie:
             u = np.c_[np.broadcast_to(VENT, (len(p), 2)), -vv].astype(np.float32) * ouv; lu = np.zeros(len(p), np.float32)
             if e['phares'] > .05:      # la pluie s'allume dans le faisceau des phares
                 for n in range(2): w = p - s.ph[i, n, :3]; l = np.linalg.norm(w, axis=1); co = (w @ s.ph[i, n, 3:]) / np.maximum(l, .05); lu += np.exp(-((1 - co) / .035)) * (co > 0) / (1 + (l / 3.5) ** 2)
-            fo = np.clip((q[ok] - d0) / max(.12 * d0, .3), 0, 1) * np.clip((d1 - q[ok]) / (.12 * d1), 0, 1); tracer(p - u, p + u, dd, .13 * fo, lu * .30 * min(1, e['phares']) * fo)
+            fo = np.clip((q[ok] - d0) / max(.12 * d0, .3), 0, 1) * np.clip((d1 - q[ok]) / (.12 * d1), 0, 1); tracer(p - u, p + u, dd, (.105 if d1 < 5 else .072 if d1 < 20 else .065) * fo, lu * .30 * min(1.6, e['phares']) * fo)
         # ---- ce qui frappe les tôles : couronne de gouttelettes entraînée par la pièce
         a, b = np.searchsorted(s.imp[:, 0], (t - .24, t + .5 / IPS)); q = s.imp[a:b]; n = 5
         if len(q):

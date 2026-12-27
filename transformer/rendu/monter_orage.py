@@ -4,9 +4,12 @@ film.blend vient de exporter_robot_blend.py --film=ras.json ; ciel.exr est l'HDR
 import bpy, json, math, os, sys, time, numpy as np
 from mathutils import Matrix, Vector
 R = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [R, os.path.join(R, '..')]; import decor_orage as d, matieres_blender as mb
-o = dict(a[2:].split('=') for a in sys.argv[1:] if a[:2] == '--'); src, s, tex, exr, js = [a for a in sys.argv[1:] if a[:2] != '--']; t = time.time(); bpy.ops.wm.open_mainfile(filepath=src); sc = bpy.context.scene; J = json.load(open(js)); nv = J[0]['_'].get('niveau', 1.); J = J[1:]; assert len(J) == sc.frame_end; az = float(o.get('az', -17)); d.mouiller(bpy, mb); d.perler(bpy) if o.get('pluie', '1') == '1' else None
-k = 1 / float(o.get('ech_ciel', .35)); ec = nv if nv > .9 else nv * float(o.get('eclaire', 1.5)); d.monter(tex, exr, J, az, ec * k, float(o.get('face', .75)), o.get('pluie', '1') == '1', nv * k)      # le ciel vu s'assombrit plus que celui qui éclaire : le robot reste lisible
-d.appoint(az - 13, float(o.get('appoint', 9)) * ec); w = sc.world.mist_settings; w.start, w.depth, w.falloff = 0, 900, 'LINEAR'
+o = dict(a[2:].split('=') for a in sys.argv[1:] if a[:2] == '--'); src, s, tex, exr, js = [a for a in sys.argv[1:] if a[:2] != '--']; t = time.time(); bpy.ops.wm.open_mainfile(filepath=src); sc = bpy.context.scene; J = json.load(open(js)); T_ = J[0]['_']; nv = T_.get('niveau', 1.); J = J[1:]; assert len(J) == sc.frame_end; az = float(o.get('az', T_.get('az', -17.))); d.mouiller(bpy, mb); d.perler(bpy) if o.get('pluie', '1') == '1' else None
+k = 1 / float(o.get('ech_ciel', .35)); ec = nv if nv > .9 else nv * float(o.get('eclaire', 1.5)); d.monter(tex, exr, J, az, ec * k, float(o.get('face', .75)), o.get('pluie', '1') == '1', nv * k, o.get('ville'), float(o.get('projo', 1)))      # le ciel vu s'assombrit plus que celui qui éclaire : le robot reste lisible
+d.appoint(*((az + 3, float(o.get('appoint', 9)) * ec, 1.2, 15.) if o.get('ville') else (az - 13, float(o.get('appoint', 9)) * ec)));      # en ville, le renfort passe par l'axe de l'avenue, au-dessus des toits
+for n, c, f in (('ambre', (1., .33, .03, 1), 1.6), ('rouge', (1., .02, .01, 1), 3.)):      # feux de position allumés
+    if n in bpy.data.materials: e = bpy.data.materials[n].node_tree.nodes['Principled BSDF'].inputs; e['Emission Color'].default_value = c; e['Emission Strength'].default_value = f
+w = sc.world.mist_settings; w.start, w.depth, w.falloff = 0, 900, 'LINEAR'
 ca = sc.camera; ca.animation_data_clear(); ca.data.animation_data_clear(); ca.data.clip_start, ca.data.clip_end = .02, 3000; ca.data.dof.use_dof = True; b = lambda v: Vector((v[0], -v[2], v[1]))
 nt = bpy.data.materials['phare'].node_tree; nt.animation_data_clear(); en = nt.nodes['Allumage'].inputs[1]
 for i, e in enumerate(J):

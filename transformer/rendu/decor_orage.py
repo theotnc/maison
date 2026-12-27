@@ -47,10 +47,13 @@ def _courbes(nt):
     except AttributeError: return [c for l in a.layers for b in l.strips for g in b.channelbags for c in g.fcurves]
 
 
-def route(tex, co, humide=1., pluie=0):
+def route(tex, co, humide=1., pluie=0, rue=False):
     m, nt, b = matiere('route'); q = Noeuds(nt); sp = q.n('ShaderNodeSeparateXYZ'); q.li(q.pos, sp.inputs[0]); x, y = sp.outputs[0], sp.outputs[1]; P, R, T, U = f'{tex}/clean_asphalt/', f'{tex}/asphalt_track/', 1.55, 2.3
     f = q.plage(q.bruit(.21, 5.), .42, .58); c = q.mele(f, q.image(P + 'Diffuse.jpg', T, False), q.image(R + 'Diffuse.jpg', U, False, .4)); ro = q.mele(f, q.image(P + 'Rough.jpg', T), q.image(R + 'Rough.jpg', U, True, .4)); h = q.mele(f, q.image(P + 'Displacement.png', T), q.image(R + 'Displacement.png', U, True, .4)); no = q.image(P + 'nor_gl.jpg', T); PL = 1.7 if pluie else 0.      # sous l'averse, le niveau monte
-    d = q.m('ABSOLUTE', q.m('SUBTRACT', y, AXE)); us = q.plage(q.bruit(9., 8.), .36, .56, .12, 1.); ti = q.m('LESS_THAN', q.m('FLOORED_MODULO', q.m('ADD', x, 5.), 12.), 4.); blanc = q.m('MULTIPLY', ti, q.m('LESS_THAN', d, .065)); bd = q.m('LESS_THAN', q.m('ABSOLUTE', q.m('SUBTRACT', d, 3.55)), .07); pe = q.m('MULTIPLY', q.m('MAXIMUM', blanc, bd), q.m('MULTIPLY', us, q.plage(h, .25, .5)))
+    d = q.m('ABSOLUTE', q.m('SUBTRACT', y, AXE)); us = q.plage(q.bruit(9., 8.), .36, .56, .12, 1.); ti = q.m('LESS_THAN', q.m('FLOORED_MODULO', q.m('ADD', x, 5.), 12.), 4.); blanc = q.m('MULTIPLY', ti, q.m('LESS_THAN', d, .065)); bd = q.m('LESS_THAN', q.m('ABSOLUTE', q.m('SUBTRACT', d, 3.55)), .07); trait = q.m('MAXIMUM', blanc, bd)
+    if rue:      # avenue : double ligne continue, files en tirets, passage piéton et ligne d'arrêt
+        dl = q.m('LESS_THAN', q.m('ABSOLUTE', q.m('SUBTRACT', d, .13)), .055); fi = q.m('MULTIPLY', ti, q.m('LESS_THAN', q.m('ABSOLUTE', q.m('SUBTRACT', d, 3.42)), .06)); entre = lambda a_, b_: q.m('MULTIPLY', q.m('GREATER_THAN', x, a_), q.m('LESS_THAN', x, b_)); pp = q.m('MULTIPLY', q.m('MAXIMUM', entre(9.2, 12.0), entre(47.6, 50.4)), q.m('MULTIPLY', q.m('LESS_THAN', q.m('FLOORED_MODULO', y, 1.), .5), q.m('LESS_THAN', d, 9.4))); ar = q.m('MULTIPLY', q.m('MAXIMUM', entre(13.4, 13.75), entre(61., 61.35)), q.m('LESS_THAN', y, AXE)); libre = q.m('SUBTRACT', 1., q.m('MAXIMUM', entre(8.4, 13.4), entre(44., 61.))); trait = q.m('MAXIMUM', q.m('MULTIPLY', q.m('MAXIMUM', dl, fi), libre), q.m('MAXIMUM', pp, ar))
+    pe = q.m('MULTIPLY', trait, q.m('MULTIPLY', us, q.plage(h, .25, .5)))
     joints = q.plage(q.m('ABSOLUTE', q.m('SUBTRACT', q.bruit((.35, .9, 1.), 9.), .5)), .0, .007, 1., 0.); joints = q.m('MULTIPLY', joints, q.plage(q.bruit(.13, 2.), .52, .60))      # fissures rebouchées au bitume
     at = q.n('ShaderNodeAttribute'); at.attribute_name = 'eau'; w = q.plage(q.m('SUBTRACT', at.outputs['Fac'], q.m('MULTIPLY', h, 2.6)), -1.2 - PL, .5 - PL); film = q.plage(at.outputs['Fac'], -9. - 4 * PL, -1. - 2 * PL, .35 + .2 * PL, 1.)      # flaque franche, puis simple film d'eau
     c = q.mele(1., c, (.80, .82, .86, 1), 'MULTIPLY'); c = q.mele(q.m('MULTIPLY', pe, .9), c, (.52, .52, .50, 1)); c = q.mele(joints, c, (.012, .012, .013, 1)); c = q.mele(q.m('MULTIPLY', film, .62 * humide), c, q.mele(1., c, (.30, .30, .32, 1), 'MULTIPLY')); q.li(c, b.inputs['Base Color'])
@@ -58,7 +61,7 @@ def route(tex, co, humide=1., pluie=0):
     nm = q.n('ShaderNodeNormalMap'); q.li(q.m('MULTIPLY', q.m('SUBTRACT', 1., w), .85), nm.inputs['Strength']); q.li(no, nm.inputs['Color']); bu = q.n('ShaderNodeBump'); bu.inputs['Distance'].default_value = .0011; q.li(q.m('MULTIPLY', w, .10), bu.inputs['Strength']); q.li(q.bruit(17., 2.), bu.inputs['Height']); q.li(nm.outputs[0], bu.inputs['Normal'])
     if pluie: br = q.n('ShaderNodeBump'); br.inputs['Distance'].default_value = .0016; q.li(q.m('ADD', .14, q.m('MULTIPLY', w, .62)), br.inputs['Strength']); q.li(ronds(q, horloge(nt, pluie)), br.inputs['Height']); q.li(bu.outputs[0], br.inputs['Normal']); bu = br
     q.li(bu.outputs[0], b.inputs['Normal'])
-    X = pas_double(-9., 1.5, .011, 60., .05, 1.06, 600., -90.); Y = np.arange(BORD[0], BORD[1] + .01, .014); xx, yy = np.meshgrid(X, Y, indexing='ij'); e = eau(xx, yy); lire = relief(P + 'Displacement.png', T); pr = np.clip(1 - np.maximum(np.abs(xx + 3.7) - 5.2, 0) / 5., 0, 1); s = np.clip((-e + .5) / 1.5, 0, 1); z = ((lire(xx, yy) - .6) * .0034 * pr * s).astype(np.float32); ob = grille('Route', X, Y, z, m, co); ob.data.attributes.new('eau', 'FLOAT', 'POINT').data.foreach_set('value', e.astype(np.float32).ravel()); return ob
+    X = pas_double(-9., 1.5, .011, 60., .05, 1.06, 600., -90.); Y = np.arange(BORD[0], BORD[1] + .01, .014) if not rue else np.r_[np.arange(BORD[0], -3.6, .06), np.arange(-3.6, 6.8, .014), np.arange(6.8, BORD[1] + .07, .06)]; xx, yy = np.meshgrid(X, Y, indexing='ij'); e = eau(xx, yy); lire = relief(P + 'Displacement.png', T); pr = np.clip(1 - np.maximum(np.abs(xx + 3.7) - 5.2, 0) / 5., 0, 1); s = np.clip((-e + .5) / 1.5, 0, 1); z = ((lire(xx, yy) - .6) * .0034 * pr * s).astype(np.float32); ob = grille('Route', X, Y, z, m, co); ob.data.attributes.new('eau', 'FLOAT', 'POINT').data.foreach_set('value', e.astype(np.float32).ravel()); return ob
 
 
 def abords(tex, co):
@@ -147,6 +150,10 @@ def perler(bpy):
         if u and b and not b.inputs['Coat Weight'].links: b.inputs['Coat Weight'].default_value = .6; b.inputs['Coat IOR'].default_value = 1.33; b.inputs['Coat Roughness'].default_value = .035; m.node_tree.links.new(u.outputs['Relief du vernis'], b.inputs['Coat Normal'])
 
 
-def monter(tex, exr, J, az=-17., force=1., face=1., pluie=False, vue=None):
+def monter(tex, exr, J, az=-17., force=1., face=1., pluie=False, vue=None, rue=None, projo=1.):
+    global BORD
     for ob in [ob for ob in bpy.data.objects if ob.type == 'LIGHT' or ob.name == 'Sol']: bpy.data.objects.remove(ob)
-    co = bpy.data.collections.new('Décor'); bpy.context.scene.collection.children.link(co); n = len(J) if pluie else 0; route(tex, co, 1., n); abords(tex, co); glissieres(tex, co, n); lampadaires(co); faisceaux(J); return ciel(exr, az, force, face, vue)
+    robot = [ob for ob in bpy.data.objects if ob.type in ('MESH', 'CURVE')]; co = bpy.data.collections.new('Décor'); bpy.context.scene.collection.children.link(co); n = len(J) if pluie else 0; 
+    if rue: BORD = -8.2, 11.6; import ville; route(tex, co, 1., n, True); sol = list(co.objects); ville.monter(rue, co, BORD); cible = bpy.data.collections.new('Éclairé par les projecteurs'); [cible.objects.link(ob) for ob in robot + [x for x in sol if x.type == 'MESH']]; ville.projecteurs(co, projo, cible=cible)
+    else: route(tex, co, 1., n); abords(tex, co); glissieres(tex, co, n)
+    lampadaires(co); faisceaux(J); return ciel(exr, az, force, face, vue)

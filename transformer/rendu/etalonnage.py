@@ -29,6 +29,26 @@ class Atmosphere:
         q = sz * t / s.H; ep = s.b * force * np.exp(-h0) * t * np.where(np.abs(q) < 1e-3, 1 - q / 2, (1 - np.exp(-np.clip(q, -20, 60))) / np.where(np.abs(q) < 1e-3, 1, q)); T = np.exp(-ep).astype(np.float32)[..., None]; return x * T + s.lumiere(D) * (1 - T), T[..., 0]
 
 
+def rayons(x, z, c, S, force=.5, portee=600.):
+    """Rayons autour d'une silhouette à contre-jour : la lumière du ciel visible près du soleil S est étirée depuis lui ; tout ce qui passe devant y découpe une ombre."""
+    H, W = z.shape; o, d, r, h, k = repere(c); f = H / 2 / k; q = float(S @ d)
+    if q < .15: return x
+    sx, sy = W / 2 + f * float(S @ r) / q, H / 2 - f * float(S @ h) / q; e = 4; w, h_ = W // e, H // e; X, Y = np.meshgrid(np.arange(w) + .5, np.arange(h_) + .5); D = np.hypot(X * e - sx, Y * e - sy) / f; m = (np.minimum(z, 5000.) > portee).astype(np.float32); s = cv2.resize(np.minimum(x, 14.) * m[..., None], (w, h_), interpolation=cv2.INTER_AREA) * np.exp(-(D / .42) ** 2)[..., None].astype(np.float32); s = np.maximum(s - .05, 0)
+    t = np.zeros_like(s); n = 56; u = (np.arange(n) + .37) / n; p = np.exp(-u * 1.6); p /= p.sum()
+    for a, b in zip(u * .92, p): t += b * cv2.remap(s, (X + (sx / e - X) * a - .5).astype(np.float32), (Y + (sy / e - Y) * a - .5).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+    return x + force * cv2.resize(t, (W, H), interpolation=cv2.INTER_CUBIC).clip(0)
+
+
+def pinceaux(x, z, c, F, force, densite=.020, n=26, L=24.):
+    """Faisceaux des phares dans l'air chargé d'eau : diffusion simple le long du regard, arrêtée par la profondeur. F : (2, 6) places et axes."""
+    if force < .05: return x
+    H, W = z.shape; o, d, r, h, k = repere(c); e = 2; w, h_ = W // e, H // e; X, Y = np.meshgrid((np.arange(w) + .5 - w / 2) / (h_ / 2) * k, (h_ / 2 - np.arange(h_) - .5) / (h_ / 2) * k); D = (d + X[..., None] * r + Y[..., None] * h).astype(np.float32); D /= np.linalg.norm(D, axis=2)[..., None]; q = D @ d; zz = cv2.resize(np.minimum(z, 5000.).astype(np.float32), (w, h_), interpolation=cv2.INTER_NEAREST) / q; t = np.zeros((h_, w), np.float32)
+    for p, a in ((v[:3], v[3:]) for v in F):      # pas serrés autour du point le plus proche du phare
+        v = A(p - o, np.float32); m = D @ v; dm = np.sqrt(np.maximum(v @ v - m * m, 1e-4)); t0, t1 = np.arctan2(np.maximum(-m, -L), dm), np.arctan2(L, dm); u = (np.arange(n) + .5) / n
+        for j in u: g = t0 + (t1 - t0) * j; l = m + dm * np.tan(g); P = l[..., None] * D - v; R = np.sqrt(np.maximum(l * l - 2 * l * m + v @ v, 1e-4)); co = (P @ A(a, np.float32)) / np.maximum(R, .02); ec = np.exp(-(1 - co) / .045) * (co > 0) / (R * R + .06); t += (ec * (l < zz) * (l > .05) * (t1 - t0) / n * dm / np.cos(g) ** 2).astype(np.float32)
+    return x + (densite * force) * cv2.resize(cv2.GaussianBlur(t, (0, 0), 1.), (W, H), interpolation=cv2.INTER_LINEAR)[..., None] * A([1., .90, .74], np.float32)
+
+
 def voile(x, cote=1.):
     """Diffusion dans l'objectif : un peu de toute la lumière s'étale (pas de seuil), avec une traînée horizontale discrète sur les sources vives."""
     H, W = x.shape[:2]; k = 4; p = cv2.resize(x, (W // k, H // k), interpolation=cv2.INTER_AREA); p = np.minimum(p, 60.); e = np.zeros_like(p)
@@ -44,7 +64,13 @@ def agx(x, puissance=1.18, sat=1.12, teinte=(1., 1., 1.)):
     x = np.maximum(x, 0) @ M1.T; x = np.clip((np.log2(np.maximum(x, 1e-10)) + 12.47393) / 16.5, 0, 1); y = x * x; q = y * y; x = 15.5 * q * y - 40.14 * q * x + 31.96 * q - 6.868 * y * x + .4298 * y + .1191 * x - .00232; x = np.maximum(x @ M2.T, 0); l = (x @ A([.2126, .7152, .0722]))[..., None]; x = np.maximum(l + (x - l) * sat, 0) ** puissance * A(teinte); return np.clip(x, 0, 1)
 
 
-def tirer(x, sortie, ex=1., g=1, puissance=1.18, sat=1.12, teinte=(1., 1., 1.), vign=.32, q=95):
+def virage(x, ombres, lumieres):
+    """Étalonnage en deux tons : les ombres tirent vers une couleur, les lumières vers une autre, sans toucher à la luminance."""
+    l = (x @ A([.2126, .7152, .0722]))[..., None]; t = np.clip(l / .62, 0, 1); t = t * t * (3 - 2 * t); y = x * (A(ombres) * (1 - t) + A(lumieres) * t); return np.clip(y * l / np.maximum((y @ A([.2126, .7152, .0722]))[..., None], 1e-5), 0, 1)
+
+
+def tirer(x, sortie, ex=1., g=1, puissance=1.18, sat=1.12, teinte=(1., 1., 1.), vign=.32, q=95, deux=None):
     H, W = x.shape[:2]; x = voile(x); Y, X = np.mgrid[:H, :W]; d = np.hypot((X / W - .5), (Y / H - .5) * .8); x = agx(x * (1 - vign * np.clip((d - .22) / .45, 0, 1) ** 2)[..., None] * ex, puissance, sat, teinte)
+    if deux: x = virage(x, *deux)
     r = np.random.default_rng(g); n = cv2.GaussianBlur(r.normal(0, 1, (H, W, 3)).astype(np.float32), (0, 0), .62 * H / 800); n /= n.std(); n = .72 * n[..., :1] + .28 * n; l = (x @ A([.3, .6, .1]))[..., None]; x = x + n * .011 * (4 * l * (1 - l)) ** .5 * (1 - .4 * l)      # grain plus présent dans les demi-teintes
     Image.fromarray((np.clip(x, 0, 1) * 255 + .5).astype(np.uint8)).save(sortie + '.tmp', 'JPEG', quality=q, subsampling=0); os.rename(sortie + '.tmp', sortie)
