@@ -60,7 +60,7 @@ def filmer(P, os_, E, N, n0, nt, n, S_A, sortie):
     appuis.sort(key=lambda a: a['i']); print(*(f"{a['bout']} image {a['i']} ({a['i'] / IPS:.2f} s) vitesse {a['v']} m/s en {a['p']}" for a in appuis), sep='\n')
     # ---- caméra posée sur la route : elle recule en glissant quand il se lève, puis il la domine
     K = np.arange(-1, n + 1); clef = lambda C, s=16: doux(np.interp(K, *zip(*C)), s); F = n0 + nt
-    az = np.radians(clef([(0, -9), (n0, -7), (n0 + 70, 4), (n0 + 130, 24), (n0 + 200, 36), (n0 + 270, 30), (F, 14), (n, 5)], 20)); d = clef([(0, 3.95), (n0, 3.95), (n0 + 45, 4.5), (n0 + 95, 5.2), (n0 + 200, 5.3), (F - 40, 5.0), (F + 15, 4.4), (n, 2.95)], 18); h = clef([(0, .14), (n0 + 60, .15), (n0 + 200, .17), (F, .16), (n, .13)], 18)
+    az = np.radians(clef([(0, -9), (n0, -7), (n0 + 70, 4), (n0 + 130, 24), (n0 + 200, 36), (n0 + 270, 30), (F, 14), (n, 5)], 20)); d = clef([(0, 3.95), (n0, 3.95), (n0 + 45, 4.5), (n0 + 95, 5.1), (n0 + 200, 5.1), (n0 + 250, 4.7), (F - 45, 4.0), (F + 15, 3.4), (n, 2.7)], 18); h = clef([(0, .14), (n0 + 60, .15), (n0 + 200, .17), (F, .16), (n, .13)], 18)
     cx = clef([(0, .30), (n0 + 60, .30), (n0 + 200, .30), (n, .30)], 10); c = np.stack([cx, np.zeros_like(cx), np.zeros_like(cx)], 1); p = c + np.stack([-np.cos(az) * d, np.sin(az) * d, h], 1); haut, ga = [], []
     for i in range(len(K)):
         q = np.concatenate(list(N[i].values())) - p[i]; f = A([np.cos(az[i]), -np.sin(az[i]), 0]); g = A([f[1], -f[0], 0]); u = q @ f; b = u > .4; q, u = q[b], u[b]; haut.append(np.degrees(np.arctan2(q[:, 2], u)).max()); y = np.degrees(np.arctan2(q @ g, u)); ga.append((y.min() + y.max()) / 2)
