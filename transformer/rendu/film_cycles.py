@@ -1,6 +1,6 @@
 """Le film en lancer de rayons (Cycles), image par image ; reprend là où il s'est arrêté.
 
-    python film_cycles.py film.blend dossier cote|LxH echantillons [--hdr=studio.hdr | --decor=1 (décor déjà dans le fichier) --ouverture=2.8] [--images=0,2,4…|--pas=2] [--fils=4] [--flou=.35] [--fin=1]
+    python film_cycles.py film.blend dossier cote|LxH echantillons [--hdr=studio.hdr | --decor=1 (décor déjà dans le fichier) --ouverture=2.8] [--images=0,2,4…|--pas=2] [--prises=gp_roue.json,gp_phare.json… : gros plans, un sous-dossier chacun, avec --flou=.5] [--fils=4] [--flou=.35] [--fin=1]
 
 Le fichier vient de exporter_robot_blend.py --film=… : caméra, yeux et phares y sont. Chaque image sort en EXR ; developpe.py la débruite et la tire."""
 import bpy, os, sys, time
@@ -30,6 +30,20 @@ def avance():
     return max(0., OB_R.matrix_world.translation.x - X0_R) if OB_R else 0.
 OB_R = bpy.data.objects.get('capot_nez'); sc.frame_set(sc.timeline_markers['transformation'].frame if 'transformation' in sc.timeline_markers else 1); X0_R = OB_R.matrix_world.translation.x if OB_R else 0.
 fl = float(opt.get('flou', 0)); r.use_motion_blur = fl > 0; r.motion_blur_shutter = fl or .5
+
+
+if 'prises' in opt:      # chaque gros plan dans son dossier : D/nom/film_XXXX.exr
+    for o_ in bpy.data.objects:
+        if o_.type == 'MESH' and o_.modifiers and fl > 0: o_.cycles.use_deform_motion = False
+    import gros_plans; gros_plans.habiller(bpy, sc)
+    for js in opt['prises'].split(','):
+        p = gros_plans.prise(bpy, sc, js); d_ = f"{D}/{p['nom']}"; os.makedirs(d_, exist_ok=True)
+        for i in ([int(x) for x in opt['images'].split(',')] if 'images' in opt else range(p['de'], p['a'], int(opt.get('pas', 1)))):
+            f = f'{d_}/film_{i:04d}'
+            if os.path.exists(f'{d_}/net_{i:04d}.exr') or os.path.exists(f + '.exr'): continue
+            t = time.time(); sc.frame_set(i + 1); cy.seed = i; r.filepath = f + '.tmp.exr'; bpy.ops.render.render(write_still=True); os.rename(f + '.tmp.exr', f + '.exr'); print('image', p['nom'], i, round(time.time() - t, 1), 's', flush=True)
+        open(f'{d_}/fini', 'w').close()
+    sys.exit()
 nf = sc.frame_end; L = [int(x) for x in opt['images'].split(',')] if 'images' in opt else [i for p in sorted({int(opt.get('pas', 1)), 1}, reverse=True) for i in range(0, nf, p)]; vus = set()
 for i in L:
     f = f'{D}/film_{i:04d}'

@@ -54,7 +54,9 @@ def suite(D, brut=0.):
     while True:
         fini = os.path.exists(D + '/fini'); L = sorted(f for f in glob.glob(D + '/film_*.exr') if '.tmp' not in f)
         for f in L:
-            lit = passes(f); x = debruiter(lit, brut); n = f.replace('film_', 'net_'); v = lit('Vector', 'XYZW'); z = lit('Depth', 'Z')
+            lit = passes(f); x = debruiter(lit, brut); n = f.replace('film_', 'net_'); z = lit('Depth', 'Z')
+            try: v = lit('Vector', 'XYZW')
+            except StopIteration: v = np.zeros(z.shape[:2] + (4,), np.float32)      # calculée avec son flou de mouvement : Cycles ne donne pas les vecteurs
             try: brume = lit('Mist', 'Z')[:, :, 0]
             except Exception: brume = None
             OpenEXR.File({'compression': OpenEXR.ZIP_COMPRESSION, 'type': OpenEXR.scanlineimage}, {'RGB': np.minimum(x, 6e4).astype(np.float16), **{'v' + a: v[:, :, k].astype(np.float16) for k, a in enumerate('XYZW')}, 'Z': np.minimum(z[:, :, 0], 1e4).astype(np.float16), **({'M': brume.astype(np.float16)} if brume is not None else {})}).write(n + '.tmp'); os.rename(n + '.tmp', n); os.remove(f)
@@ -100,22 +102,27 @@ def bouge(x, v, z, n=15):
     return np.where((L > .4)[:, :, None], C / P[:, :, None], x)
 
 
+def refroidir(x, k, seuil=.15):
+    """Accorde un plan aux autres : les ombres et le ciel vont vers le bleu, les lumières chaudes restent chaudes."""
+    y = cv2.GaussianBlur((x @ np.array([.2126, .7152, .0722], np.float32)), (0, 0), 2.); f = (k / (1 + (y / seuil) ** 2))[..., None]; return x * (1 + f * np.array([-.42, -.06, .75], np.float32))
+
+
 def orage(D, S, ex, k, n, film, ciel, npz=None):
     """Tirage du film « après l'orage » : brume, flou de mouvement, embruns, courbe AgX. Avec npz (pluie.py) : averse, voile de pluie et brume de rebond au ras de la route."""
     import json; from etalonnage import Atmosphere, rayons, eblouir, pinceaux, optique, tirer as tire; from embruns import Embruns
-    J = json.load(open(film)); co = set(J[0]['_']['coupes']); nv, az = J[0]['_'].get('niveau', 1.), J[0]['_'].get('az', -17.); sur = J[0]['_'].get('surcadre', 1.); cle = J[0]['_'].get('cle'); J = J[1:]; at = Atmosphere(ciel, .59985 + az / 360, 230. if npz else 260., niveau=nv, clair=28. if npz else 0.); ras = Atmosphere(ciel, .59985 + az / 360, 90., .12, niveau=nv, clair=9.); em = Embruns(film, at, az); os.makedirs(S, exist_ok=True)
+    J = json.load(open(film)); co = set(J[0]['_']['coupes']); nv, az = J[0]['_'].get('niveau', 1.), J[0]['_'].get('az', -17.); sur = J[0]['_'].get('surcadre', 1.); cle = J[0]['_'].get('cle'); prise = J[0]['_'].get('prise', {}).get('nom', ''); J = J[1:]; at = Atmosphere(ciel, .59985 + az / 360, 230. if npz else 260., niveau=nv, clair=28. if npz else 0.); ras = Atmosphere(ciel, .59985 + az / 360, 90., .12, niveau=nv, clair=9.); em = Embruns(film, at, az); os.makedirs(S, exist_ok=True)
     if npz: from pluie import Pluie; pl = Pluie(npz, film, at, az)
-    import ambiance as am; vivant = bool(cle) and npz is not None; f_br, f_bo, f_go, f_gr = (am.reglage(n) if vivant else 0. for n in ('BROUILLARD', 'BOKEH', 'GOUTTES', 'GRAIN')); br = am.Brouillard(at, np.load(npz), nv, cle['az'], cle['haut'], cle['couleur'], cle['energie']) if f_br else None; pl and setattr(pl, 'air', br); go = am.Gouttes(sorted(co)); from look import fenetre; from etalonnage import repere; look = os.environ.get('LOOK', 'ambre') if vivant else '0'; look = None if look == '0' else look
+    import ambiance as am; vivant = bool(cle) and npz is not None; f_br, f_bo, f_go, f_gr = (am.reglage(n) if vivant else 0. for n in ('BROUILLARD', 'BOKEH', 'GOUTTES', 'GRAIN')); br = am.Brouillard(at, np.load(npz), nv, cle['az'], cle['haut'], cle['couleur'], cle['energie']) if f_br else None; pl and setattr(pl, 'air', br); go = am.Gouttes(sorted(co), 17 + sum(map(ord, prise))); from look import fenetre; from etalonnage import repere; look = os.environ.get('LOOK', 'ambre') if vivant else '0'; look = None if look == '0' else look
     for i in sorted(int(f[-8:-4]) for f in glob.glob(D + '/net_*.exr'))[k::n]:
         s = f'{S}/image_{i:04d}.jpg'
         if os.path.exists(s): continue
-        x, v, z = stable(D, i, co); m = OpenEXR.File(f'{D}/net_{i:04d}.exr').channels()['M'].pixels.astype(np.float32); x = np.nan_to_num(np.minimum(x, 6e4)); x, _ = at.poser(x, z, J[i]['cam'], J[i]['brume'], m)
+        x, v, z = stable(D, i, co); m = OpenEXR.File(f'{D}/net_{i:04d}.exr').channels()['M'].pixels.astype(np.float32); x = np.nan_to_num(np.minimum(x, 6e4)); z = cv2.medianBlur(cv2.medianBlur(np.minimum(z, 5000).astype(np.float32), 5), 5) if prise else z; m = cv2.GaussianBlur(m, (0, 0), 1.6) if prise else m; x, _ = at.poser(x, z, J[i]['cam'], J[i]['brume'], m)
         if vivant: de = am.derriere(J[i]['cam'], pl.av[i]); x = am.reflets(x.astype(np.float32), z < de)
         if npz: x, _ = ras.poser(x, z, J[i]['cam'], 1., m)
         if f_bo: x = am.bokeh(x.astype(np.float32), z, f_bo, de)
-        if br: x = br.poser(x.astype(np.float32), z, J[i]['cam'], i, f_br).astype(np.float32)
+        if br: x = br.poser(x.astype(np.float32), z, J[i]['cam'], i, f_br, 1.8 * z.shape[0] / 488 if prise else 0.).astype(np.float32)
         if npz: x = pinceaux(eblouir(rayons(x, z, J[i]['cam'], pl.S, J[i].get('rayons', .12)), z, J[i]['cam'], pl.S, J[i].get('halo', .35)), z, J[i]['cam'], pl.ph[i], J[i]['phares'])
-        x = em.poser(bouge(x.astype(np.float32), v, z), z, i); x = pl.poser(x, z, i) * np.array([.84, 1., 1.24], np.float32) if npz else x; x = go.poser(x.astype(np.float32), i, pl.S, J[i]['cam'], f_go) if f_go else x; x = optique(x.astype(np.float32), J[i].get('optique', 1.) * float(os.environ.get('OPTIQUE', 1)), sur) if sur > 1 else x; tire(x, s, ex * J[i].get('expo', 1.), i + 1, 1.52 if npz else 1.42, (1.04 if npz else 1.16) * J[i].get('sat', 1.), (1., 1., 1.), deux=((.92, .99, 1.09), (1.01, 1., .99)) if npz else None, objectif=.40 if npz else 1., trainee=(.55 if sur > 1 else .25) if npz else 1., vign=.62 if sur > 1 else .32, grain=1. + 1.5 * f_gr, look=dict(nom=look, sujet=fenetre(*repere(J[i]['cam']), pl.av[i], x.shape[1] / x.shape[0], sur)) if look else None)
+        x = em.poser(bouge(x.astype(np.float32), v, z), z, i); x = pl.poser(x, z, i) * np.array([.84, 1., 1.24], np.float32) if npz else x; x = go.poser(x.astype(np.float32), i, pl.S, J[i]['cam'], f_go) if f_go else x; x = optique(x.astype(np.float32), J[i].get('optique', 1.) * float(os.environ.get('OPTIQUE', 1)), sur) if sur > 1 else x; x = refroidir(x, J[i]['froid']) if J[i].get('froid') else x; tire(x, s, ex * J[i].get('expo', 1.), i + 1, 1.52 if npz else 1.42, (1.04 if npz else 1.16) * J[i].get('sat', 1.), (1., 1., 1.), deux=((.92, .99, 1.09), (1.01, 1., .99)) if npz else None, objectif=.40 if npz else 1., trainee=(.55 if sur > 1 else .25) if npz else 1., vign=.62 if sur > 1 else .32, grain=1. + 1.5 * f_gr, look=dict(nom=look, sujet=fenetre(*repere(J[i]['cam']), pl.av[i], x.shape[1] / x.shape[0], sur)) if look else None)
 
 
 def tirage(D, S, ex=1., k=0, n=1, film=None):

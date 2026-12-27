@@ -25,7 +25,8 @@ class Brouillard:
         l = pente(p[..., 2] - 1.06 + np.maximum(-s.cote * (p[..., 1] - s.bord), 0) * s.monte, -.06, .10)
         if s.om is None: return l
         q = p - A([s.av[i], 0, 0], np.float32); u, v, w = q @ s.U, q @ s.V, q @ s.S; a, b = np.floor((u - s.U0) / s.PAS_U).astype(int), np.floor((v - s.V0) / s.PAS_U).astype(int); ok = (a >= 0) & (a < s.NU) & (b >= 0) & (b < s.NV); m = np.full(u.shape, -1e3, np.float32); m[ok] = s.om[i][a[ok], b[ok]] * .01; return l * (w > m - .12)
-    def poser(s, x, z, c, i, force=1.):
+    def poser(s, x, z, c, i, force=1., doux=0.):
+        """doux : adoucit la carte du brouillard (en pixels) quand la profondeur est bruitée par un flou de mouvement calculé."""
         H, W = z.shape; o, d, r, h, k = repere(c); w, h_ = W // 4, H // 4; X, Y = np.meshgrid((np.arange(w) + .5 - w / 2) / (h_ / 2) * k, (h_ / 2 - np.arange(h_) - .5) / (h_ / 2) * k); D = (d + X[..., None] * r + Y[..., None] * h).astype(np.float32); D /= np.linalg.norm(D, axis=2)[..., None]; al = np.random.default_rng(50 + i).random((h_, w), np.float32); T = np.ones((h_, w), np.float32); L = np.zeros((h_, w, 3), np.float32); cu = [np.dstack([L, T])]; t0 = i / IPS; hg = lambda co, g: (1 - g * g) / (4 * np.pi * (1 + g * g - 2 * g * co) ** 1.5); co = D @ s.S; ph = (.75 * hg(co, .62) + .25 * hg(co, -.15))[..., None]; amb = s.at.lumiere(D); m = s.N.shape[0]; ds = max(4.8, .66 * float((A([s.av[i] - .6, 0, 1.]) - o) @ d))
         def bruit(p, e, v): q = (((p + A(v, np.float32) * -t0) * (m / e)).astype(np.int32)) % m; return s.N[q[..., 0], q[..., 1], q[..., 2]]
         for j in range(s.n):
@@ -37,6 +38,7 @@ class Brouillard:
         X, Y = np.meshgrid((np.arange(W) + .5 - W / 2) / (H / 2) * k, (H / 2 - np.arange(H) - .5) / (H / 2) * k); di = (np.minimum(z, 5000) * np.sqrt(1 + X * X + Y * Y)).astype(np.float32); j = np.clip(np.searchsorted(s.t, di.ravel()).reshape(H, W) - 1, 0, s.n - 1); f = np.clip((di - s.t[j]) / (s.t[j + 1] - s.t[j]), 0, 1); R = np.zeros((H, W, 4), np.float32); cu = [cv2.GaussianBlur(q, (0, 0), .9) for q in cu]; g = cv2.resize(cu[0], (W, H), interpolation=cv2.INTER_LINEAR)
         for u in range(s.n):      # chaque pixel lit le brouillard accumulé jusqu'à sa propre profondeur : pas de liseré autour du robot
             g2 = cv2.resize(cu[u + 1], (W, H), interpolation=cv2.INTER_LINEAR); M = j == u; R[M] = g[M] * (1 - f[M][:, None]) + g2[M] * f[M][:, None]; g = g2
+        if doux: R = cv2.GaussianBlur(R, (0, 0), doux)
         return x * R[..., 3:] + R[..., :3]
 
 

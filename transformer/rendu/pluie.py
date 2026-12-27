@@ -69,8 +69,9 @@ class Pluie:
         from etalonnage import repere; from embruns import eau
         t = (i + .0) / IPS; e = s.J[i]; o, d, r, h, k = repere(e['cam']); H, W = z.shape; f = H / 2 / k; loin, pres, feu, dore = Traits(H, W), Traits(H, W), Traits(H, W), Traits(H, W); air = getattr(s, 'air', None); ouv = 1 / 96.; F = 12. * s.sur / k; flou = lambda q: F * F * np.abs(q - e['mise']) / (e['ouv'] * q * (1000 * e['mise'] - F)) / (24 * s.sur) * H      # diamètre du flou de mise au point (pixels)
         def vue(p): w = p - o; q = w @ d; m = np.maximum(q, .05); return W / 2 + f * (w @ r) / m, H / 2 - f * (w @ h) / m, q
+        vc = A(e.get('vcam', (0, 0, 0)), float) * ouv      # caméra embarquée : la pluie file à la vitesse de la voiture
         def tracer(a, b, dia, gain, lueur=None, marge=.0, soleil=None):
-            xa, ya, za = vue(a); xb, yb, zb = vue(b); ok = np.flatnonzero((za > .22) & (zb > .22) & (np.maximum(xa, xb) > 0) & (np.minimum(xa, xb) < W) & (np.maximum(ya, yb) > 0) & (np.minimum(ya, yb) < H) & (a[:, 2] > 0) & (b[:, 2] > 0))
+            xa, ya, za = vue(a + vc); xb, yb, zb = vue(b - vc); ok = np.flatnonzero((za > .22) & (zb > .22) & (np.maximum(xa, xb) > 0) & (np.minimum(xa, xb) < W) & (np.maximum(ya, yb) > 0) & (np.minimum(ya, yb) < H) & (a[:, 2] > 0) & (b[:, 2] > 0))
             if not len(ok): return
             xa, ya, za, xb, yb, zb = (v[ok] for v in (xa, ya, za, xb, yb, zb)); m = z[np.clip((ya + yb) / 2, 0, H - 1).astype(int), np.clip((xa + xb) / 2, 0, W - 1).astype(int)]; v = np.flatnonzero(m > (za + zb) / 2 - marge); ok = ok[v]; xa, ya, za, xb, yb = xa[v], ya[v], za[v], xb[v], yb[v]; l = f * dia[ok] * .001 / za; cf = flou(za); l1 = l + .30 * cf; al = np.minimum(1, 1.5 * np.maximum(l, .6) / (np.maximum(l, .6) + .6 * cf)) * np.clip(np.minimum(1, l) ** .8 * (gain[ok] if np.ndim(gain) else gain), 0, .9) * force; q = za < 1.7
             loin.poser(xa[~q], ya[~q], xb[~q], yb[~q], al[~q], l1[~q]); pres.poser(xa[q], ya[q], xb[q], yb[q], al[q] * .25, l1[q])
