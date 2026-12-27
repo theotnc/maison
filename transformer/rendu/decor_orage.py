@@ -91,6 +91,22 @@ def glissieres(tex, co, pluie=0):
         for i, x in enumerate(np.arange(-40, 190, lg + .03)): pose(L, Matrix.Translation((x, y + g.normal(0, .025), -.01)) @ Matrix.Rotation(g.normal(0, .012) + math.pi * (i % 2), 4, 'Z') @ C, co, 'Séparateur')
 
 
+def garde_corps(co):
+    """Main courante de pont au-dessus des séparateurs : deux tubes d'acier galvanisé mouillé sur des poteaux plats tous les deux mètres."""
+    m, _, b = matiere('garde_corps'); b.inputs['Base Color'].default_value = (.20, .21, .22, 1); b.inputs['Metallic'].default_value = .85; b.inputs['Roughness'].default_value = .38; b.inputs['Coat Weight'].default_value = .7; b.inputs['Coat IOR'].default_value = 1.33; b.inputs['Coat Roughness'].default_value = .10; g = np.random.default_rng(8); an = np.linspace(0, 2 * np.pi, 13)[:-1]
+    for c, y in ((-1, BORD[0] - .45), (1, BORD[1] + .45)):
+        V, F = [], []; X = np.arange(-40, 190.1, 2.); D = np.cumsum(g.normal(0, .003, len(X))) * .4; D -= D.mean()
+        for z, r in ((1.52, .045), (1.31, .027)):
+            for i, x in enumerate(X):
+                V += [(x, y + D[i] + r * np.cos(a), z + r * np.sin(a)) for a in an]; n = len(V)
+                if i: F += [(n - 24 + k, n - 24 + (k + 1) % 12, n - 12 + (k + 1) % 12, n - 12 + k) for k in range(12)]
+        k0 = len(F)
+        for i, x in enumerate(X):
+            for (x0, y0, z0), (dx, dy, dz) in (((x, y + D[i], 1.27), (.012, .045, .25)), ((x, y + D[i], 1.075), (.09, .075, .012)), ((x + .06, y + D[i] + .05, 1.095), (.014, .014, .014)), ((x - .06, y + D[i] + .05, 1.095), (.014, .014, .014)), ((x + .06, y + D[i] - .05, 1.095), (.014, .014, .014)), ((x - .06, y + D[i] - .05, 1.095), (.014, .014, .014))):
+                n = len(V); V += [(x0 + u * dx, y0 + v * dy, z0 + w * dz) for w in (-1, 1) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; F += [(n + 3, n + 2, n + 1, n), (n + 4, n + 5, n + 6, n + 7), (n, n + 1, n + 5, n + 4), (n + 1, n + 2, n + 6, n + 5), (n + 2, n + 3, n + 7, n + 6), (n + 3, n, n + 4, n + 7)]
+        me = bpy.data.meshes.new('Garde-corps'); me.from_pydata([tuple(map(float, v)) for v in V], [], F); me.polygons.foreach_set('use_smooth', [i < k0 for i in range(len(F))]); me.materials.append(m); co.objects.link(bpy.data.objects.new('Garde-corps', me))
+
+
 def lampadaires(co, allume=1.):
     """Mâts d'autoroute de dix mètres à crosse, tête à LED allumée : l'échelle du plan."""
     ma, _, b = matiere('mat'); b.inputs['Base Color'].default_value = (.16, .17, .18, 1); b.inputs['Metallic'].default_value = .9; b.inputs['Roughness'].default_value = .45; ml = bpy.data.materials.new('led'); ml.use_nodes = True; nt = ml.node_tree; nt.nodes.clear(); e, o = nt.nodes.new('ShaderNodeEmission'), nt.nodes.new('ShaderNodeOutputMaterial'); e.inputs[0].default_value = (1., .66, .34, 1); e.inputs[1].default_value = 70. * allume; nt.links.new(e.outputs[0], o.inputs[0])
@@ -155,5 +171,6 @@ def monter(tex, exr, J, az=-17., force=1., face=1., pluie=False, vue=None, rue=N
     for ob in [ob for ob in bpy.data.objects if ob.type == 'LIGHT' or ob.name == 'Sol']: bpy.data.objects.remove(ob)
     robot = [ob for ob in bpy.data.objects if ob.type in ('MESH', 'CURVE')]; co = bpy.data.collections.new('Décor'); bpy.context.scene.collection.children.link(co); n = len(J) if pluie else 0; 
     if rue: BORD = -8.2, 11.6; import ville; route(tex, co, 1., n, True); sol = list(co.objects); ville.monter(rue, co, BORD); cible = bpy.data.collections.new('Éclairé par les projecteurs'); [cible.objects.link(ob) for ob in robot + [x for x in sol if x.type == 'MESH']]; ville.projecteurs(co, projo, cible=cible)
-    else: route(tex, co, 1., n); abords(tex, co); glissieres(tex, co, n)
+    else: route(tex, co, 1., n); abords(tex, co); glissieres(tex, co, n); garde_corps(co)
+    if not rue and projo > 0: import ville; cible = bpy.data.collections.new('Éclairé par les projecteurs'); [cible.objects.link(ob) for ob in robot]; ville.projecteurs(co, projo, cible=cible)      # sur le pont, l'éclairage de tournage ne touche que le robot
     lampadaires(co); faisceaux(J); return ciel(exr, az, force, face, vue)

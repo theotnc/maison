@@ -66,6 +66,7 @@ def agx(x, puissance=1.18, sat=1.12, teinte=(1., 1., 1.)):
 
 def virage(x, ombres, lumieres):
     """Étalonnage en deux tons : les ombres tirent vers une couleur, les lumières vers une autre, sans toucher à la luminance."""
+    x = x.copy(); m = .5 * (x[..., 0] + x[..., 2]); x[..., 1] -= .85 * np.clip(1.25 - 2.5 * m, 0, 1) * np.maximum(x[..., 1] - m * 1.01, 0)      # pas de vert dans les ombres, là où le voile doré du soleil couvre un métal bleuté
     l = (x @ A([.2126, .7152, .0722]))[..., None]; t = np.clip(l / .62, 0, 1); t = t * t * (3 - 2 * t); y = x * (A(ombres) * (1 - t) + A(lumieres) * t); return np.clip(y * l / np.maximum((y @ A([.2126, .7152, .0722]))[..., None], 1e-5), 0, 1)
 
 

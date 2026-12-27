@@ -299,6 +299,6 @@ def lampe(co, nom, p, coul, w, r=.3):
 
 def projecteurs(co, k=1., x=0., cible=None):
     """Éclairage de tournage, invisible à l'image : une grande boîte froide côté caméra pour lire les volumes, deux contres hauts, l'un sodium, l'autre bleu, pour détacher la silhouette des façades."""
-    for nom, p, but, cote, coul, w in (('Boîte froide', (-8.5, -8.5, 9.5), (0, 0, 2.6), 5., (.80, .90, 1.), 2300.), ('Contre sodium', (9.5, 8.5, 9.6), (0, 0, 3.0), 1.4, (1., .56, .24), 2600.), ('Contre bleu', (9., -8.5, 10.5), (0, 0, 3.2), 1.4, (.45, .72, 1.), 2200.), ('Débouchage', (-7., 9.5, 6.), (0, 0, 2.2), 4., (1., .74, .50), 420.)):
+    for nom, p, but, cote, coul, w in (('Boîte froide', (-8.5, -8.5, 9.5), (0, 0, 2.6), 5., (1., .96, .92), 2300.), ('Contre sodium', (9.5, 8.5, 9.6), (0, 0, 3.0), 1.4, (1., .56, .24), 2600.), ('Contre bleu', (9., -8.5, 10.5), (0, 0, 3.2), 1.4, (.55, .78, 1.), 1500.), ('Débouchage', (-7., 9.5, 6.), (0, 0, 2.2), 4., (1., .74, .50), 420.)):
         l = bpy.data.lights.new(nom, 'AREA'); l.shape = 'DISK'; l.size = cote; l.energy = w * k; l.color = coul; o = bpy.data.objects.new(nom, l); o.location = (p[0] + x, p[1], p[2]); o.rotation_euler = (Vector(but) - Vector(p)).to_track_quat('-Z', 'Y').to_euler(); o.visible_camera = False; co.objects.link(o)
         if cible: o.light_linking.receiver_collection = cible
