@@ -82,7 +82,7 @@ class Pluie:
             u = np.c_[np.broadcast_to(VENT, (len(p), 2)), -vv].astype(np.float32) * ouv; lu = np.zeros(len(p), np.float32)
             if e['phares'] > .05:      # la pluie s'allume dans le faisceau des phares
                 for n in range(2): w = p - s.ph[i, n, :3]; l = np.linalg.norm(w, axis=1); co = (w @ s.ph[i, n, 3:]) / np.maximum(l, .05); lu += np.exp(-((1 - co) / .035)) * (co > 0) / (1 + (l / 3.5) ** 2)
-            fo = np.clip((q[ok] - d0) / max(.12 * d0, .3), 0, 1) * np.clip((d1 - q[ok]) / (.12 * d1), 0, 1); tracer(p - u, p + u, dd, (.105 if d1 < 5 else .072 if d1 < 20 else .065) * fo, lu * .30 * min(1.6, e['phares']) * fo)
+            fo = np.clip((q[ok] - d0) / max(.12 * d0, .3), 0, 1) * np.clip((d1 - q[ok]) / (.12 * d1), 0, 1); tracer(p - u, p + u, dd, (.058 if d1 < 5 else .050 if d1 < 20 else .060) * fo, lu * .30 * min(1.6, e['phares']) * fo)
         # ---- ce qui frappe les tôles : couronne de gouttelettes entraînée par la pièce
         a, b = np.searchsorted(s.imp[:, 0], (t - .24, t + .5 / IPS)); q = s.imp[a:b]; n = 5
         if len(q):

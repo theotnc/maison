@@ -39,6 +39,15 @@ def rayons(x, z, c, S, force=.5, portee=600.):
     return x + force * cv2.resize(t, (W, H), interpolation=cv2.INTER_CUBIC).clip(0)
 
 
+def eblouir(x, z, c, S, force=1., portee=600.):
+    """Éblouissement du soleil dans l'objectif : un halo chaud dont la force suit la part du soleil qui n'est pas cachée. C'est lui qui noie les contours à contre-jour."""
+    H, W = z.shape; o, d, r, h, k = repere(c); f = H / 2 / k; q = float(S @ d)
+    if q < .3: return x
+    sx, sy = W / 2 + f * float(S @ r) / q, H / 2 - f * float(S @ h) / q; e = 8; X, Y = np.meshgrid((np.arange(W // e) + .5) * e, (np.arange(H // e) + .5) * e); D = np.hypot(X - sx, Y - sy) / H; m = (np.minimum(z, 5000.) > portee).astype(np.float32); p = cv2.resize(np.minimum(x, 20.) * m[..., None], (W // e, H // e), interpolation=cv2.INTER_AREA); g = np.exp(-(D / .05) ** 2)
+    if g.max() < .02: return x
+    E = (p * g[..., None]).sum((0, 1)) / max(g.sum(), np.pi * (.05 * H / e) ** 2 * .5); E = np.minimum(E, 9.) * np.float32([1.10, .94, .86]); b = .035 * np.exp(-D / .05) + .024 * np.exp(-D / .15) + .011 * np.exp(-D / .42); return x + force * cv2.resize((b[..., None] * E).astype(np.float32), (W, H), interpolation=cv2.INTER_LINEAR)
+
+
 def pinceaux(x, z, c, F, force, densite=.020, n=26, L=24.):
     """Faisceaux des phares dans l'air chargé d'eau : diffusion simple le long du regard, arrêtée par la profondeur. F : (2, 6) places et axes."""
     if force < .05: return x

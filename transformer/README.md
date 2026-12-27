@@ -64,7 +64,13 @@ Il faut Python avec shapely, triangle, scipy, manifold3d et embreex, plus Playwr
     python rendu/debruite.py --suite travail/orage
     python rendu/debruite.py --orage travail/orage travail/tirage_orage .92 0/1 travail/trames/orage.json travail/orage_2k.npy travail/trames/pluie.npz      # brume, flou, pluie, eau projetée et courbe AgX
 
-    # le même film dans une ville : ajouter --ville à monter_orage.py, puis tirer à .66 et poser le son
+    # la version retenue : le pont devant une vraie ville photographiée (tirage à .62)
+    python rendu/skyline.py durban_pier_dawn_16k.hdr travail/orage.exr travail/pont.exr -6
+    python rendu/monter_orage.py travail/ras.blend travail/pont.blend dossier_tex travail/pont.exr travail/trames/orage.json --projo=.5
+    python rendu/son.py travail/trames/ras.pkl travail/trames/ras.json travail/trames/orage.json travail/trames/pluie.npz dossier_sons travail/film.wav
+    rendu/montage_son.sh travail/tirage_pont travail/film.wav film.mp4 24 17
+
+    # variante non retenue, une avenue en 3D : ajouter --ville à monter_orage.py, puis tirer à .66 et poser le son
     python rendu/monter_orage.py travail/ras.blend travail/ville.blend dossier_tex travail/orage.exr travail/trames/orage.json --ville=dossier_ville
     python rendu/son.py travail/trames/ras.pkl travail/trames/ras.json travail/trames/orage.json travail/trames/pluie.npz dossier_sons travail/film.wav
     rendu/montage_son.sh travail/tirage_ville travail/film.wav film.mp4 24 17
@@ -73,9 +79,11 @@ La lumière du film « après l'orage » suit la façon dont on éclaire une voi
 
 L'averse est simulée par `pluie.py` : tailles de gouttes de Marshall et Palmer, vitesses de chute d'Atlas, vent. Une carte des hauteurs du robot, vue dans l'axe de la pluie, arrête les gouttes à chaque image : dessous il fait sec, dessus elles éclatent sur la tôle et repartent avec elle, puis l'eau s'écoule par les points bas. Dans Blender, `decor_orage.py` fait naître des ronds dans les flaques et pose un film d'eau et des perles sur toutes les matières. `--pluie=0` et l'absence de `pluie.npz` rendent la version sans pluie. `NIVEAU=.28 python rendu/plans.py` règle la lumière du ciel par rapport à la photo (1 : fin d'orage claire) ; la brume, la pluie et le contre-jour suivent, les phares, les lampadaires et les yeux gardent leur puissance.
 
-La ville est montée par `ville.py` : immeubles faits des travées « Modular Urban Apartments Facade » (Poly Haven), boutiques garnies derrière leur vitre, fenêtres éclairées par de vraies photos panoramiques d'intérieurs regardées en parallaxe, tours, rue transversale, feux, berlines, arbres d'hiver, enseignes. `plans.py` place le soleil dans l'axe de l'avenue (`AZ`). `projecteurs` ajoute l'éclairage de tournage, réservé au robot et à la route. Au tirage, `etalonnage.py` pose les rayons qui passent autour de la silhouette, les faisceaux des phares dans la pluie et l'étalonnage froid.
+Le fond du film est un matte painting : `skyline.py` détoure la skyline du panorama « Durban Pier Dawn » (Poly Haven, CC0), la remet à contre-jour sur le ciel d'orage, la voile de pluie et garde ses lampes à leur vraie intensité. Aucun immeuble en 3D. `decor_orage.garde_corps` pose la main courante du pont.
 
-`son.py` calcule la bande-son à partir de l'animation : chaque pièce qui s'arrête net claque, sa vitesse fait chanter les vérins, les appuis au sol donnent les impacts, le moteur suit la vitesse. Moteur, vérins, impacts graves et cuivres sont synthétisés ; pluie, tonnerre et métal viennent d'enregistrements CC0.
+Variante : une avenue en 3D, montée par `ville.py` : immeubles faits des travées « Modular Urban Apartments Facade » (Poly Haven), boutiques garnies derrière leur vitre, fenêtres éclairées par de vraies photos panoramiques d'intérieurs regardées en parallaxe, tours, rue transversale, feux, berlines, arbres d'hiver, enseignes. `plans.py` place le soleil dans l'axe de l'avenue (`AZ`). `projecteurs` ajoute l'éclairage de tournage, réservé au robot et à la route. Au tirage, `etalonnage.py` pose les rayons qui passent autour de la silhouette, les faisceaux des phares dans la pluie et l'étalonnage froid.
+
+`son.py` calcule la bande-son à partir de l'animation (écho de pont ouvert et vent) : chaque pièce qui s'arrête net claque, sa vitesse fait chanter les vérins, les appuis au sol donnent les impacts, le moteur suit la vitesse. Moteur, vérins, impacts graves et cuivres sont synthétisés ; pluie, tonnerre et métal viennent d'enregistrements CC0.
 
 `liaisons.py` relie les pièces par des vérins à leur longueur exacte ; les roues arrière, les flasques et les fourches y sont tenues pendant toute la transformation.
 

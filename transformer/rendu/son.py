@@ -32,6 +32,18 @@ def rue(d=2.4):
     return h / np.sqrt((h ** 2).sum(0)).max()
 
 
+def pont(d=1.5):
+    """Réponse d'un tablier à ciel ouvert : l'écho sec des séparateurs, puis presque rien, un retour lointain de la ville."""
+    n = int(d * FE); t = np.arange(n) / FE; h = rng.normal(0, 1, (n, 2)) * np.exp(-t * 6.5)[:, None]; h = .7 * filtre(h, haut=1800) + .3 * filtre(h, haut=5200) * np.exp(-t * 9)[:, None]; h[:int(.012 * FE)] = 0
+    for e, g in ((.021, 4.), (.044, 2.6), (.71, .30), (.94, .22)): k = int(e * FE); h[k, 0] += g * rng.uniform(.6, 1); h[k + 97, 1] += g * rng.uniform(.6, 1)
+    return h / np.sqrt((h ** 2).sum(0)).max()
+
+
+def vent(n):
+    """Le vent sur le pont : un souffle grave par rafales lentes, et son sifflement dans la main courante."""
+    t = np.arange(n) / FE; r = rng.normal(0, 1, (n, 2)); g = np.interp(t, np.arange(0, n / FE + 2, 1.1), rng.uniform(.35, 1., int((n / FE + 2) / 1.1) + 1))[:, None]; f = filtre(r, 45, 420); s_ = filtre(rng.normal(0, 1, (n, 2)), 610, 760); return (f / f.std() * .035 + s_ / s_.std() * .0045 * g ** 2) * g
+
+
 def coup(force):
     """Le poids : une onde grave qui descend, saturée, avec le choc sec de l'enrobé."""
     n = int(1.5 * FE); t = np.arange(n) / FE; f = 31 + 46 * np.exp(-t * 13); x = np.sin(2 * np.pi * np.cumsum(f) / FE) * np.exp(-t * 3.4); x = np.tanh(x * (1.4 + 1.6 * force)); c = filtre(rng.normal(0, 1, n), 70, 900) * np.exp(-t * 26) * .55; g = filtre(rng.normal(0, 1, n), 900, 5200) * np.exp(-t * 11) * .10; return (x + c + g) * (1 - np.exp(-t * 900))
@@ -93,7 +105,7 @@ def composer(pkl, ras, film, npz, sons, sortie):
     if al: u = np.arange(int(1.1 * FE)) / FE; w = np.sin(2 * np.pi * np.cumsum(70 + 520 * u ** 2.2) / FE) * np.exp(-((u - .55) / .30) ** 2) * .5 + filtre(rng.normal(0, 1, len(u)), 1800, 5200) * np.exp(-((u - .5) / .16) ** 2) * .10; M.pose(w, al / IPS - .25, .30, 0, .6)
     mains = [a['i'] for a in ap if a['bout'][:4] == 'main']; M.pose(nappe(0, 36.7, 3.4, .10), (mains[0] if mains else co[2]) / IPS, .26, 0, .5); M.pose(nappe(0, 43.65, 5., 2.6), co[3] / IPS - .3, .20, 0, .4); M.pose(nappe(0, 36.7, 5.4, .22), co[5] / IPS, .50, 0, .6)
     # ---- salle, limiteur, fondu final
-    h = rue(); w = np.stack([fftconvolve(M.r[:, c], h[:, c])[:M.n] for c in (0, 1)], 1); x = M.x + w * .55; x = filtre(x, 24); x = x / np.percentile(np.abs(x), 99.5) * .80; x = np.tanh(x) * .89; k = int(.8 * FE); x[-k:] *= (np.linspace(1, 0, k) ** 1.5)[:, None]; x[:int(.15 * FE)] *= np.linspace(0, 1, int(.15 * FE))[:, None]
+    h = pont(); w = np.stack([fftconvolve(M.r[:, c], h[:, c])[:M.n] for c in (0, 1)], 1); x = M.x + w * .38 + vent(M.n); x = filtre(x, 24); x = x / np.percentile(np.abs(x), 99.5) * .80; x = np.tanh(x) * .89; k = int(.8 * FE); x[-k:] *= (np.linspace(1, 0, k) ** 1.5)[:, None]; x[:int(.15 * FE)] *= np.linspace(0, 1, int(.15 * FE))[:, None]
     subprocess.run(['ffmpeg', '-y', '-v', 'error', '-f', 'f32le', '-ar', str(FE), '-ac', '2', '-i', '-', '-c:a', 'pcm_s24le', sortie], input=x.astype(np.float32).tobytes(), check=True); print(nb, 'claquements sur', len(ev), 'arrêts,', len(ap), 'appuis, yeux image', al, ', contact coupé image', t0, ';', round(M.n / FE, 2), 's')
 
 
