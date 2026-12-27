@@ -44,5 +44,6 @@ Il faut Python avec shapely, triangle, scipy, manifold3d et embreex, plus Playwr
     python rendu/debruite.py --tirage travail/cycles travail/tirage 1.15
     rendu/montage.sh travail/film.mp4 16 travail/tirage image
     python rendu/image_cycles.py travail/film.blend tete.exr 400 regard 1440 1440 64 studio_small_09_4k.hdr      # image fixe
+    python rendu/preparer_blend.py travail/transformer.blend travail/transformer-xj.blend studio_small_09_4k.hdr      # fichier à livrer : studio du film, prêt à rendre
 
 Décor : HDRI de Poly Haven « Derelict Airfield 02 » et texture « Cracked Concrete » (CC0). Trames de matière : ambientCG, sauf les tissus et la patine, calculés. Captures de mouvement étudiées (non incluses) : The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
