@@ -57,7 +57,7 @@ class Traits:
 class Pluie:
     COUCHES = ((7., 6., 1.3, 0., 3.6), (22., 11., 2.1, 3.4, 11.), (64., 20., 3.4, 10.5, 34.))      # côté et hauteur de la boîte (m), plus petite goutte (mm), profondeurs montrées
     def __init__(s, npz, film, atmo, az=-17., elev=8.5, soleil=(6.2, 3.4, 1.5), densite=.6):
-        D = np.load(npz); s.hm, s.imp, s.gou, s.ph, s.av = D['hm'], D['imp'], D['gou'], D['phares'], D['avance']; s.J = json.load(open(film))[1:]; s.at = atmo; a, e = np.radians(az), np.radians(elev); s.S = A([np.cos(a) * np.cos(e), np.sin(a) * np.cos(e), np.sin(e)]); s.E = A(soleil); s.C = []; g = np.random.default_rng(21); s.F = densite
+        D = np.load(npz); s.hm, s.imp, s.gou, s.ph, s.av = D['hm'], D['imp'], D['gou'], D['phares'], D['avance']; s.J = json.load(open(film)); nv = s.J[0]['_'].get('niveau', 1.); s.J = s.J[1:]; s.at = atmo; a, e = np.radians(az), np.radians(elev); s.S = A([np.cos(a) * np.cos(e), np.sin(a) * np.cos(e), np.sin(e)]); s.E = A(soleil) * nv; s.C = []; g = np.random.default_rng(21); s.F = densite
         for c, h, d0, _, _ in s.COUCHES: n = int(8000 / PENTE * np.exp(-PENTE * d0) * c * c * h * densite); d = tirer_diametres(g, n, d0).astype(np.float32); s.C.append((g.random((n, 3)).astype(np.float32) * A([c, c, h], np.float32), d, chute(d).astype(np.float32)))
         s.r = g.random((65536, 5)).astype(np.float32); s.o = np.argsort(s.imp[:, 0]); s.imp = s.imp[s.o]
     def abri(s, i, x, y):

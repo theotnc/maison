@@ -103,12 +103,13 @@ def lampadaires(co, allume=1.):
     for i in range(8):
         for y, s in ((BORD[0] - 1.1, 1), (BORD[1] + 1.1, -1)):
             for me in T: o_ = bpy.data.objects.new('Lampadaire', me); o_.location = (13 + 32 * i + (0 if s > 0 else 16), y, -.05); o_.rotation_euler = (0, 0, 0 if s > 0 else math.pi); co.objects.link(o_)
+            if i < 4 and allume: l = bpy.data.lights.new('Lampadaire', 'SPOT'); l.color = (1., .70, .40); l.spot_size = math.radians(135); l.spot_blend = 1.; l.shadow_soft_size = .25; l.energy = 480 * allume; o_ = bpy.data.objects.new('Lumière de lampadaire', l); o_.location = (13 + 32 * i + (0 if s > 0 else 16), y + 2.27 * s, 9.8); co.objects.link(o_)      # chaque tête éclaire vraiment la route
 
 
-def ciel(exr, az, force=1., face=1.):
-    """HDRI entier, soleil compris, tourné pour le mettre à az degrés de l'axe +X. face < 1 : drapeau, assombrit le ciel situé derrière la caméra pour ce qui éclaire le sujet."""
+def ciel(exr, az, force=1., face=1., vue=None):
+    """HDRI entier, soleil compris, tourné pour le mettre à az degrés de l'axe +X. face < 1 : drapeau, assombrit le ciel situé derrière la caméra pour ce qui éclaire le sujet. vue : niveau du ciel que voit la caméra, s'il diffère de celui qui éclaire."""
     sc = bpy.context.scene; w = sc.world or bpy.data.worlds.new('Ciel'); sc.world = w; w.use_nodes = True; nt = w.node_tree; nt.nodes.clear(); N, li = nt.nodes.new, nt.links.new; u0 = U_SOLEIL + az / 360; tc, mp, e, bg, so = N('ShaderNodeTexCoord'), N('ShaderNodeMapping'), N('ShaderNodeTexEnvironment'), N('ShaderNodeBackground'), N('ShaderNodeOutputWorld'); mp.inputs['Rotation'].default_value = (0, 0, (.5 - u0) * 2 * math.pi); e.image = bpy.data.images.load(exr); li(tc.outputs['Generated'], mp.inputs[0]); li(mp.outputs[0], e.inputs[0]); li(e.outputs[0], bg.inputs[0]); li(bg.outputs[0], so.inputs[0]); bg.inputs[1].default_value = force
-    if face < 1: sx, r, lp, mi = N('ShaderNodeSeparateXYZ'), N('ShaderNodeMapRange'), N('ShaderNodeLightPath'), N('ShaderNodeMix'); li(tc.outputs['Generated'], sx.inputs[0]); li(sx.outputs[0], r.inputs['Value']); r.interpolation_type = 'SMOOTHSTEP'; [setattr(r.inputs[k], 'default_value', v) for k, v in (('From Min', -.9), ('From Max', .25), ('To Min', face * force), ('To Max', force))]; li(lp.outputs['Is Camera Ray'], mi.inputs[0]); li(r.outputs[0], mi.inputs[2]); mi.inputs[3].default_value = force; li(mi.outputs[0], bg.inputs[1])
+    if face < 1: sx, r, lp, mi = N('ShaderNodeSeparateXYZ'), N('ShaderNodeMapRange'), N('ShaderNodeLightPath'), N('ShaderNodeMix'); li(tc.outputs['Generated'], sx.inputs[0]); li(sx.outputs[0], r.inputs['Value']); r.interpolation_type = 'SMOOTHSTEP'; [setattr(r.inputs[k], 'default_value', v) for k, v in (('From Min', -.9), ('From Max', .25), ('To Min', face * force), ('To Max', force))]; li(lp.outputs['Is Camera Ray'], mi.inputs[0]); li(r.outputs[0], mi.inputs[2]); mi.inputs[3].default_value = force if vue is None else vue; li(mi.outputs[0], bg.inputs[1])
     w.cycles.sampling_method = 'MANUAL'; w.cycles.sample_map_resolution = 4096; return u0
 
 
@@ -146,6 +147,6 @@ def perler(bpy):
         if u and b and not b.inputs['Coat Weight'].links: b.inputs['Coat Weight'].default_value = .6; b.inputs['Coat IOR'].default_value = 1.33; b.inputs['Coat Roughness'].default_value = .035; m.node_tree.links.new(u.outputs['Relief du vernis'], b.inputs['Coat Normal'])
 
 
-def monter(tex, exr, J, az=-17., force=1., face=1., pluie=False):
+def monter(tex, exr, J, az=-17., force=1., face=1., pluie=False, vue=None):
     for ob in [ob for ob in bpy.data.objects if ob.type == 'LIGHT' or ob.name == 'Sol']: bpy.data.objects.remove(ob)
-    co = bpy.data.collections.new('Décor'); bpy.context.scene.collection.children.link(co); n = len(J) if pluie else 0; route(tex, co, 1., n); abords(tex, co); glissieres(tex, co, n); lampadaires(co); faisceaux(J); return ciel(exr, az, force, face)
+    co = bpy.data.collections.new('Décor'); bpy.context.scene.collection.children.link(co); n = len(J) if pluie else 0; route(tex, co, 1., n); abords(tex, co); glissieres(tex, co, n); lampadaires(co); faisceaux(J); return ciel(exr, az, force, face, vue)

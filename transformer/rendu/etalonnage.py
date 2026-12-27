@@ -13,11 +13,11 @@ def repere(c):
 
 
 class Atmosphere:
-    def __init__(s, ciel, u0, portee=260., H=16., albedo=.92, face=1.):
-        """ciel : HDRI réduit (.npy, 2048 x 1024) ; u0 : colonne vue dans l'axe +X ; portee : libre parcours au sol (m) ; H : épaisseur de la couche (m)."""
+    def __init__(s, ciel, u0, portee=260., H=16., albedo=.92, face=1., niveau=1.):
+        """ciel : HDRI réduit (.npy, 2048 x 1024) ; u0 : colonne vue dans l'axe +X ; portee : libre parcours au sol (m) ; H : épaisseur de la couche (m) ; niveau : lumière du ciel par rapport à la photo."""
         s.b, s.H = 1 / portee, H; L = cv2.resize(np.load(ciel), (128, 64), interpolation=cv2.INTER_AREA); L[32:] = L[31:32].mean((0, 1)) * .16      # sol sombre et mouillé
         th = (np.arange(64) + .5) / 64 * np.pi; ph = 2 * np.pi * (u0 - (np.arange(128) + .5) / 128); T, P = np.meshgrid(th, ph, indexing='ij'); D = np.stack([np.sin(T) * np.cos(P), np.sin(T) * np.sin(P), np.cos(T)], -1).reshape(-1, 3); w = (np.sin(T) * (np.pi / 64) ** 2).ravel(); Li = L.reshape(-1, 3) * w[:, None]; hg = lambda c, g: (1 - g * g) / (4 * np.pi * np.maximum(1 + g * g - 2 * g * c, 1e-4) ** 1.5); C = D @ D.T
-        s.G = ((.72 * hg(C, .80) + .28 * hg(C, .10)) @ Li * albedo).reshape(64, 128, 3).astype(np.float32); s.u0 = u0
+        s.G = ((.72 * hg(C, .80) + .28 * hg(C, .10)) @ Li * albedo * niveau).reshape(64, 128, 3).astype(np.float32); s.u0 = u0
     def lumiere(s, d):
         u = (s.u0 - np.arctan2(d[..., 1], d[..., 0]) / (2 * np.pi)) % 1; v = np.arccos(np.clip(d[..., 2], -1, 1)) / np.pi; G = np.concatenate([s.G[:, -2:], s.G, s.G[:, :2]], 1); return cv2.remap(G, (u * 128 + 1.5).astype(np.float32), np.clip(v * 64 - .5, 0, 63).astype(np.float32), cv2.INTER_LINEAR)
     def poser(s, x, z, c, force=1., m=None):
