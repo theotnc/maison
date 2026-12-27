@@ -71,11 +71,11 @@ def optique(x, force=1., surcadre=1., k1=.30, k2=.16, irise=.013, mou=.0024):
     Les longueurs d'onde sont échantillonnées une par une : la frange est un dégradé de prisme, pas trois calques décalés. Le centre garde son échelle, tout se joue vers les bords."""
     H, W = x.shape[:2]; h, w = int(round(H / surcadre / 2)) * 2, int(round(W / surcadre / 2)) * 2; Y, X = np.mgrid[:h, :w].astype(np.float32); X, Y = X + .5 - w / 2, Y + .5 - h / 2; R = np.hypot(w, h) / 2; q = (X * X + .72 * Y * Y) / R ** 2; g = 1 + force * (k1 * q + k2 * q * q)      # un peu moins fort en hauteur : optique anamorphique
     g = np.minimum(g, (W / 2 - 1) / np.maximum(np.abs(X), 1)); g = np.minimum(g, (H / 2 - 1) / np.maximum(np.abs(Y), 1)); N = 9; S = np.linspace(-1, 1, N); P = np.stack([np.clip(1 - np.abs(S - c) / .75, 0, None) for c in (.62, 0., -.62)], 1); P /= P.sum(0); out = np.zeros((h, w, 3), np.float32)
-    F = [x] + [cv2.GaussianBlur(x, (0, 0), H * mou * force * s, borderType=cv2.BORDER_REPLICATE) for s in (.18, .45, 1.)]; e = np.clip((q - .16) / .84, 0, 1) ** 1.25 * 3      # netteté : pleine au centre, perdue dans les coins
+    x = (x / (1 + x)).astype(np.float32); F = [x] + [cv2.GaussianBlur(x, (0, 0), H * mou * force * s, borderType=cv2.BORDER_REPLICATE) for s in (.18, .45, 1.)]; e = np.clip((q - .16) / .84, 0, 1) ** 1.25 * 3      # netteté : pleine au centre, perdue dans les coins
     for s, p in zip(S, P):
         d = g * (1 + s * irise * force * q); mx, my = (X * d + W / 2 - .5).astype(np.float32), (Y * d + H / 2 - .5).astype(np.float32)
         for j, f in enumerate(F): out += cv2.remap(f, mx, my, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE).clip(0) * (np.clip(1 - np.abs(e - j), 0, 1)[..., None] * p.astype(np.float32))
-    return out
+    out = np.clip(out, 0, .9996); return out / (1 - out)      # calculé en valeurs comprimées : un reflet très vif ne creuse pas de trou noir autour de lui
 
 
 M1 = A([[.842479062253094, .0784335999999992, .0792237451477643], [.0423282422610123, .878468636469772, .0791661274605434], [.0423756549057051, .0784336, .879142973793104]]); M2 = A([[1.19687900512017, -.0980208811401368, -.0990297440797205], [-.0528968517574562, 1.15190312990417, -.0989611768448433], [-.0529716355144438, -.0980434501171241, 1.15107367264116]])
@@ -92,8 +92,10 @@ def virage(x, ombres, lumieres):
     l = (x @ A([.2126, .7152, .0722]))[..., None]; t = np.clip(l / .62, 0, 1); t = t * t * (3 - 2 * t); y = x * (A(ombres) * (1 - t) + A(lumieres) * t); return np.clip(y * l / np.maximum((y @ A([.2126, .7152, .0722]))[..., None], 1e-5), 0, 1)
 
 
-def tirer(x, sortie, ex=1., g=1, puissance=1.18, sat=1.12, teinte=(1., 1., 1.), vign=.32, q=95, deux=None, objectif=1., trainee=1., grain=1.):
+def tirer(x, sortie, ex=1., g=1, puissance=1.18, sat=1.12, teinte=(1., 1., 1.), vign=.32, q=95, deux=None, objectif=1., trainee=1., grain=1., look=None):
     H, W = x.shape[:2]; x = voile(x, trainee, objectif); Y, X = np.mgrid[:H, :W]; d = np.hypot((X / W - .5), (Y / H - .5) * .8); x = agx(x * (1 - vign * np.clip((d - .22) / .45, 0, 1) ** 2)[..., None] * ex, puissance, sat, teinte)
     if deux: x = virage(x, *deux)
+    if look and os.environ.get('AVANT_LOOK'): np.savez(sortie[:-4] + '.npz', x=x.astype(np.float16), sujet=look['sujet'])
+    if look: from look import etalonner; x = etalonner(x, **look)
     r = np.random.default_rng(g); n = cv2.GaussianBlur(r.normal(0, 1, (H, W, 3)).astype(np.float32), (0, 0), (.62 if grain <= 1 else .80) * H / 800); n /= n.std(); n = .72 * n[..., :1] + .28 * n; l = (x @ A([.3, .6, .1]))[..., None]; x = x + n * .011 * grain * (4 * l * (1 - l)) ** .5 * (1 - .4 * l)      # grain plus présent dans les demi-teintes
     Image.fromarray((np.clip(x, 0, 1) * 255 + .5).astype(np.uint8)).save(sortie + '.tmp', 'JPEG', quality=q, subsampling=0); os.rename(sortie + '.tmp', sortie)

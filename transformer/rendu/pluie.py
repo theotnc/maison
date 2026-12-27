@@ -59,7 +59,7 @@ class Traits:
 class Pluie:
     COUCHES = ((7., 6., 1.3, .9, 3.6), (22., 11., 2.1, 3.4, 11.), (64., 20., 3.4, 10.5, 34.))      # côté et hauteur de la boîte (m), plus petite goutte (mm), profondeurs montrées
     def __init__(s, npz, film, atmo, az=-17., elev=8.5, soleil=(6.2, 3.4, 1.5), densite=.6):
-        D = np.load(npz); s.hm, s.imp, s.gou, s.ph, s.av = D['hm'], D['imp'], D['gou'], D['phares'], D['avance']; s.J = json.load(open(film)); s.sur = s.J[0]['_'].get('surcadre', 1.); s.visible = float(os.environ.get('PLUIE', 1. if abs(az) < 60 else 6.));      # éclairée de côté, une goutte brille bien moins qu'à contre-jour
+        D = np.load(npz); s.hm, s.imp, s.gou, s.ph, s.av = D['hm'], D['imp'], D['gou'], D['phares'], D['avance']; s.J = json.load(open(film)); s.sur = s.J[0]['_'].get('surcadre', 1.); s.visible = float(os.environ.get('PLUIE', 1. if abs(az) < 60 else 6.)); s.eclat = .012 * s.visible / 6.;      # éclairée de côté, une goutte brille bien moins qu'à contre-jour
         nv = s.J[0]['_'].get('niveau', 1.); s.J = s.J[1:]; s.at = atmo; a, e = np.radians(az), np.radians(elev); s.S = A([np.cos(a) * np.cos(e), np.sin(a) * np.cos(e), np.sin(e)]); s.E = A(soleil) * nv; s.C = []; g = np.random.default_rng(21); s.F = densite
         for c, h, d0, _, _ in s.COUCHES: n = int(8000 / PENTE * np.exp(-PENTE * d0) * c * c * h * densite); d = tirer_diametres(g, n, d0).astype(np.float32); s.C.append((g.random((n, 3)).astype(np.float32) * A([c, c, h], np.float32), d, chute(d).astype(np.float32)))
         s.r = g.random((65536, 5)).astype(np.float32); s.o = np.argsort(s.imp[:, 0]); s.imp = s.imp[s.o]
@@ -67,9 +67,9 @@ class Pluie:
         a, b = np.floor((x - s.av[i] - X0) / PAS).astype(int), np.floor((y - Y0) / PAS).astype(int); ok = (a >= 0) & (a < NX) & (b >= 0) & (b < NY); h = np.zeros(len(x), np.float32); h[ok] = s.hm[i][a[ok], b[ok]] * .001; return h
     def poser(s, x, z, i, force=1.):
         from etalonnage import repere; from embruns import eau
-        t = (i + .0) / IPS; e = s.J[i]; o, d, r, h, k = repere(e['cam']); H, W = z.shape; f = H / 2 / k; loin, pres, feu = Traits(H, W), Traits(H, W), Traits(H, W); ouv = 1 / 96.; F = 12. * s.sur / k; flou = lambda q: F * F * np.abs(q - e['mise']) / (e['ouv'] * q * (1000 * e['mise'] - F)) / (24 * s.sur) * H      # diamètre du flou de mise au point (pixels)
+        t = (i + .0) / IPS; e = s.J[i]; o, d, r, h, k = repere(e['cam']); H, W = z.shape; f = H / 2 / k; loin, pres, feu, dore = Traits(H, W), Traits(H, W), Traits(H, W), Traits(H, W); air = getattr(s, 'air', None); ouv = 1 / 96.; F = 12. * s.sur / k; flou = lambda q: F * F * np.abs(q - e['mise']) / (e['ouv'] * q * (1000 * e['mise'] - F)) / (24 * s.sur) * H      # diamètre du flou de mise au point (pixels)
         def vue(p): w = p - o; q = w @ d; m = np.maximum(q, .05); return W / 2 + f * (w @ r) / m, H / 2 - f * (w @ h) / m, q
-        def tracer(a, b, dia, gain, lueur=None, marge=.0):
+        def tracer(a, b, dia, gain, lueur=None, marge=.0, soleil=None):
             xa, ya, za = vue(a); xb, yb, zb = vue(b); ok = np.flatnonzero((za > .22) & (zb > .22) & (np.maximum(xa, xb) > 0) & (np.minimum(xa, xb) < W) & (np.maximum(ya, yb) > 0) & (np.minimum(ya, yb) < H) & (a[:, 2] > 0) & (b[:, 2] > 0))
             if not len(ok): return
             xa, ya, za, xb, yb, zb = (v[ok] for v in (xa, ya, za, xb, yb, zb)); m = z[np.clip((ya + yb) / 2, 0, H - 1).astype(int), np.clip((xa + xb) / 2, 0, W - 1).astype(int)]; v = np.flatnonzero(m > (za + zb) / 2 - marge); ok = ok[v]; xa, ya, za, xb, yb = xa[v], ya[v], za[v], xb[v], yb[v]; l = f * dia[ok] * .001 / za; cf = flou(za); l1 = l + .30 * cf; al = np.minimum(1, 1.5 * np.maximum(l, .6) / (np.maximum(l, .6) + .6 * cf)) * np.clip(np.minimum(1, l) ** .8 * (gain[ok] if np.ndim(gain) else gain), 0, .9) * force; q = za < 1.7
@@ -77,6 +77,9 @@ class Pluie:
             if lueur is not None:
                 g = lueur[ok]; c = np.flatnonzero(g > .02)
                 if len(c): feu.poser(xa[c], ya[c], xb[c], yb[c], np.clip(np.minimum(1, l[c]) ** .8 * g[c], 0, .9) * force, l[c])
+            if soleil is not None:      # la goutte accroche le soleil rasant, sauf dans l'ombre du parapet ou du robot
+                g = soleil[ok]; c = np.flatnonzero(g > .02)
+                if len(c): dore.poser(xa[c], ya[c], xb[c], yb[c], np.clip(np.maximum(np.minimum(1, l[c]), .12) ** .8 * g[c], 0, .9) * force, .7 * l1[c])
         # ---- les gouttes qui tombent
         for (c, haut, _, d0, d1), (p0, dia, v) in zip(s.COUCHES, s.C):
             p = np.empty_like(p0); ce = o + d * (d0 + d1) / 2.4
@@ -85,7 +88,7 @@ class Pluie:
             u = np.c_[np.broadcast_to(VENT, (len(p), 2)), -vv].astype(np.float32) * ouv; lu = np.zeros(len(p), np.float32)
             if e['phares'] > .05:      # la pluie s'allume dans le faisceau des phares
                 for n in range(2): w = p - s.ph[i, n, :3]; l = np.linalg.norm(w, axis=1); co = (w @ s.ph[i, n, 3:]) / np.maximum(l, .05); lu += np.exp(-((1 - co) / .035)) * (co > 0) / (1 + (l / 3.5) ** 2)
-            fo = np.clip((q[ok] - d0) / max(.12 * d0, .3), 0, 1) * np.clip((d1 - q[ok]) / (.12 * d1), 0, 1); tracer(p - u, p + u, dd, (.012 if d1 < 5 else .022 if d1 < 20 else .052) * s.visible * fo, lu * .022 * min(1.6, e['phares']) * fo)
+            fo = np.clip((q[ok] - d0) / max(.12 * d0, .3), 0, 1) * np.clip((d1 - q[ok]) / (.12 * d1), 0, 1); tracer(p - u, p + u, dd, (.012 if d1 < 5 else .022 if d1 < 20 else .052) * s.visible * fo, lu * .022 * min(1.6, e['phares']) * fo, 0., None if air is None else (air.soleil(p.astype(np.float32), i) + .18) * fo * (.13 if d1 < 5 else .22 if d1 < 20 else .30))
         # ---- ce qui frappe les tôles : couronne de gouttelettes entraînée par la pièce
         a, b = np.searchsorted(s.imp[:, 0], (t - .24, t + .5 / IPS)); q = s.imp[a:b]; n = 5
         if len(q):
@@ -100,7 +103,7 @@ class Pluie:
             g = np.random.default_rng(9000 + j); n = int(4200 * s.F * min(1.3, 2 * np.arctan(k * W / H) / 1.6)); R_ = .7 + 10. * g.random(n) ** .9; an = np.arctan2(d[1], d[0]) + (g.random(n) - .5) * 2 * np.arctan(k * W / H) * 1.25; p = np.stack([o[0] + R_ * np.cos(an), o[1] + R_ * np.sin(an), np.full(n, .004)], 1); k0 = np.flatnonzero(s.abri(j, p[:, 0], p[:, 1]) < .05); p = p[k0]; n = len(p); t0 = (j + g.random(n)) / IPS; dia = tirer_diametres(g, n, 1.5); age = t - t0
             for c in range(5): az_ = g.random(n) * 6.283; el = np.radians(40 + 42 * g.random(n)); v0 = (.35 + .60 * g.random(n)) * (dia / 2.4) ** .5; v3 = np.stack([v0 * np.cos(az_) * np.cos(el), v0 * np.sin(az_) * np.cos(el), v0 * np.sin(el)], 1); ok = np.flatnonzero((age >= 0) & (age < 2 * v3[:, 2] / G)); T_ = age[ok][:, None]; pos = lambda u: p[ok] + v3[ok] * u - A([0, 0, G / 2]) * u * u; tracer(pos(np.maximum(T_ - ouv * .6, 0)), pos(T_ + ouv * .6), dia[ok] * (.12 + .22 * g.random(len(ok))), .58 * np.clip((R_[k0][ok] - .8) / 1.8, .1, 1), None, .05)
         X, Y = np.meshgrid((np.arange(W) + .5 - W / 2) / f, (H / 2 - np.arange(H) - .5) / f); D_ = d + X[..., None] * r + Y[..., None] * h; D_ /= np.linalg.norm(D_, axis=2)[..., None]; ph = .35 + 9. * np.clip(D_ @ s.S, 0, 1) ** 20; L = eau(s.at.lumiere(D_) * 1.02 + s.E * (ph * .035)[..., None], .45)
-        M = loin.M; M = np.maximum(M, .55 * cv2.GaussianBlur(M, (0, 0), H / 260)); N = cv2.GaussianBlur(pres.M, (0, 0), H / 480); M = (1 - (1 - np.clip(M, 0, 1)) * (1 - np.clip(N, 0, .6)))[..., None]; return x * (1 - M) + M * L + (feu.M * 1.6)[..., None] * A([1., .92, .78])
+        M = loin.M; M = np.maximum(M, .55 * cv2.GaussianBlur(M, (0, 0), H / 260)); N = cv2.GaussianBlur(pres.M, (0, 0), H / 480); M = (1 - (1 - np.clip(M, 0, 1)) * (1 - np.clip(N, 0, .6)))[..., None]; return x * (1 - M) + M * L + (0 if air is None else dore.M[..., None] * air.E * s.eclat) + (feu.M * 1.6)[..., None] * A([1., .92, .78])
 
 
 if __name__ == '__main__': simuler(*sys.argv[1:5])

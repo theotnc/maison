@@ -30,7 +30,7 @@ class Brouillard:
         def bruit(p, e, v): q = (((p + A(v, np.float32) * -t0) * (m / e)).astype(np.int32)) % m; return s.N[q[..., 0], q[..., 1], q[..., 2]]
         for j in range(s.n):
             a, b = s.t[j], s.t[j + 1]; t = a + (b - a) * al; p = (A(o, np.float32) + D * t[..., None]); zz = np.maximum(p[..., 2], 0); pr = t * t / (t * t + 4.8 ** 2)      # l'air reste clair devant le sujet : ses noirs restent noirs
-            ro = (.15 * np.exp(-zz / .45) * pente(bruit(p * A([1, 1, 2.2], np.float32), 13., (-.35, .55, .02)), .42, .76) + .0105 * np.exp(-zz / 6.5) * pente(bruit(p * A([1, 1, 1.7], np.float32), 46., (-.5, .9, 0.)), .30, .80)) * pr * force * (p[..., 2] > -.05); J = amb + s.E * ph * s.soleil(p, i)[..., None]
+            ro = (.21 * np.exp(-zz / .50) * pente(bruit(p * A([1, 1, 2.2], np.float32), 13., (-.35, .55, .02)), .42, .76) + .0105 * np.exp(-zz / 6.5) * pente(bruit(p * A([1, 1, 1.7], np.float32), 46., (-.5, .9, 0.)), .30, .80)) * pr * force * (p[..., 2] > -.05); J = amb + s.E * ph * s.soleil(p, i)[..., None]
             for q in s.lampes:      # cônes de lumière sous les lampadaires
                 v = p - q; l2 = (v * v).sum(-1); f = np.clip((-v[..., 2] / np.sqrt(l2 + 1e-3) - .38) / .5, 0, 1); J = J + (1.5 * f / (l2 + .5))[..., None] * A([1., .70, .40], np.float32)
             e = np.exp(-ro * (b - a)); L = L + (T * (1 - e))[..., None] * J; T = T * e; cu.append(np.dstack([L, T]))
@@ -45,11 +45,21 @@ def pastille(r, haut=1.32, lisere=.55):
     n = int(np.ceil(r * haut)) + 2; Y, X = np.mgrid[-n:n + 1, -n:n + 1].astype(np.float32); q = np.hypot(X, Y / haut) / r; k = np.clip((1 - q) * r + .5, 0, 1) * (1 + lisere * np.exp(-((q - .90) / .085) ** 2)); return k / k.sum()
 
 
-def bokeh(x, z, force=1., pres=30., loin=160.):
+def derriere(c, av):
+    """Profondeur, vue de la caméra, à partir de laquelle on est sûr d'être derrière la voiture ou le robot."""
+    o, d = repere(c)[:2]; return max(9., max(float((A([av + x, y, z]) - o) @ d) for x in (-2.5, 5.) for y in (-2., 2.) for z in (0., 6.)) + 2.)
+
+
+def reflets(x, corps, seuil=5., pente_=.45):
+    """Éclats sur la carrosserie : comprimés au-dessus du seuil et sans dominante verte, pour qu'une vitre ne brille pas comme une lampe."""
+    l = (x @ A([.2126, .7152, .0722], np.float32))[..., None]; n = np.where(l > seuil, seuil * (np.maximum(l, 1e-4) / seuil) ** pente_, l); y = x * (n / np.maximum(l, 1e-4)); v = np.maximum(y[..., 0], y[..., 2]) * .5 + np.minimum(y[..., 0], y[..., 2]) * .5; y[..., 1] = np.where(l[..., 0] > 1.5, np.minimum(y[..., 1], v), y[..., 1]); return np.where(corps[..., None], y, x)
+
+
+def bokeh(x, z, force=1., fond_a=11.5, pres=30., loin=160.):
     """Les lampes lointaines deviennent de petits ovales lumineux. Le décor, lui, reste net (à peine adouci au-delà de trente mètres) : un fond flou ferait passer le robot pour une maquette."""
-    H, W = z.shape; z = cv2.erode(np.minimum(z, 5000).astype(np.float32), np.ones((3, 3), np.uint8)); w = pente(np.log(z), np.log(pres), np.log(loin)); f = (z > pres * 1.12).astype(np.float32); y = x @ A([.2126, .7152, .0722], np.float32); fond = cv2.morphologyEx(y, cv2.MORPH_OPEN, np.ones((max(3, int(H * .012) | 1),) * 2, np.uint8)); v = np.clip((y - 1.9 * fond - .10) / .25, 0, 1) * (z > 11.5); feux = x * (np.minimum(1, 9. / np.maximum(x.max(2), 1e-3)) * v)[..., None]; feux = feux * (.55 + .45 * A([1.45, .80, .22], np.float32)); reste = x * (1 - v[..., None]) + fond[..., None] * v[..., None]
+    H, W = z.shape; z = cv2.erode(np.minimum(z, 5000).astype(np.float32), np.ones((3, 3), np.uint8)); w = pente(np.log(z), np.log(pres), np.log(loin)); f = (z > pres * 1.12).astype(np.float32); y = x @ A([.2126, .7152, .0722], np.float32); fond = cv2.morphologyEx(y, cv2.MORPH_OPEN, np.ones((max(3, int(H * .012) | 1),) * 2, np.uint8)); v = np.clip((y - 1.9 * fond - .10) / .25, 0, 1) * (z > fond_a); feux = x * (np.minimum(1, 9. / np.maximum(x.max(2), 1e-3)) * v)[..., None]; feux = feux * (.55 + .45 * A([1.45, .80, .22], np.float32)); reste = x * (1 - v[..., None]) + fond[..., None] * v[..., None]
     k = pastille(max(.6, H * .0011 * force), lisere=0.); n = cv2.filter2D(f, -1, k, borderType=cv2.BORDER_REPLICATE); B = cv2.filter2D(reste * f[..., None], -1, k, borderType=cv2.BORDER_REPLICATE) / np.maximum(n, 1e-3)[..., None]; out = reste * (1 - w[..., None]) + B * w[..., None]
-    F = cv2.filter2D(feux, -1, pastille(H * .0072 * force), borderType=cv2.BORDER_CONSTANT); return out + F * 2.2 * (z > 9.)[..., None]
+    F = cv2.filter2D(feux, -1, pastille(H * .0072 * force), borderType=cv2.BORDER_CONSTANT); return out + F * 2.2 * (z > fond_a)[..., None]
 
 
 class Gouttes:
