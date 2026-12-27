@@ -4,7 +4,7 @@
 
 Le fichier vient de exporter_robot_blend.py --film=… : caméra, yeux et phares y sont. Chaque image sort en EXR ; developpe.py la débruite et la tire."""
 import bpy, os, sys, time
-from mathutils import Vector
+from mathutils import Matrix, Vector
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from studio_blender import studio, reglages
 opt = dict(a[2:].split('=') for a in sys.argv[1:] if a.startswith('--')); blend, D, cote, ech = [a for a in sys.argv[1:] if not a.startswith('--')]; os.makedirs(D, exist_ok=True); t0 = time.time()
@@ -19,6 +19,11 @@ if decor:      # en extérieur : le soleil fait l'essentiel, le feuillage est pe
     else: cy.max_bounces = 6; cy.sample_clamp_indirect = 4
     fo = lambda: max(1.2, (sc.camera.matrix_world.translation - Vector((max(-.9, sc.camera.matrix_world.translation.x + 1.2) if not avance() else avance() - .9, 0, .9))).length)
 if opt.get('dyn', '0') == '1': cy.debug_bvh_type = 'DYNAMIC_BVH'
+if opt.get('compact', '0') == '1': cy.debug_use_compact_bvh = True      # mémoire
+if opt.get('jumeaux', '1' if cle else '0') == '1':      # un double minuscule et caché de chaque maillage : Cycles le traite comme une instance et ne rebâtit pas ses arbres de rayons à chaque image
+    c_ = bpy.data.collections.new('Jumeaux'); sc.collection.children.link(c_); m_ = Matrix.Translation((0, 0, -900)) @ Matrix.Scale(.001, 4)
+    for o_ in list(bpy.data.objects):
+        if o_.type == 'MESH' and not o_.modifiers and o_.data.users == 1: q_ = bpy.data.objects.new('jumeau', o_.data); q_.matrix_world = m_; c_.objects.link(q_)
 def avance():
     """Distance de la voiture à son point d'arrêt."""
     return max(0., OB_R.matrix_world.translation.x - X0_R) if OB_R else 0.
