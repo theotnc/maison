@@ -57,13 +57,16 @@ Il faut Python avec shapely, triangle, scipy, manifold3d et embreex, plus Playwr
 
     # le film « après l'orage » : mêmes mouvements, sept plans montés à contre-jour sur une route mouillée, format 2,39:1
     python rendu/plans.py                                                 # découpage : ras.pkl et ras.json -> orage.json (caméra, coupes, mise au point)
+    python rendu/pluie.py travail/mv travail/trames/ras.pkl travail/trames/orage.json travail/trames/pluie.npz      # averse simulée : abri, impacts sur les tôles, ruissellement, 40 s
     python rendu/ciel_orage.py cedar_bridge_sunset_1_16k.hdr travail/orage.exr travail/orage_2k.npy
     python rendu/monter_orage.py travail/ras.blend travail/orage.blend dossier_tex travail/orage.exr travail/trames/orage.json
     python rendu/film_cycles.py travail/orage.blend travail/orage 1600x670 12 --decor=2 &
     python rendu/debruite.py --suite travail/orage
-    python rendu/debruite.py --orage travail/orage travail/tirage_orage .92 0/1 travail/trames/orage.json travail/orage_2k.npy      # brume, flou, eau projetée et courbe AgX
+    python rendu/debruite.py --orage travail/orage travail/tirage_orage .92 0/1 travail/trames/orage.json travail/orage_2k.npy travail/trames/pluie.npz      # brume, flou, pluie, eau projetée et courbe AgX
 
 La lumière du film « après l'orage » suit la façon dont on éclaire une voiture noire au cinéma : le soleil bas derrière elle borde les arêtes, un grand ciel doux se reflète dans les tôles, et la face reste sombre. `decor_orage.py` pose la route, les flaques, les glissières et les lampadaires ; `etalonnage.py` tire la brume de la lumière du ciel lui-même ; `embruns.py` ajoute l'eau des roues, des impacts et des tôles.
+
+L'averse est simulée par `pluie.py` : tailles de gouttes de Marshall et Palmer, vitesses de chute d'Atlas, vent. Une carte des hauteurs du robot, vue dans l'axe de la pluie, arrête les gouttes à chaque image : dessous il fait sec, dessus elles éclatent sur la tôle et repartent avec elle, puis l'eau s'écoule par les points bas. Dans Blender, `decor_orage.py` fait naître des ronds dans les flaques et pose un film d'eau et des perles sur toutes les matières. `--pluie=0` et l'absence de `pluie.npz` rendent la version sans pluie.
 
 Rugosité : `textures/imperfections_a.jpg` (micro-rayures, traces de chiffon, coulures) et `imperfections_b.jpg` (voile de saleté, gouttes séchées, éraflures), tirées des matières ambientCG Scratches003 et 004, Smear003 et 004, SurfaceImperfections003, 008, 012 et 013 (CC0). Route : HDRI « Goegap Road », textures « Gravel Stones », « Rocky Trail », « Gravelly Sand », pierres, rochers, plantes du Namaqualand et poteaux électriques de Poly Haven (CC0).
 

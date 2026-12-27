@@ -22,15 +22,42 @@ def eau(x, y):
     orn = sum(np.exp(-((np.abs(y - v) - .76) / .26) ** 2) for v in (0., 3.4)); return 2.2 * orn + 5.2 * bosses(x, y * 1.7, 3.1, 4, 21) + 2.4 * bosses(x, y, .8, 3, 22) + 7. * np.exp(-np.minimum(y - BORD[0], BORD[1] - y) / .5) - 3.4 - 1.2 * np.abs(y - AXE) * 0
 
 
-def route(tex, co, humide=1.):
+def ronds(q, temps):
+    """Ronds que font les gouttes dans l'eau : trois semis de points, chacun relançant son anneau à son tour. Hauteur en mètres."""
+    tot = None
+    for ech, rate, dec in ((7.5, 1.9, 0.), (10.5, 2.4, 3.7), (15., 2.9, 8.1)):
+        mp = q.n('ShaderNodeMapping'); q.li(q.pos, mp.inputs[0]); mp.inputs['Location'].default_value = (dec, dec * 1.7, 0); vo = q.n('ShaderNodeTexVoronoi', voronoi_dimensions='2D'); vo.inputs['Scale'].default_value = ech; q.li(mp.outputs[0], vo.inputs['Vector']); sp = q.n('ShaderNodeSeparateColor'); q.li(vo.outputs['Color'], sp.inputs[0])
+        ph = q.m('ADD', q.m('MULTIPLY', temps, rate), q.m('MULTIPLY', sp.outputs[0], 7.)); wn = q.n('ShaderNodeTexWhiteNoise', noise_dimensions='2D'); cb = q.n('ShaderNodeCombineXYZ'); q.li(q.m('MULTIPLY', sp.outputs[1], 91.), cb.inputs[0]); q.li(q.m('FLOOR', ph), cb.inputs[1]); q.li(cb.outputs[0], wn.inputs['Vector']); u = q.m('FRACT', ph); d = q.m('SUBTRACT', q.m('DIVIDE', vo.outputs['Distance'], ech), q.m('MULTIPLY', u, .062))
+        h = q.m('MULTIPLY', q.m('SINE', q.m('MULTIPLY', d, 2 * math.pi / .0125)), q.m('EXPONENT', q.m('MULTIPLY', q.m('POWER', q.m('DIVIDE', d, .011), 2.), -1.))); h = q.m('MULTIPLY', h, q.m('MULTIPLY', q.m('POWER', q.m('SUBTRACT', 1., u), 1.6), q.m('GREATER_THAN', wn.outputs['Value'], .30))); tot = h if tot is None else q.m('ADD', tot, h)
+    return tot
+
+
+def horloge(nt, n, ips=24.):
+    """Nœud « Temps » : secondes écoulées depuis la première image, sur n images."""
+    v = nt.nodes.new('ShaderNodeValue'); v.label = v.name = 'Temps'; s = v.outputs[0]
+    for f in (1, n): s.default_value = (f - 1) / ips; s.keyframe_insert('default_value', frame=f)
+    for c in _courbes(nt): 
+        for k in c.keyframe_points: k.interpolation = 'LINEAR'
+    return s
+
+
+def _courbes(nt):
+    a = nt.animation_data.action
+    try: return list(a.fcurves)
+    except AttributeError: return [c for l in a.layers for b in l.strips for g in b.channelbags for c in g.fcurves]
+
+
+def route(tex, co, humide=1., pluie=0):
     m, nt, b = matiere('route'); q = Noeuds(nt); sp = q.n('ShaderNodeSeparateXYZ'); q.li(q.pos, sp.inputs[0]); x, y = sp.outputs[0], sp.outputs[1]; P, R, T, U = f'{tex}/clean_asphalt/', f'{tex}/asphalt_track/', 1.55, 2.3
-    f = q.plage(q.bruit(.21, 5.), .42, .58); c = q.mele(f, q.image(P + 'Diffuse.jpg', T, False), q.image(R + 'Diffuse.jpg', U, False, .4)); ro = q.mele(f, q.image(P + 'Rough.jpg', T), q.image(R + 'Rough.jpg', U, True, .4)); h = q.mele(f, q.image(P + 'Displacement.png', T), q.image(R + 'Displacement.png', U, True, .4)); no = q.image(P + 'nor_gl.jpg', T)
+    f = q.plage(q.bruit(.21, 5.), .42, .58); c = q.mele(f, q.image(P + 'Diffuse.jpg', T, False), q.image(R + 'Diffuse.jpg', U, False, .4)); ro = q.mele(f, q.image(P + 'Rough.jpg', T), q.image(R + 'Rough.jpg', U, True, .4)); h = q.mele(f, q.image(P + 'Displacement.png', T), q.image(R + 'Displacement.png', U, True, .4)); no = q.image(P + 'nor_gl.jpg', T); PL = 1.7 if pluie else 0.      # sous l'averse, le niveau monte
     d = q.m('ABSOLUTE', q.m('SUBTRACT', y, AXE)); us = q.plage(q.bruit(9., 8.), .36, .56, .12, 1.); ti = q.m('LESS_THAN', q.m('FLOORED_MODULO', q.m('ADD', x, 5.), 12.), 4.); blanc = q.m('MULTIPLY', ti, q.m('LESS_THAN', d, .065)); bd = q.m('LESS_THAN', q.m('ABSOLUTE', q.m('SUBTRACT', d, 3.55)), .07); pe = q.m('MULTIPLY', q.m('MAXIMUM', blanc, bd), q.m('MULTIPLY', us, q.plage(h, .25, .5)))
     joints = q.plage(q.m('ABSOLUTE', q.m('SUBTRACT', q.bruit((.35, .9, 1.), 9.), .5)), .0, .007, 1., 0.); joints = q.m('MULTIPLY', joints, q.plage(q.bruit(.13, 2.), .52, .60))      # fissures rebouchées au bitume
-    at = q.n('ShaderNodeAttribute'); at.attribute_name = 'eau'; w = q.plage(q.m('SUBTRACT', at.outputs['Fac'], q.m('MULTIPLY', h, 2.6)), -1.2, .5); film = q.plage(at.outputs['Fac'], -9., -1., .35, 1.)      # flaque franche, puis simple film d'eau
+    at = q.n('ShaderNodeAttribute'); at.attribute_name = 'eau'; w = q.plage(q.m('SUBTRACT', at.outputs['Fac'], q.m('MULTIPLY', h, 2.6)), -1.2 - PL, .5 - PL); film = q.plage(at.outputs['Fac'], -9. - 4 * PL, -1. - 2 * PL, .35 + .2 * PL, 1.)      # flaque franche, puis simple film d'eau
     c = q.mele(1., c, (.80, .82, .86, 1), 'MULTIPLY'); c = q.mele(q.m('MULTIPLY', pe, .9), c, (.52, .52, .50, 1)); c = q.mele(joints, c, (.012, .012, .013, 1)); c = q.mele(q.m('MULTIPLY', film, .62 * humide), c, q.mele(1., c, (.30, .30, .32, 1), 'MULTIPLY')); q.li(c, b.inputs['Base Color'])
     r = q.plage(ro, .2, 1., .42, .92); r = q.m('MULTIPLY', r, q.plage(film, .3, 1., .95, .42)); r = q.m('MULTIPLY_ADD', r, q.m('SUBTRACT', 1., w), q.m('MULTIPLY', w, .018)); q.li(r, b.inputs['Roughness']); b.inputs['IOR'].default_value = 1.45
-    nm = q.n('ShaderNodeNormalMap'); q.li(q.m('MULTIPLY', q.m('SUBTRACT', 1., w), .85), nm.inputs['Strength']); q.li(no, nm.inputs['Color']); bu = q.n('ShaderNodeBump'); bu.inputs['Distance'].default_value = .0011; q.li(q.m('MULTIPLY', w, .10), bu.inputs['Strength']); q.li(q.bruit(17., 2.), bu.inputs['Height']); q.li(nm.outputs[0], bu.inputs['Normal']); q.li(bu.outputs[0], b.inputs['Normal'])
+    nm = q.n('ShaderNodeNormalMap'); q.li(q.m('MULTIPLY', q.m('SUBTRACT', 1., w), .85), nm.inputs['Strength']); q.li(no, nm.inputs['Color']); bu = q.n('ShaderNodeBump'); bu.inputs['Distance'].default_value = .0011; q.li(q.m('MULTIPLY', w, .10), bu.inputs['Strength']); q.li(q.bruit(17., 2.), bu.inputs['Height']); q.li(nm.outputs[0], bu.inputs['Normal'])
+    if pluie: br = q.n('ShaderNodeBump'); br.inputs['Distance'].default_value = .0016; q.li(q.m('ADD', .14, q.m('MULTIPLY', w, .62)), br.inputs['Strength']); q.li(ronds(q, horloge(nt, pluie)), br.inputs['Height']); q.li(bu.outputs[0], br.inputs['Normal']); bu = br
+    q.li(bu.outputs[0], b.inputs['Normal'])
     X = pas_double(-9., 1.5, .011, 60., .05, 1.06, 600., -90.); Y = np.arange(BORD[0], BORD[1] + .01, .014); xx, yy = np.meshgrid(X, Y, indexing='ij'); e = eau(xx, yy); lire = relief(P + 'Displacement.png', T); pr = np.clip(1 - np.maximum(np.abs(xx + 3.7) - 5.2, 0) / 5., 0, 1); s = np.clip((-e + .5) / 1.5, 0, 1); z = ((lire(xx, yy) - .6) * .0034 * pr * s).astype(np.float32); ob = grille('Route', X, Y, z, m, co); ob.data.attributes.new('eau', 'FLOAT', 'POINT').data.foreach_set('value', e.astype(np.float32).ravel()); return ob
 
 
@@ -50,12 +77,13 @@ def boite(L):
     P = A([w @ v.co for me, w, _ in L for v in me.vertices]); return P.min(0), P.max(0)
 
 
-def glissieres(tex, co):
+def glissieres(tex, co, pluie=0):
     """Séparateurs en béton d'un mètre dix, posés bout à bout un peu de travers."""
     L = modeles(tex, 'concrete_road_barrier_02'); a, b = boite(L); lg = b[0] - a[0]; print('séparateur', (b - a).round(2), flush=True); g = np.random.default_rng(3); C = Matrix.Translation((-(a[0] + b[0]) / 2, -(a[1] + b[1]) / 2, -a[2]))
     for m in {me.materials[0] for me, _, _ in L if me.materials}:      # béton mouillé : plus sombre, plus lisse
         n = m.node_tree.nodes['Principled BSDF']; e = n.inputs['Base Color']
-        if e.links: s = e.links[0].from_socket; h = m.node_tree.nodes.new('ShaderNodeHueSaturation'); h.inputs['Value'].default_value = .42; m.node_tree.links.new(s, h.inputs['Color']); m.node_tree.links.new(h.outputs[0], e)
+        if e.links: s = e.links[0].from_socket; h = m.node_tree.nodes.new('ShaderNodeHueSaturation'); h.inputs['Value'].default_value = .42 if not pluie else .27; m.node_tree.links.new(s, h.inputs['Color']); m.node_tree.links.new(h.outputs[0], e)
+        if pluie: n.inputs['Coat Weight'].default_value = .8; n.inputs['Coat IOR'].default_value = 1.33; n.inputs['Coat Roughness'].default_value = .16
     for y in (BORD[0] - .45, BORD[1] + .45):
         for i, x in enumerate(np.arange(-40, 190, lg + .03)): pose(L, Matrix.Translation((x, y + g.normal(0, .025), -.01)) @ Matrix.Rotation(g.normal(0, .012) + math.pi * (i % 2), 4, 'Z') @ C, co, 'Séparateur')
 
@@ -105,6 +133,19 @@ def mouiller(bpy, mb):
             if n.type == 'GROUP' and n.node_tree and n.node_tree.name == 'Usure': k = m.name; e = n.inputs; p = 'peint' in k or 'vitre' in k or 'plast' in k; e['Crasse'].default_value = mb.PROPRE.get(k, .85) * (.5 if p else .75); e['Traces'].default_value = mb.TRACES.get(k, 1.) * (.30 if p else .85); e['Poussière'].default_value = mb.POUDRE.get(k, .55) * .10; e['Vernis'].default_value = .015
 
 
-def monter(tex, exr, J, az=-17., force=1., face=1.):
+def perler(bpy):
+    """Sous l'averse : un film d'eau sur toutes les matières usées, et des perles de deux tailles accrochées à la pièce, qui s'effacent avec la distance."""
+    g = bpy.data.node_groups['Usure']; q = Noeuds.__new__(Noeuds); q.nt = g; tc = q.n('ShaderNodeTexCoord'); tot = None
+    for ech, r0, r1, seuil in ((120., .16, .30, .42), (310., .18, .26, .35)):
+        vo = q.n('ShaderNodeTexVoronoi', voronoi_dimensions='3D'); vo.inputs['Scale'].default_value = ech; q.li(tc.outputs['Object'], vo.inputs['Vector']); sp = q.n('ShaderNodeSeparateColor'); q.li(vo.outputs['Color'], sp.inputs[0]); R = q.m('ADD', r0, q.m('MULTIPLY', sp.outputs[0], r1)); d = q.m('DIVIDE', vo.outputs['Distance'], R); h = q.m('MULTIPLY', q.m('MULTIPLY', q.m('SQRT', q.m('MAXIMUM', q.m('SUBTRACT', 1., q.m('MULTIPLY', d, d)), 0.)), q.m('DIVIDE', R, ech)), q.m('GREATER_THAN', sp.outputs[1], seuil)); tot = h if tot is None else q.m('MAXIMUM', tot, h)
+    ca = q.n('ShaderNodeCameraData'); fo = q.m('MINIMUM', q.m('DIVIDE', 1.6, ca.outputs['View Distance']), 1.); S = next(n for n in g.nodes if n.type == 'GROUP_OUTPUT')
+    for nom, k in (('Relief du vernis', .55), ('Relief', .18)):
+        e = S.inputs[nom]; s = e.links[0].from_socket; b = q.n('ShaderNodeBump'); b.inputs['Distance'].default_value = 1.; q.li(q.m('MULTIPLY', fo, k), b.inputs['Strength']); q.li(tot, b.inputs['Height']); q.li(s, b.inputs['Normal']); q.li(b.outputs[0], e)
+    for m in bpy.data.materials:
+        L = m.node_tree.nodes if m.node_tree else (); u = next((n for n in L if n.type == 'GROUP' and n.node_tree is g), None); b = next((n for n in L if n.type == 'BSDF_PRINCIPLED'), None)
+        if u and b and not b.inputs['Coat Weight'].links: b.inputs['Coat Weight'].default_value = .75; b.inputs['Coat IOR'].default_value = 1.33; b.inputs['Coat Roughness'].default_value = .035; m.node_tree.links.new(u.outputs['Relief du vernis'], b.inputs['Coat Normal'])
+
+
+def monter(tex, exr, J, az=-17., force=1., face=1., pluie=False):
     for ob in [ob for ob in bpy.data.objects if ob.type == 'LIGHT' or ob.name == 'Sol']: bpy.data.objects.remove(ob)
-    co = bpy.data.collections.new('Décor'); bpy.context.scene.collection.children.link(co); route(tex, co); abords(tex, co); glissieres(tex, co); lampadaires(co); faisceaux(J); return ciel(exr, az, force, face)
+    co = bpy.data.collections.new('Décor'); bpy.context.scene.collection.children.link(co); n = len(J) if pluie else 0; route(tex, co, 1., n); abords(tex, co); glissieres(tex, co, n); lampadaires(co); faisceaux(J); return ciel(exr, az, force, face)
