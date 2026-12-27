@@ -8,6 +8,7 @@ import json, os, pickle, sys, numpy as np
 from scipy.interpolate import PchipInterpolator
 NIVEAU = float(os.environ.get('NIVEAU', .28))      # lumière du ciel par rapport à la photo : l'averse assombrit tout, les phares, les lampadaires et les yeux ressortent
 AZ = float(os.environ.get('AZ', -82.))      # soleil : -6 = presque dans l'axe du pont, derrière le sujet ; -82 = hors champ à droite, le sujet est éclairé de côté devant l'orage
+SURCADRE = float(os.environ.get('SURCADRE', 1.46))      # l'image est calculée plus large que le résultat : la courbure de l'objectif (etalonnage.optique) va chercher ses bords là
 A = np.asarray; IPS = 24; P3 = A([[1, 0, 0], [0, 0, 1], [0, -1, 0]], float)      # Blender -> three.js
 # plan : première image, part de l'avance de la voiture suivie par la visée, tremblé de la main, clefs (instant 0..1, œil, visée, champ vertical, mise au point, ouverture)
 PLANS = [
@@ -33,14 +34,14 @@ def principal(pkl, js, sortie):
                 if 0 <= w < 1.2: m = masse[ap['bout'][:-2]] * min(1.6, .5 + abs(ap['v'])) * min(1.5, 2.4 / max(1., np.linalg.norm(A(ap['p']) - oe))) * np.exp(-w * 7); s += m * A([np.sin(2 * np.pi * 8.3 * w) * .009, np.sin(2 * np.pi * 6.3 * w + .7) * .42, np.sin(2 * np.pi * 7.1 * w + 2.) * .35])
             if k < 2: r = np.exp(-max(av[i] + 1., 0) / 7.) * min(1, e['v'] / 5.) * (k == 1); s += r * A([0, .10 * np.sin(2 * np.pi * 9.7 * t[i]), .08 * np.sin(2 * np.pi * 8.1 * t[i])])      # la voiture fait vibrer le sol en arrivant
             oe += [B[0][i] * .006 * main, B[1][i] * .006 * main, B[2][i] * .004 * main + s[0]]; d = vis - oe; L = np.linalg.norm(d); d /= L; dr = np.cross(d, [0, 0, 1.]); dr /= np.linalg.norm(dr); h = np.cross(dr, d); vis = oe + L * (d + np.tan(np.radians(B[3][i] * a + s[1])) * h + np.tan(np.radians(B[4][i] * a)) * dr)
-            e['cam'] = dict(p=(P3 @ oe).tolist(), c=(P3 @ vis).tolist(), f=float(ch[q]), r=float(B[2][i] * .35 * main + s[2])); e['mise'] = float(mp[q] if mp[q] > 0 else np.linalg.norm(A([av[i] - .7, 0, .9]) - oe)); e['ouv'] = float(ou[q]); e['plan'] = k; al_ = np.clip((e['t'] - .895) / .03, 0, 1); e['phares'] = float(max(e['phares'], 2.4 * al_ * (1 if not .902 < e['t'] < .912 else .2))); e['brume'] = .30 if k == 0 else .46; e['expo'] = (.44, 1., 1.05, 1.05, .70, 1.1, 1.12)[k]; e['sat'] = .62 if k == 0 else 1.
+            e['cam'] = dict(p=(P3 @ oe).tolist(), c=(P3 @ vis).tolist(), f=float(np.degrees(2 * np.arctan(SURCADRE * np.tan(np.radians(ch[q]) / 2)))), r=float(B[2][i] * .35 * main + s[2])); e['optique'] = float(np.clip(ch[q] / 44, .5, 1.)); e['mise'] = float(mp[q] if mp[q] > 0 else np.linalg.norm(A([av[i] - .7, 0, .9]) - oe)); e['ouv'] = float(ou[q]); e['plan'] = k; al_ = np.clip((e['t'] - .895) / .03, 0, 1); e['phares'] = float(max(e['phares'], 2.4 * al_ * (1 if not .902 < e['t'] < .912 else .2))); e['brume'] = .30 if k == 0 else .46; e['expo'] = (.44, 1., 1.05, 1.05, .70, 1.1, 1.12)[k]; e['sat'] = .62 if k == 0 else 1.
     # ---- eau de pluie qui dégouline des tôles quand elles bougent : gouttes lâchées par les points bas des pièces
     G = []; noms = [x for x in P if not os_[x].startswith(('ph', 'main', 'roue'))]
     for i in range(T['n0'], min(n - 1, T['n0'] + T['nt'] + 20)):
         for _ in range(g.poisson(5.)):
             x = noms[int(g.integers(len(noms)))]; a, b = N[i + 1][x], N[i + 2][x]; j = int(np.argmin(a[:, 2] + g.normal(0, .05, len(a)))) if g.random() < .7 else int(g.integers(len(a))); w = (b[j] - a[j]) * IPS
             if a[j, 2] > .5: G.append([round(i / IPS + g.random() / IPS, 4), *a[j].round(3).tolist(), *(w * .8 + g.normal(0, .12, 3)).round(3).tolist()])
-    json.dump([dict(_=dict(T, coupes=debut[1:-1], gouttes=G, niveau=NIVEAU, az=AZ))] + J, open(sortie, 'w')); print(n, 'images,', len(PLANS), 'plans, coupes', debut[1:-1], ',', len(G), 'gouttes')
+    json.dump([dict(_=dict(T, coupes=debut[1:-1], gouttes=G, niveau=NIVEAU, az=AZ, surcadre=SURCADRE))] + J, open(sortie, 'w')); print(n, 'images,', len(PLANS), 'plans, coupes', debut[1:-1], ',', len(G), 'gouttes')
 
 
 if __name__ == '__main__': D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'travail', 'trames'); a = sys.argv[1:]; a += [D + '/ras.pkl', D + '/ras.json', D + '/orage.json'][len(a):]; principal(*a[:3])

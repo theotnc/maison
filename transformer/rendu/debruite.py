@@ -102,15 +102,15 @@ def bouge(x, v, z, n=15):
 
 def orage(D, S, ex, k, n, film, ciel, npz=None):
     """Tirage du film « après l'orage » : brume, flou de mouvement, embruns, courbe AgX. Avec npz (pluie.py) : averse, voile de pluie et brume de rebond au ras de la route."""
-    import json; from etalonnage import Atmosphere, rayons, eblouir, pinceaux, tirer as tire; from embruns import Embruns
-    J = json.load(open(film)); co = set(J[0]['_']['coupes']); nv, az = J[0]['_'].get('niveau', 1.), J[0]['_'].get('az', -17.); J = J[1:]; at = Atmosphere(ciel, .59985 + az / 360, 230. if npz else 260., niveau=nv, clair=28. if npz else 0.); ras = Atmosphere(ciel, .59985 + az / 360, 90., .12, niveau=nv, clair=9.); em = Embruns(film, at, az); os.makedirs(S, exist_ok=True)
+    import json; from etalonnage import Atmosphere, rayons, eblouir, pinceaux, optique, tirer as tire; from embruns import Embruns
+    J = json.load(open(film)); co = set(J[0]['_']['coupes']); nv, az = J[0]['_'].get('niveau', 1.), J[0]['_'].get('az', -17.); sur = J[0]['_'].get('surcadre', 1.); J = J[1:]; at = Atmosphere(ciel, .59985 + az / 360, 230. if npz else 260., niveau=nv, clair=28. if npz else 0.); ras = Atmosphere(ciel, .59985 + az / 360, 90., .12, niveau=nv, clair=9.); em = Embruns(film, at, az); os.makedirs(S, exist_ok=True)
     if npz: from pluie import Pluie; pl = Pluie(npz, film, at, az)
     for i in sorted(int(f[-8:-4]) for f in glob.glob(D + '/net_*.exr'))[k::n]:
         s = f'{S}/image_{i:04d}.jpg'
         if os.path.exists(s): continue
         x, v, z = stable(D, i, co); m = OpenEXR.File(f'{D}/net_{i:04d}.exr').channels()['M'].pixels.astype(np.float32); x = np.nan_to_num(np.minimum(x, 6e4)); x, _ = at.poser(x, z, J[i]['cam'], J[i]['brume'], m)
         if npz: x, _ = ras.poser(x, z, J[i]['cam'], 1., m); x = pinceaux(eblouir(rayons(x, z, J[i]['cam'], pl.S, J[i].get('rayons', .12)), z, J[i]['cam'], pl.S, J[i].get('halo', .35)), z, J[i]['cam'], pl.ph[i], J[i]['phares'])
-        x = em.poser(bouge(x.astype(np.float32), v, z), z, i); tire(pl.poser(x, z, i) * np.array([.84, 1., 1.24], np.float32) if npz else x, s, ex * J[i].get('expo', 1.), i + 1, 1.52 if npz else 1.42, (1.04 if npz else 1.16) * J[i].get('sat', 1.), (1., 1., 1.), deux=((.92, .99, 1.09), (1.01, 1., .99)) if npz else None, objectif=.40 if npz else 1., trainee=.25 if npz else 1.)
+        x = em.poser(bouge(x.astype(np.float32), v, z), z, i); x = pl.poser(x, z, i) * np.array([.84, 1., 1.24], np.float32) if npz else x; x = optique(x.astype(np.float32), J[i].get('optique', 1.) * float(os.environ.get('OPTIQUE', 1)), sur) if sur > 1 else x; tire(x, s, ex * J[i].get('expo', 1.), i + 1, 1.52 if npz else 1.42, (1.04 if npz else 1.16) * J[i].get('sat', 1.), (1., 1., 1.), deux=((.92, .99, 1.09), (1.01, 1., .99)) if npz else None, objectif=.40 if npz else 1., trainee=(.55 if sur > 1 else .25) if npz else 1., vign=.62 if sur > 1 else .32)
 
 
 def tirage(D, S, ex=1., k=0, n=1, film=None):

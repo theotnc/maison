@@ -65,6 +65,19 @@ def voile(x, cote=1., k_=1.):
     v = np.maximum(p - 6., 0); v = v.mean(2, keepdims=True) * np.ones(3, np.float32); tr = cv2.GaussianBlur(v, (0, 0), sigmaX=W / k * .055, sigmaY=max(H / k * .0022, .5)) * A([.62, .78, 1.], np.float32) * .10 * cote; return x * (1 - .112 * k_) + cv2.resize(e + tr, (W, H), interpolation=cv2.INTER_CUBIC).clip(0)
 
 
+def optique(x, force=1., surcadre=1., k1=.30, k2=.16, irise=.013, mou=.0052):
+    """Objectif grand-angle ancien : courbure en barillet, couleurs qui se décalent vers les bords, coins mous. x : image linéaire calculée plus large que le résultat (surcadre) ; rend l'image à sa taille finale.
+
+    Les longueurs d'onde sont échantillonnées une par une : la frange est un dégradé de prisme, pas trois calques décalés. Le centre garde son échelle, tout se joue vers les bords."""
+    H, W = x.shape[:2]; h, w = int(round(H / surcadre / 2)) * 2, int(round(W / surcadre / 2)) * 2; Y, X = np.mgrid[:h, :w].astype(np.float32); X, Y = X + .5 - w / 2, Y + .5 - h / 2; R = np.hypot(w, h) / 2; q = (X * X + .72 * Y * Y) / R ** 2; g = 1 + force * (k1 * q + k2 * q * q)      # un peu moins fort en hauteur : optique anamorphique
+    g = np.minimum(g, (W / 2 - 1) / np.maximum(np.abs(X), 1)); g = np.minimum(g, (H / 2 - 1) / np.maximum(np.abs(Y), 1)); N = 9; S = np.linspace(-1, 1, N); P = np.stack([np.clip(1 - np.abs(S - c) / .75, 0, None) for c in (.62, 0., -.62)], 1); P /= P.sum(0); out = np.zeros((h, w, 3), np.float32)
+    F = [x] + [cv2.GaussianBlur(x, (0, 0), H * mou * force * s, borderType=cv2.BORDER_REPLICATE) for s in (.18, .45, 1.)]; e = np.clip((q - .16) / .84, 0, 1) ** 1.25 * 3      # netteté : pleine au centre, perdue dans les coins
+    for s, p in zip(S, P):
+        d = g * (1 + s * irise * force * q); mx, my = (X * d + W / 2 - .5).astype(np.float32), (Y * d + H / 2 - .5).astype(np.float32)
+        for j, f in enumerate(F): out += cv2.remap(f, mx, my, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE).clip(0) * (np.clip(1 - np.abs(e - j), 0, 1)[..., None] * p.astype(np.float32))
+    return out
+
+
 M1 = A([[.842479062253094, .0784335999999992, .0792237451477643], [.0423282422610123, .878468636469772, .0791661274605434], [.0423756549057051, .0784336, .879142973793104]]); M2 = A([[1.19687900512017, -.0980208811401368, -.0990297440797205], [-.0528968517574562, 1.15190312990417, -.0989611768448433], [-.0529716355144438, -.0980434501171241, 1.15107367264116]])
 
 

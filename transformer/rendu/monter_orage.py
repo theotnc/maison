@@ -12,9 +12,9 @@ d.reflecteurs(float(o.get('reflecteurs', 1)), int(math.copysign(1, az)) if cote 
 for n, c, f in (('ambre', (1., .33, .03, 1), 1.6), ('rouge', (1., .02, .01, 1), 3.)):      # feux de position allumés
     if n in bpy.data.materials: e = bpy.data.materials[n].node_tree.nodes['Principled BSDF'].inputs; e['Emission Color'].default_value = c; e['Emission Strength'].default_value = f
 w = sc.world.mist_settings; w.start, w.depth, w.falloff = 0, 900, 'LINEAR'
-ca = sc.camera; ca.animation_data_clear(); ca.data.animation_data_clear(); ca.data.clip_start, ca.data.clip_end = .02, 3000; ca.data.dof.use_dof = True; b = lambda v: Vector((v[0], -v[2], v[1]))
+ca = sc.camera; ca.animation_data_clear(); ca.data.animation_data_clear(); ca.data.clip_start, ca.data.clip_end = .02, 3000; sur = T_.get('surcadre', 1.); ca.data.sensor_height = 24. * sur; ca.data.dof.use_dof = True; b = lambda v: Vector((v[0], -v[2], v[1]))
 nt = bpy.data.materials['phare'].node_tree; nt.animation_data_clear(); en = nt.nodes['Allumage'].inputs[1]
 for i, e in enumerate(J):
-    p, c = b(e['cam']['p']), b(e['cam']['c']); ca.location = p; ca.rotation_quaternion = (c - p).to_track_quat('-Z', 'Y') @ Matrix.Rotation(math.radians(e['cam']['r']), 4, 'Z').to_quaternion(); ca.data.lens = 12. / math.tan(math.radians(e['cam']['f']) / 2); ca.data.dof.focus_distance = e['mise']; ca.data.dof.aperture_fstop = e['ouv']; en.default_value = e['phares'] * 3; f = i + 1
+    p, c = b(e['cam']['p']), b(e['cam']['c']); ca.location = p; ca.rotation_quaternion = (c - p).to_track_quat('-Z', 'Y') @ Matrix.Rotation(math.radians(e['cam']['r']), 4, 'Z').to_quaternion(); ca.data.lens = 12. * sur / math.tan(math.radians(e['cam']['f']) / 2); ca.data.dof.focus_distance = e['mise']; ca.data.dof.aperture_fstop = e['ouv']; en.default_value = e['phares'] * 3; f = i + 1
     ca.keyframe_insert('location', frame=f); ca.keyframe_insert('rotation_quaternion', frame=f); ca.data.keyframe_insert('lens', frame=f); ca.data.dof.keyframe_insert('focus_distance', frame=f); ca.data.dof.keyframe_insert('aperture_fstop', frame=f); en.keyframe_insert('default_value', frame=f)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(s), compress=False); print('orage', round(time.time() - t), 's', flush=True)

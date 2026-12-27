@@ -57,14 +57,15 @@ class Traits:
 class Pluie:
     COUCHES = ((7., 6., 1.3, .9, 3.6), (22., 11., 2.1, 3.4, 11.), (64., 20., 3.4, 10.5, 34.))      # côté et hauteur de la boîte (m), plus petite goutte (mm), profondeurs montrées
     def __init__(s, npz, film, atmo, az=-17., elev=8.5, soleil=(6.2, 3.4, 1.5), densite=.6):
-        D = np.load(npz); s.hm, s.imp, s.gou, s.ph, s.av = D['hm'], D['imp'], D['gou'], D['phares'], D['avance']; s.J = json.load(open(film)); nv = s.J[0]['_'].get('niveau', 1.); s.J = s.J[1:]; s.at = atmo; a, e = np.radians(az), np.radians(elev); s.S = A([np.cos(a) * np.cos(e), np.sin(a) * np.cos(e), np.sin(e)]); s.E = A(soleil) * nv; s.C = []; g = np.random.default_rng(21); s.F = densite
+        D = np.load(npz); s.hm, s.imp, s.gou, s.ph, s.av = D['hm'], D['imp'], D['gou'], D['phares'], D['avance']; s.J = json.load(open(film)); s.sur = s.J[0]['_'].get('surcadre', 1.); s.visible = float(os.environ.get('PLUIE', 1. if abs(az) < 60 else 6.));      # éclairée de côté, une goutte brille bien moins qu'à contre-jour
+        nv = s.J[0]['_'].get('niveau', 1.); s.J = s.J[1:]; s.at = atmo; a, e = np.radians(az), np.radians(elev); s.S = A([np.cos(a) * np.cos(e), np.sin(a) * np.cos(e), np.sin(e)]); s.E = A(soleil) * nv; s.C = []; g = np.random.default_rng(21); s.F = densite
         for c, h, d0, _, _ in s.COUCHES: n = int(8000 / PENTE * np.exp(-PENTE * d0) * c * c * h * densite); d = tirer_diametres(g, n, d0).astype(np.float32); s.C.append((g.random((n, 3)).astype(np.float32) * A([c, c, h], np.float32), d, chute(d).astype(np.float32)))
         s.r = g.random((65536, 5)).astype(np.float32); s.o = np.argsort(s.imp[:, 0]); s.imp = s.imp[s.o]
     def abri(s, i, x, y):
         a, b = np.floor((x - s.av[i] - X0) / PAS).astype(int), np.floor((y - Y0) / PAS).astype(int); ok = (a >= 0) & (a < NX) & (b >= 0) & (b < NY); h = np.zeros(len(x), np.float32); h[ok] = s.hm[i][a[ok], b[ok]] * .001; return h
     def poser(s, x, z, i, force=1.):
         from etalonnage import repere; from embruns import eau
-        t = (i + .0) / IPS; e = s.J[i]; o, d, r, h, k = repere(e['cam']); H, W = z.shape; f = H / 2 / k; loin, pres, feu = Traits(H, W), Traits(H, W), Traits(H, W); ouv = 1 / 96.; F = 12. / k; flou = lambda q: F * F * np.abs(q - e['mise']) / (e['ouv'] * q * (1000 * e['mise'] - F)) / 24 * H      # diamètre du flou de mise au point (pixels)
+        t = (i + .0) / IPS; e = s.J[i]; o, d, r, h, k = repere(e['cam']); H, W = z.shape; f = H / 2 / k; loin, pres, feu = Traits(H, W), Traits(H, W), Traits(H, W); ouv = 1 / 96.; F = 12. * s.sur / k; flou = lambda q: F * F * np.abs(q - e['mise']) / (e['ouv'] * q * (1000 * e['mise'] - F)) / (24 * s.sur) * H      # diamètre du flou de mise au point (pixels)
         def vue(p): w = p - o; q = w @ d; m = np.maximum(q, .05); return W / 2 + f * (w @ r) / m, H / 2 - f * (w @ h) / m, q
         def tracer(a, b, dia, gain, lueur=None, marge=.0):
             xa, ya, za = vue(a); xb, yb, zb = vue(b); ok = np.flatnonzero((za > .22) & (zb > .22) & (np.maximum(xa, xb) > 0) & (np.minimum(xa, xb) < W) & (np.maximum(ya, yb) > 0) & (np.minimum(ya, yb) < H) & (a[:, 2] > 0) & (b[:, 2] > 0))
@@ -82,7 +83,7 @@ class Pluie:
             u = np.c_[np.broadcast_to(VENT, (len(p), 2)), -vv].astype(np.float32) * ouv; lu = np.zeros(len(p), np.float32)
             if e['phares'] > .05:      # la pluie s'allume dans le faisceau des phares
                 for n in range(2): w = p - s.ph[i, n, :3]; l = np.linalg.norm(w, axis=1); co = (w @ s.ph[i, n, 3:]) / np.maximum(l, .05); lu += np.exp(-((1 - co) / .035)) * (co > 0) / (1 + (l / 3.5) ** 2)
-            fo = np.clip((q[ok] - d0) / max(.12 * d0, .3), 0, 1) * np.clip((d1 - q[ok]) / (.12 * d1), 0, 1); tracer(p - u, p + u, dd, (.012 if d1 < 5 else .022 if d1 < 20 else .052) * fo, lu * .022 * min(1.6, e['phares']) * fo)
+            fo = np.clip((q[ok] - d0) / max(.12 * d0, .3), 0, 1) * np.clip((d1 - q[ok]) / (.12 * d1), 0, 1); tracer(p - u, p + u, dd, (.012 if d1 < 5 else .022 if d1 < 20 else .052) * s.visible * fo, lu * .022 * min(1.6, e['phares']) * fo)
         # ---- ce qui frappe les tôles : couronne de gouttelettes entraînée par la pièce
         a, b = np.searchsorted(s.imp[:, 0], (t - .24, t + .5 / IPS)); q = s.imp[a:b]; n = 5
         if len(q):
