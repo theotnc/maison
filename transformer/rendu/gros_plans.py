@@ -1,11 +1,11 @@
 """Gros plans de la voiture qui roule : caméra fixée à la carrosserie, sur le passage à vitesse constante du film.
 
-    python rendu/gros_plans.py [orage_cote.json] [dossier]      # écrit gp_<nom>.json : le même film, avec une autre caméra sur les images 2 à 28
+    python rendu/gros_plans.py [orage_cote.json] [dossier]      # écrit gp_<nom>.json : le même film, avec une autre caméra sur les images 4 à 28
 
 Chaque fichier garde les 552 images de l'original (pluie, brouillard et embruns s'y lisent sans rien changer) ; `prise` donne le nom et les images utiles, `vcam` la vitesse de la caméra, pour que la pluie file dans l'objectif.
 Se calcule avec film_cycles.py --prises=…, flou de mouvement compris : la route et les roues filent, la voiture reste nette. Repère : mètres, origine sous l'essieu avant, avant vers -X, droite vers +Y."""
 import json, math, os, sys, numpy as np
-A = np.asarray; IPS = 24; P3 = A([[1, 0, 0], [0, 0, 1], [0, -1, 0]], float); DE, FIN = 2, 28
+A = np.asarray; IPS = 24; P3 = A([[1, 0, 0], [0, 0, 1], [0, -1, 0]], float); DE, FIN = 4, 28
 # nom : œil et visée au début, œil et visée à la fin, champ vertical, roulis, point sur lequel on fait la mise au point, ouverture, force des phares, exposition
 PRISES = {
     'phare': ((-1.50, -1.16, .72), (-.56, -.50, .885), (-1.36, -1.06, .75), (-.55, -.58, .885), 24, 0, (-.62, -.69, .90), 5.6, .9, 1.05),
