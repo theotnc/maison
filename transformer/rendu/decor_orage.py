@@ -160,7 +160,7 @@ def appoint(az=-30., E=0., ouvre=1.2, elev=22.):
 
 def reflecteurs(force=1.):
     """Deux grands panneaux hors champ, côté caméra : sans rien de clair devant lui, un métal est noir. Ils dessinent de longs reflets sur les tôles et laissent le noir noir."""
-    for nom, p, t, e, c in (('Réflecteur froid', (-11., 8.5, 7.5), (2.2, 9.), 520., (.62, .78, 1.)), ('Réflecteur chaud', (-8., -11., 4.5), (1.3, 8.), 210., (1., .74, .48))):
+    for nom, p, t, e, c in (('Réflecteur froid', (-11., 8.5, 7.5), (2.2, 9.), 830., (.80, .89, 1.)), ('Réflecteur chaud', (-8., -11., 4.5), (1.3, 8.), 420., (1., .76, .52))):
         l = bpy.data.lights.new(nom, 'AREA'); l.shape = 'RECTANGLE'; l.size, l.size_y = t; l.energy = e * force; l.color = c; l.diffuse_factor = .12; o = bpy.data.objects.new(nom, l); o.location = p; o.rotation_euler = (Vector((0, 0, 2.8)) - Vector(p)).to_track_quat('-Z', 'Y').to_euler(); o.visible_camera = False; bpy.context.scene.collection.objects.link(o)
 
 
