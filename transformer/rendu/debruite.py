@@ -33,9 +33,11 @@ def guide(nom, a):
     return o
 
 
-def debruiter(lit):
+def debruiter(lit, brut=0.):
+    """brut : part de l'image non filtrée que l'on garde (image poussée : les passes guides sont assez propres pour servir telles quelles, la matière n'est plus lissée)."""
     from pyoidn import denoise
-    return np.asarray(denoise(lit('Combined'), albedo=guide('albedo', lit('Denoising Albedo')), normal=guide('normal', lit('Denoising Normal')), hdr=True, clean_aux=True))
+    if not brut: return np.asarray(denoise(lit('Combined'), albedo=guide('albedo', lit('Denoising Albedo')), normal=guide('normal', lit('Denoising Normal')), hdr=True, clean_aux=True))
+    x = lit('Combined'); y = np.asarray(denoise(x, albedo=lit('Denoising Albedo'), normal=lit('Denoising Normal'), hdr=True, clean_aux=True)); return y + brut * np.clip(x - y, -.5 * (y + .02), 1.5 * (y + .02))      # une luciole ne passe pas
 
 
 def tirer(x, sortie, ex=1., g=1):
@@ -48,11 +50,11 @@ def tirer(x, sortie, ex=1., g=1):
     Image.fromarray((np.clip(x, 0, 1) * 255 + .5).astype(np.uint8)).save(sortie + '.tmp', 'JPEG', quality=95, subsampling=0); os.rename(sortie + '.tmp', sortie)
 
 
-def suite(D):
+def suite(D, brut=0.):
     while True:
         fini = os.path.exists(D + '/fini'); L = sorted(f for f in glob.glob(D + '/film_*.exr') if '.tmp' not in f)
         for f in L:
-            lit = passes(f); x = debruiter(lit); n = f.replace('film_', 'net_'); v = lit('Vector', 'XYZW'); z = lit('Depth', 'Z')
+            lit = passes(f); x = debruiter(lit, brut); n = f.replace('film_', 'net_'); v = lit('Vector', 'XYZW'); z = lit('Depth', 'Z')
             try: brume = lit('Mist', 'Z')[:, :, 0]
             except Exception: brume = None
             OpenEXR.File({'compression': OpenEXR.ZIP_COMPRESSION, 'type': OpenEXR.scanlineimage}, {'RGB': np.minimum(x, 6e4).astype(np.float16), **{'v' + a: v[:, :, k].astype(np.float16) for k, a in enumerate('XYZW')}, 'Z': np.minimum(z[:, :, 0], 1e4).astype(np.float16), **({'M': brume.astype(np.float16)} if brume is not None else {})}).write(n + '.tmp'); os.rename(n + '.tmp', n); os.remove(f)
@@ -101,14 +103,14 @@ def bouge(x, v, z, n=15):
 def orage(D, S, ex, k, n, film, ciel, npz=None):
     """Tirage du film « après l'orage » : brume, flou de mouvement, embruns, courbe AgX. Avec npz (pluie.py) : averse, voile de pluie et brume de rebond au ras de la route."""
     import json; from etalonnage import Atmosphere, rayons, eblouir, pinceaux, tirer as tire; from embruns import Embruns
-    J = json.load(open(film)); co = set(J[0]['_']['coupes']); nv, az = J[0]['_'].get('niveau', 1.), J[0]['_'].get('az', -17.); J = J[1:]; at = Atmosphere(ciel, .59985 + az / 360, 230. if npz else 260., niveau=nv); ras = Atmosphere(ciel, .59985 + az / 360, 60., .12, niveau=nv); em = Embruns(film, at, az); os.makedirs(S, exist_ok=True)
+    J = json.load(open(film)); co = set(J[0]['_']['coupes']); nv, az = J[0]['_'].get('niveau', 1.), J[0]['_'].get('az', -17.); J = J[1:]; at = Atmosphere(ciel, .59985 + az / 360, 230. if npz else 260., niveau=nv, clair=28. if npz else 0.); ras = Atmosphere(ciel, .59985 + az / 360, 90., .12, niveau=nv, clair=9.); em = Embruns(film, at, az); os.makedirs(S, exist_ok=True)
     if npz: from pluie import Pluie; pl = Pluie(npz, film, at, az)
     for i in sorted(int(f[-8:-4]) for f in glob.glob(D + '/net_*.exr'))[k::n]:
         s = f'{S}/image_{i:04d}.jpg'
         if os.path.exists(s): continue
         x, v, z = stable(D, i, co); m = OpenEXR.File(f'{D}/net_{i:04d}.exr').channels()['M'].pixels.astype(np.float32); x = np.nan_to_num(np.minimum(x, 6e4)); x, _ = at.poser(x, z, J[i]['cam'], J[i]['brume'], m)
-        if npz: x, _ = ras.poser(x, z, J[i]['cam'], 1., m); x = pinceaux(eblouir(rayons(x, z, J[i]['cam'], pl.S, J[i].get('rayons', .30)), z, J[i]['cam'], pl.S, J[i].get('halo', 1.8)), z, J[i]['cam'], pl.ph[i], J[i]['phares'])
-        x = em.poser(bouge(x.astype(np.float32), v, z), z, i); tire(pl.poser(x, z, i) * np.array([.84, 1., 1.24], np.float32) if npz else x, s, ex * J[i].get('expo', 1.), i + 1, 1.52 if npz else 1.42, (1.04 if npz else 1.16) * J[i].get('sat', 1.), (1., 1., 1.), deux=((.86, .99, 1.17), (1.01, 1., .99)) if npz else None)
+        if npz: x, _ = ras.poser(x, z, J[i]['cam'], 1., m); x = pinceaux(eblouir(rayons(x, z, J[i]['cam'], pl.S, J[i].get('rayons', .12)), z, J[i]['cam'], pl.S, J[i].get('halo', .35)), z, J[i]['cam'], pl.ph[i], J[i]['phares'])
+        x = em.poser(bouge(x.astype(np.float32), v, z), z, i); tire(pl.poser(x, z, i) * np.array([.84, 1., 1.24], np.float32) if npz else x, s, ex * J[i].get('expo', 1.), i + 1, 1.52 if npz else 1.42, (1.04 if npz else 1.16) * J[i].get('sat', 1.), (1., 1., 1.), deux=((.92, .99, 1.09), (1.01, 1., .99)) if npz else None, objectif=.40 if npz else 1., trainee=.25 if npz else 1.)
 
 
 def tirage(D, S, ex=1., k=0, n=1, film=None):
@@ -122,7 +124,7 @@ def tirage(D, S, ex=1., k=0, n=1, film=None):
 
 if __name__ == '__main__':
     A = sys.argv[1:]
-    if A[0] == '--suite': suite(A[1])
+    if A[0] == '--suite': suite(A[1], float(A[2]) if len(A) > 2 else 0.)
     elif A[0] == '--orage': k, n = map(int, A[4].split('/')); cv2.setNumThreads(2); orage(A[1], A[2], float(A[3]), k, n, *A[5:8])
     elif A[0] == '--tirage': k, n = map(int, (A[4] if len(A) > 4 else '0/1').split('/')); cv2.setNumThreads(2); tirage(A[1], A[2], float(A[3]) if len(A) > 3 else 1., k, n, A[5] if len(A) > 5 else None)
     else: tirer(debruiter(passes(A[0])), A[1], float(A[2]) if len(A) > 2 else 1., int(''.join(c for c in os.path.basename(A[0]) if c.isdigit()) or 1))

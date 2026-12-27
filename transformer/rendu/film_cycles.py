@@ -1,6 +1,6 @@
 """Le film en lancer de rayons (Cycles), image par image ; reprend là où il s'est arrêté.
 
-    python film_cycles.py film.blend dossier cote|LxH echantillons [--hdr=studio.hdr | --decor=1 (décor déjà dans le fichier) --ouverture=2.8] [--images=0,2,4…|--pas=2] [--fils=4] [--flou=.35]
+    python film_cycles.py film.blend dossier cote|LxH echantillons [--hdr=studio.hdr | --decor=1 (décor déjà dans le fichier) --ouverture=2.8] [--images=0,2,4…|--pas=2] [--fils=4] [--flou=.35] [--fin=1]
 
 Le fichier vient de exporter_robot_blend.py --film=… : caméra, yeux et phares y sont. Chaque image sort en EXR ; developpe.py la débruite et la tire."""
 import bpy, os, sys, time
@@ -17,6 +17,7 @@ if decor:      # en extérieur : le soleil fait l'essentiel, le feuillage est pe
     cy.transparent_max_bounces = 12; cy.sample_clamp_indirect = 3; ca = sc.camera.data; N = float(opt.get('ouverture', 2.8)); ca.dof.use_dof = N > 0
     if not cle: ca.dof.aperture_fstop = max(N, .1)
     else: cy.max_bounces = 6; cy.sample_clamp_indirect = 4
+    if opt.get('fin') == '1': cy.max_bounces, cy.glossy_bounces, cy.diffuse_bounces = 10, 8, 4; cy.sample_clamp_indirect = 24; cy.blur_glossy = .05; cy.adaptive_min_samples = 48      # image poussée : reflets de reflets, éclats gardés
     fo = lambda: max(1.2, (sc.camera.matrix_world.translation - Vector((max(-.9, sc.camera.matrix_world.translation.x + 1.2) if not avance() else avance() - .9, 0, .9))).length)
 if opt.get('dyn', '0') == '1': cy.debug_bvh_type = 'DYNAMIC_BVH'
 if opt.get('compact', '0') == '1': cy.debug_use_compact_bvh = True      # mémoire

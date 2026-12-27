@@ -105,3 +105,36 @@ def brancher(bpy, nt, k, c, r, me, us, vernis=0.):
     if BROSSE.get(k, 0) > .5: b.inputs['Anisotropic'].default_value = .4
     if k in ('peinture', 'peinture_noire', 'peinture_int'): b.inputs['Specular IOR Level'].default_value = .10      # sous le vernis, un noir profond
     if k == 'vitre_noire': b.inputs['Specular IOR Level'].default_value = .2     # verre teinté : le projecteur ne le blanchit pas
+
+
+DEGATS = dict(peinture=.55, peinture_noire=.55, peinture_int=.4, vitre_noire=.10, verre=.05, reflecteur=.1, miroir=.1, chrome=.6, pneu=.35, caoutchouc=.3, durite=.3, gaine=.3, plastique_noir=.7, plastique_mat=.7, plastique_grain=.7, blanc_plaque=.35, jaune_plaque=.35, ambre=.15, rouge=.15, blindage=1.15, carrosse=1.15)
+
+
+def abimer(bpy, dossier, force=1.):
+    """Ajoute au groupe « Usure » les cartes de outils/carte_degats.py, à deux échelles (0,9 m et 3,1 m) : le même défaut se lit dans le relief, dans la rugosité et, pour les entailles, dans la peinture arrachée."""
+    g = bpy.data.node_groups.get('Usure')
+    if not g or 'Dégâts' in {s.name for s in g.interface.items_tree}: return
+    k = g.interface.new_socket('Dégâts', in_out='INPUT', socket_type='NodeSocketFloat'); k.default_value = 1.; nt, li = g.nodes, g.links.new; S = next(n for n in nt if n.type == 'GROUP_OUTPUT').inputs; E = next(n for n in nt if n.type == 'GROUP_INPUT').outputs
+    def n(t, **q): x = nt.new(t); [setattr(x, a, v) for a, v in q.items()]; return x
+    def m(op, a, b, borne=False):
+        x = n('ShaderNodeMath', operation=op, use_clamp=borne)
+        for i, v in enumerate((a, b)): x.inputs[i].default_value = v if isinstance(v, (int, float)) else 0; None if isinstance(v, (int, float)) else li(v, x.inputs[i])
+        return x.outputs[0]
+    def mel(f, a, b, coul=False):
+        x = n('ShaderNodeMix', data_type='RGBA' if coul else 'FLOAT'); e = [i for i in x.inputs if i.enabled]; li(f, e[0])
+        for i, v in zip(e[1:], (a, b)): i.default_value = v if isinstance(v, (int, float, tuple)) else i.default_value; None if isinstance(v, (int, float, tuple)) else li(v, i)
+        return next(o for o in x.outputs if o.enabled)
+    tc, inf = n('ShaderNodeTexCoord'), n('ShaderNodeObjectInfo'); P = n('ShaderNodeVectorMath', operation='ADD'); li(tc.outputs['Object'], P.inputs[0]); li(m('MULTIPLY', inf.outputs['Random'], 23.7), P.inputs[1])
+    def carte(nom, taille, tour):
+        a = n('ShaderNodeMapping'); li(P.outputs[0], a.inputs['Vector']); a.inputs['Rotation'].default_value = tour; a.inputs['Scale'].default_value = (1 / taille,) * 3; t = n('ShaderNodeTexImage', projection='BOX', projection_blend=.15, interpolation='Cubic'); im = bpy.data.images.load(f'{dossier}/{nom}', check_existing=True); im.colorspace_settings.name = 'Non-Color'; t.image = im; li(a.outputs[0], t.inputs['Vector']); q = n('ShaderNodeSeparateColor'); li(t.outputs['Color'], q.inputs[0]); return q.outputs
+    r1, r2 = carte('degats_relief.png', .9, (0, 0, 0)), carte('degats_relief.png', 3.1, (.35, .2, .9)); m1, m2 = carte('degats_masques.png', .9, (0, 0, 0)), carte('degats_masques.png', 3.1, (.35, .2, .9)); D = E['Dégâts']
+    h = m('ADD', m('ADD', m('MULTIPLY', r1[0], .0012), m('MULTIPLY', r2[0], .0030)), m('ADD', m('MULTIPLY', r1[1], .0020), m('MULTIPLY', r2[1], .0095))); rug = m('MAXIMUM', m1[0], m('MULTIPLY', m2[0], .9)); nu = m('MULTIPLY', m('MAXIMUM', m('MULTIPLY', m1[1], .28), m('MULTIPLY', m2[1], .85)), D, True)      # peu de petits éclats clairs : vus de loin, ils grisent le noir
+    def capter(nom): e = S[nom]; return e.links[0].from_socket, e
+    for nom, f in (('Relief', 1.), ('Relief du vernis', .8)): s, e = capter(nom); b = n('ShaderNodeBump'); b.inputs['Distance'].default_value = 1.; li(m('MULTIPLY', D, f, True), b.inputs['Strength']); li(h, b.inputs['Height']); li(s, b.inputs['Normal']); li(b.outputs[0], e)
+    s, e = capter('Couleur'); li(mel(nu, s, E['Métal à nu'], True), e); s, e = capter('Métal'); li(mel(m('MULTIPLY', nu, m('GREATER_THAN', E['Usure des arêtes'], .1)), s, 1.), e)
+    s, e = capter('Rugosité'); li(mel(nu, m('ADD', s, m('MULTIPLY', m('MULTIPLY', rug, D), .26), True), .44), e); s, e = capter('Vernis'); li(m('MINIMUM', m('ADD', s, m('MULTIPLY', m('MULTIPLY', rug, D), .34)), .85), e); s, e = capter('Couverture'); li(m('SUBTRACT', s, m('MULTIPLY', nu, .9), True), e)
+    for ma in bpy.data.materials:
+        u = next((x for x in (ma.node_tree.nodes if ma.node_tree else ()) if x.type == 'GROUP' and x.node_tree is g), None)
+        if not u: continue
+        u.inputs['Dégâts'].default_value = DEGATS.get(ma.name, 1.) * force
+        if u.inputs['Usure des arêtes'].default_value < .1 and u.inputs['Métal'].default_value < .5: u.inputs['Métal à nu'].default_value = (.11, .11, .115, 1)      # sous la peinture de la voiture : l'apprêt gris

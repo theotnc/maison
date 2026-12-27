@@ -66,7 +66,10 @@ Il faut Python avec shapely, triangle, scipy, manifold3d et embreex, plus Playwr
 
     # la version retenue : le pont devant une vraie ville photographiée (tirage à .62)
     python rendu/skyline.py durban_pier_dawn_16k.hdr travail/orage.exr travail/pont.exr -6
-    python rendu/monter_orage.py travail/ras.blend travail/pont.blend dossier_tex travail/pont.exr travail/trames/orage.json --projo=.5
+    python outils/carte_degats.py travail/degats 4096      # rayures, entailles, éclats et bosses : relief et rugosité, sans raccord, 12 s
+    python rendu/monter_orage.py travail/ras.blend travail/pont.blend dossier_tex travail/pont.exr travail/trames/orage.json --projo=.5 --degats=travail/degats
+    python rendu/film_cycles.py travail/pont.blend travail/pont 1600x670 110 --decor=2 --fin=1 --seuil=.01      # --fin=1 : image poussée, reflets de reflets
+    python rendu/debruite.py --suite travail/pont .4      # .4 : part de l'image brute rendue après le filtre, pour garder rayures et gouttes
     python rendu/son.py travail/trames/ras.pkl travail/trames/ras.json travail/trames/orage.json travail/trames/pluie.npz dossier_sons travail/film.wav
     rendu/montage_son.sh travail/tirage_pont travail/film.wav film.mp4 24 17
 
@@ -90,6 +93,10 @@ Variante : une avenue en 3D, montée par `ville.py` : immeubles faits des travé
 Rugosité : `textures/imperfections_a.jpg` (micro-rayures, traces de chiffon, coulures) et `imperfections_b.jpg` (voile de saleté, gouttes séchées, éraflures), tirées des matières ambientCG Scratches003 et 004, Smear003 et 004, SurfaceImperfections003, 008, 012 et 013 (CC0). Route : HDRI « Goegap Road », textures « Gravel Stones », « Rocky Trail », « Gravelly Sand », pierres, rochers, plantes du Namaqualand et poteaux électriques de Poly Haven (CC0).
 
 Ville (tout en CC0) : Poly Haven « Modular Urban Apartments Facade », « Modular Fire Escape », « Covered Car », « Street Lamp 01 », « Fire Hydrant », « Utility Box 02 », « Metal Trash Can », « Trashbag », « Concrete Pavement », intérieurs « Comfy Cafe », « Decor Shop », « Gear Store », « Reading Room », « Billiard Hall », « Hotel Room », « Combination Room », « Art Studio » ; ambientCG « Facade012 » à « Facade017 ». Sons : OpenGameArt « Rain (loopable) », « Rain + Long Thunder », « 100 CC0 SFX », « 100 CC0 SFX #2 », « 100 CC0 metal and wood SFX », « 30 CC0 SFX loops ».
+
+Matières usées : `matieres_blender.abimer` pose les cartes de `outils/carte_degats.py` à deux échelles (0,9 m et 3,1 m) ; le même défaut se lit dans le relief, dans la rugosité et, pour les entailles, dans la peinture arrachée. `decor_orage.patiner` sépare le noir du métal (tables `METAUX` et `NOIRS`), oxyde le métal par nappes et par coulures, et ne met les arêtes à nu que par endroits. `decor_orage.reflecteurs` pose deux panneaux hors champ : c'est eux que les tôles reflètent.
+
+Pont : parapet coulé en place par `decor_orage.parapets`, texture « Concrete Wall 008 » de Poly Haven (CC0).
 
 Après l'orage : HDRI « Cedar Bridge Sunset 1 », textures « Clean Asphalt » et « Asphalt Track », glissières « Concrete Road Barrier 02 » de Poly Haven (CC0).
 
