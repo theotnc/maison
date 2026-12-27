@@ -2,7 +2,7 @@
 
     python debruite.py entree.exr sortie.jpg [exposition]                image fixe
     python debruite.py --suite dossier                                   film : débruite les images à mesure qu'elles arrivent (film_*.exr -> net_*.exr)
-    python debruite.py --tirage dossier sortie [exposition] [k/n]        film : stabilise d'une image à l'autre, ajoute le flou de mouvement et tire les JPEG
+    python debruite.py --tirage dossier sortie [exposition] [k/n] [ras.json]    film (ras.json : ajoute la poussière) : stabilise d'une image à l'autre, ajoute le flou de mouvement et tire les JPEG
 
 Demande OpenEXR, pyoidn, opencv, Pillow, numpy."""
 import glob, os, sys, time, cv2, numpy as np, OpenEXR
@@ -92,15 +92,17 @@ def bouge(x, v, z, n=15):
     return np.where((L > .4)[:, :, None], C / P[:, :, None], x)
 
 
-def tirage(D, S, ex=1., k=0, n=1):
+def tirage(D, S, ex=1., k=0, n=1, film=None):
+    if film: from poussiere import Poussiere; po = Poussiere(film)
     os.makedirs(S, exist_ok=True); L = sorted(int(f[-8:-4]) for f in glob.glob(D + '/net_*.exr'))
     for i in L[k::n]:
         s = f'{S}/image_{i:04d}.jpg'
-        if not os.path.exists(s): tirer(bouge(*stable(D, i)), s, ex, i + 1)
+        if os.path.exists(s): continue
+        x, v, z = stable(D, i); y = bouge(x, v, z); tirer(po.poser(y, z, i) if film else y, s, ex, i + 1)
 
 
 if __name__ == '__main__':
     A = sys.argv[1:]
     if A[0] == '--suite': suite(A[1])
-    elif A[0] == '--tirage': k, n = map(int, (A[4] if len(A) > 4 else '0/1').split('/')); cv2.setNumThreads(2); tirage(A[1], A[2], float(A[3]) if len(A) > 3 else 1., k, n)
+    elif A[0] == '--tirage': k, n = map(int, (A[4] if len(A) > 4 else '0/1').split('/')); cv2.setNumThreads(2); tirage(A[1], A[2], float(A[3]) if len(A) > 3 else 1., k, n, A[5] if len(A) > 5 else None)
     else: tirer(debruiter(passes(A[0])), A[1], float(A[2]) if len(A) > 2 else 1., int(''.join(c for c in os.path.basename(A[0]) if c.isdigit()) or 1))

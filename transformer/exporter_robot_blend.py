@@ -47,10 +47,17 @@ def principal(dossier, sortie, essai=False, film=None):
         o, pere, *_ = M_.MOD[n]; p, K, d, leg = axe(n); c = (K @ np.r_[p, 1])[:3] if p is not None else cen.get(n, OS[pere or o][1])
         OS[n] = (pere or o, c, (d, leg))
     # ---- animation : la voiture posée, la transformation, puis le robot qui respire
-    nt = round(X.DUREE * IPS); TT = [0.] * REPOS + [i / nt for i in range(nt + 1)] + [1. + i / nt for i in range(1, TENUE)]; NO, MG = [], []
-    for t in TT:
-        W = X.corps(t); N = {**W, **M_.modules(W, min(t, 1.))}; x = np.stack([N[o] for o in OS]).astype(float); x[:, :3, 3] /= 1000; NO.append(x)
-        r = R.evaluer(W, min(t, 1.))[:, :12].reshape(-1, 3, 4).astype(float); m = np.tile(np.eye(4), (len(G), 1, 1)); m[:, :3, :3] = P3.T @ r[:, :, :3] @ P3; m[:, :3, 3] = r[:, :, 3] @ P3; MG.append(m)
+    J = json.load(open(film))[1:] if film else None; scene = bool(J) and 'racine' in J[0]; repos = json.load(open(film))[0]['_']['n0'] if scene else REPOS
+    nt = round(X.DUREE * IPS); TT = [e['t'] for e in J] if scene else [0.] * REPOS + [i / nt for i in range(nt + 1)] + [1. + i / nt for i in range(1, TENUE)]; NO, MG = [], []; axe_roue = {'roue_%s_%s' % (a, c): (x, 0., an.RP) for a, x in (('av', 0.), ('ar', 2576.)) for c in 'dg'}
+    for k, t in enumerate(TT):
+        W = X.corps(t); e = J[k] if scene else None
+        if scene: W['tete'] = A(e['tete']).reshape(4, 4) @ W['tete']
+        N = {**W, **M_.modules(W, min(t, 1.))}; x = np.stack([N[o] for o in OS]).astype(float); x[:, :3, 3] /= 1000
+        r = R.evaluer(W, min(t, 1.))[:, :12].reshape(-1, 3, 4).astype(float); m = np.tile(np.eye(4), (len(G), 1, 1)); m[:, :3, :3] = P3.T @ r[:, :, :3] @ P3; m[:, :3, 3] = r[:, :, 3] @ P3
+        if scene:      # la voiture roule : la caisse suit sa racine, les roues avancent et tournent sans plonger avec elle
+            ra = A(e['racine']).reshape(4, 4).copy(); ra[:3, 3] /= 1000; av = tr4([e['avance'], 0, 0]); pre = lambda o: av @ (lambda Z: np.vstack([np.c_[Z[:3, :3], Z[:3, 3] / 1000], [0, 0, 0, 1]]))(Q.autour(Q.ry(e['roue']), axe_roue[o])) if o in axe_roue else av if o[:-2] in ('essieu', 'fusee') else ra
+            x = np.stack([pre(o) @ x[i] for i, o in enumerate(OS)]); m = np.stack([pre(g['os']) @ m[i] for i, g in enumerate(G)])
+        NO.append(x); MG.append(m)
     NO, MG = np.stack(NO), np.stack(MG); nf = len(NO); os_i = {o: i for i, o in enumerate(OS)}; print(nf, 'images', len(G), 'groupes', len(OS), 'os', round(time.time() - t0, 1), 's', flush=True)
     import bpy, bmesh, matieres_blender; from mathutils import Matrix, Vector
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.unit_settings.system = 'METRIC'; sc.render.fps = IPS; sc.frame_start, sc.frame_end = 1, nf; sc.render.resolution_x, sc.render.resolution_y = 1920, 1080
@@ -78,7 +85,7 @@ def principal(dossier, sortie, essai=False, film=None):
         m = Mt[k] = bpy.data.materials.new(k); m.use_nodes = True; nt_ = m.node_tree; b = nt_.nodes['Principled BSDF'].inputs; b['Base Color'].default_value = (*c, 1); b['Roughness'].default_value = r; b['Metallic'].default_value = me; b['Coat Weight'].default_value = v; m.diffuse_color = (*c, o); m.metallic = me; m.roughness = r
         if o < 1: b['Alpha'].default_value = o; m.surface_render_method = 'BLENDED'
         elif k in ('oeil', 'pupille', 'lueur'): b['Emission Color'].default_value = dict(oeil=(.0, .16, 1., 1), pupille=(.02, .43, 1., 1), lueur=(1., .45, .1, 1))[k]; b['Emission Strength'].default_value = 6.
-        else: matieres_blender.brancher(bpy, nt_, k, c, r, me, us)
+        else: matieres_blender.brancher(bpy, nt_, k, c, r, me, us, v)
         return m
     # ---- squelette
     ar = bpy.data.armatures.new('Squelette'); sq = bpy.data.objects.new('Squelette', ar); col('Squelette').objects.link(sq); bpy.context.view_layer.objects.active = sq; bpy.ops.object.mode_set(mode='EDIT'); fils = {}
@@ -105,7 +112,7 @@ def principal(dossier, sortie, essai=False, film=None):
     par = {}
     for o in T['objets']: par.setdefault(o['g'], []).append(o)
     lire = lambda t, d, n: np.frombuffer(BIN[d:d + n * np.dtype(t).itemsize].tobytes(), t); bilan = dict(faces=0, quads=0, tri=0)
-    def maillage(nom, mat_centre=None):
+    def maillage(nom, mat_centre=None, haut_sol=True):
         V, F, M, W, C, o0, ms = [], [], [], [], [], 0, []
         for o in par.get(nom, []):
             v = lire(np.float32, o['p'], o['n'] * 3).reshape(-1, 3) @ P3.astype(np.float32); f = lire(np.uint32, o['f'], o['i']).reshape(-1, 3).astype(np.int64); u, r = np.unique(np.round(v * 2e5).astype(np.int64), axis=0, return_inverse=True); r = r.ravel(); k = np.zeros(len(u), np.int64); k[r] = np.arange(len(v)); f = r[f]; f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]
@@ -114,7 +121,7 @@ def principal(dossier, sortie, essai=False, film=None):
             C.append(np.c_[lire(np.uint8, o['a'], o['n'] * 2).reshape(-1, 2)[k, 0], lire(np.uint8, o['u'], o['n'])[k] if o.get('u') is not None else np.zeros(len(k), np.uint8)])
             if 'w' in o: W.append(lire(np.float32, o['w'], o['n'])[k])
         if not V: return None
-        V, F, M = np.vstack(V), np.vstack(F), np.concatenate(M); c = (V.min(0) + V.max(0)) / 2 if mat_centre is None else A(mat_centre, np.float32); me = bpy.data.meshes.new(nom); me.vertices.add(len(V)); me.vertices.foreach_set('co', (V - c).ravel()); me.loops.add(F.size); me.loops.foreach_set('vertex_index', F.astype(np.int32).ravel()); me.polygons.add(len(F)); me.polygons.foreach_set('loop_start', np.arange(len(F), dtype=np.int32) * 3); me.polygons.foreach_set('material_index', M.astype(np.int32)); me.update(calc_edges=True); me.validate(); at = me.color_attributes.new(name='patine', type='BYTE_COLOR', domain='POINT'); C = np.vstack(C).astype(np.float32) / 255; at.data.foreach_set('color', np.c_[C, np.zeros(len(C), np.float32), np.ones(len(C), np.float32)].ravel())
+        V, F, M = np.vstack(V), np.vstack(F), np.concatenate(M); c = (V.min(0) + V.max(0)) / 2 if mat_centre is None else A(mat_centre, np.float32); me = bpy.data.meshes.new(nom); me.vertices.add(len(V)); me.vertices.foreach_set('co', (V - c).ravel()); me.loops.add(F.size); me.loops.foreach_set('vertex_index', F.astype(np.int32).ravel()); me.polygons.add(len(F)); me.polygons.foreach_set('loop_start', np.arange(len(F), dtype=np.int32) * 3); me.polygons.foreach_set('material_index', M.astype(np.int32)); me.update(calc_edges=True); me.validate(); at = me.color_attributes.new(name='patine', type='BYTE_COLOR', domain='POINT'); C = np.vstack(C).astype(np.float32) / 255; bas = np.clip(1 - V[:, 2] / .95, 0, 1) if haut_sol else np.zeros(len(V), np.float32); at.data.foreach_set('color', np.c_[C, bas, np.ones(len(C), np.float32)].astype(np.float32).ravel())
         for k in ms: me.materials.append(matiere(k))
         n0 = len(me.polygons); me.polygons.foreach_set('use_smooth', np.ones(n0, bool)); me.set_sharp_from_angle(angle=np.radians(32)); bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.join_triangles(bm, faces=bm.faces[:], cmp_seam=False, cmp_sharp=True, cmp_uvs=False, cmp_vcols=False, cmp_materials=True, angle_face_threshold=.30, angle_shape_threshold=.85, topology_influence=.8, deselect_joined=False); bm.to_mesh(me); bm.free()
         n = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get('loop_total', n); bilan['tri'] += n0; bilan['faces'] += len(n); bilan['quads'] += int((n == 4).sum()); return me, c.astype(float), W
@@ -137,7 +144,7 @@ def principal(dossier, sortie, essai=False, film=None):
         return vides[k]
     for i, g in enumerate(G):
         if g['nom'] not in choix or g['nom'] not in par: continue
-        n = g['nom']; libre = 'os2' in g or 'verin' in g; r = maillage(n, [0, 0, 0] if libre else None)
+        n = g['nom']; libre = 'os2' in g or 'verin' in g; r = maillage(n, [0, 0, 0] if libre else None, not libre)
         if r is None: continue
         me, c, W = r; ob = bpy.data.objects.new(n.strip('~'), me); ob['os'] = g['os']; faits += 1; OB[n] = (ob, c)
         if 'os2' in g:
@@ -161,26 +168,26 @@ def principal(dossier, sortie, essai=False, film=None):
     for i in range(nf): z = (p[i] - c[i]) / np.linalg.norm(p[i] - c[i]); x = np.cross([0, 0, 1.], z); x /= np.linalg.norm(x); Rm.append(np.stack([x, np.cross(z, x), z], 1))
     q = quats(np.stack(Rm)); canaux(o, [('location', i, p[:, i], 0) for i in range(3)] + [('rotation_quaternion', i, q[:, i], 0) for i in range(4)]); sc.camera = o
     if film:      # caméra, yeux et phares du film ; la caméra du tour reste dans le fichier
-        J = json.load(open(film))[1:]; assert len(J) == nf, (len(J), nf); ca = bpy.data.cameras.new('Caméra du film'); o = bpy.data.objects.new('Caméra du film', ca); col('Studio').objects.link(o); o.rotation_mode = 'QUATERNION'; ca.clip_end = 300; ca.sensor_fit = 'VERTICAL'; ca.sensor_height = 24.
+        assert len(J) == nf, (len(J), nf); ca = bpy.data.cameras.new('Caméra du film'); o = bpy.data.objects.new('Caméra du film', ca); col('Studio').objects.link(o); o.rotation_mode = 'QUATERNION'; ca.clip_end = 300; ca.sensor_fit = 'VERTICAL'; ca.sensor_height = 24.
         p = np.array([e['cam']['p'] for e in J]) @ P3; c = np.array([e['cam']['c'] for e in J]) @ P3; Rm = []
-        for i in range(nf): z = (p[i] - c[i]) / np.linalg.norm(p[i] - c[i]); x = np.cross([0, 0, 1.], z); x /= np.linalg.norm(x); Rm.append(np.stack([x, np.cross(z, x), z], 1))
+        for i in range(nf): z = (p[i] - c[i]) / np.linalg.norm(p[i] - c[i]); x = np.cross([0, 0, 1.], z); x /= np.linalg.norm(x); y_ = np.cross(z, x); a_ = np.radians(J[i]['cam'].get('r', 0.)); Rm.append(np.stack([x * np.cos(a_) + y_ * np.sin(a_), y_ * np.cos(a_) - x * np.sin(a_), z], 1))
         q = quats(np.stack(Rm)); canaux(o, [('location', i, p[:, i], 0) for i in range(3)] + [('rotation_quaternion', i, q[:, i], 0) for i in range(4)]); canaux(ca, [('lens', 0, 12. / np.tan(np.radians([e['cam']['f'] for e in J]) / 2), 0)]); sc.camera = o; y = np.array([e['yeux'] for e in J])
         for k, f in (('oeil', 1.6), ('pupille', 7.)):
             if k in Mt: Mt[k].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = f; canaux(Mt[k].node_tree, [('nodes["Principled BSDF"].inputs["Emission Strength"].default_value', 0, f * y, 0)])
         m = bpy.data.materials.new('phare'); m.use_nodes = True; t_ = m.node_tree; t_.nodes.clear(); N = t_.nodes.new; li = t_.links.new; uv = N('ShaderNodeAttribute'); uv.attribute_name = 'rayon'; em, tr, ad, so = N('ShaderNodeEmission'), N('ShaderNodeBsdfTransparent'), N('ShaderNodeAddShader'), N('ShaderNodeOutputMaterial')
         ex = [N('ShaderNodeMath') for _ in range(5)]; ex[0].operation = 'MULTIPLY'; ex[0].inputs[1].default_value = -26.; ex[1].operation = 'EXPONENT'; ex[2].operation = 'MULTIPLY'; ex[2].inputs[1].default_value = -4.; ex[3].operation = 'EXPONENT'; ex[4].operation = 'MULTIPLY_ADD'; ex[4].inputs[1].default_value = 6.
-        li(uv.outputs['Fac'], ex[0].inputs[0]); li(ex[0].outputs[0], ex[1].inputs[0]); li(uv.outputs['Fac'], ex[2].inputs[0]); li(ex[2].outputs[0], ex[3].inputs[0]); li(ex[1].outputs[0], ex[4].inputs[0]); li(ex[3].outputs[0], ex[4].inputs[2]); li(ex[4].outputs[0], em.inputs['Strength']); em.inputs['Color'].default_value = (1., .93, .80, 1); li(em.outputs[0], ad.inputs[0]); li(tr.outputs[0], ad.inputs[1]); li(ad.outputs[0], so.inputs['Surface'])
+        li(uv.outputs['Fac'], ex[0].inputs[0]); li(ex[0].outputs[0], ex[1].inputs[0]); li(uv.outputs['Fac'], ex[2].inputs[0]); li(ex[2].outputs[0], ex[3].inputs[0]); li(ex[1].outputs[0], ex[4].inputs[0]); li(ex[3].outputs[0], ex[4].inputs[2]); em.inputs['Color'].default_value = (1., .93, .80, 1); ph = np.array([e.get('phares', 1.) for e in J]) / (1. if scene else .45); vl = N('ShaderNodeMath'); vl.operation = 'MULTIPLY'; vl.name = 'Allumage'; vl.inputs[1].default_value = 1.; li(ex[4].outputs[0], vl.inputs[0]); li(vl.outputs[0], em.inputs['Strength']); canaux(t_, [('nodes["Allumage"].inputs[1].default_value', 0, ph, 0)]); li(em.outputs[0], ad.inputs[0]); li(tr.outputs[0], ad.inputs[1]); li(ad.outputs[0], so.inputs['Surface'])
         for s_, n in ((1, 'face_d'), (-1, 'face_g')):      # foyer lumineux derrière la glace du phare, bombé comme elle
             if n not in OB: continue
             u, v = (a.ravel() for a in np.meshgrid(np.linspace(-1, 1, 25), np.linspace(-1, 1, 17))); y_, z_ = u * 90, v * 61.2; x_ = -603.5 + .0894 * y_ + .1586 * z_ + .00069 * y_ ** 2 + .00115 * z_ ** 2 - 1.2; V = np.c_[x_, s_ * (684 + y_), 889 + z_] / 1000; F_ = [(j * 25 + i, j * 25 + i + 1, j * 25 + i + 26, j * 25 + i + 25) for j in range(16) for i in range(24)]
             me = bpy.data.meshes.new('Phare ' + n[-1]); me.from_pydata(V.tolist(), [], F_); me.attributes.new('rayon', 'FLOAT', 'POINT').data.foreach_set('value', (u ** 2 + (v * 1.32 * .68) ** 2).astype(np.float32)); me.materials.append(m); ob = bpy.data.objects.new('Phare ' + n[-1], me); col('Studio').objects.link(ob); parente(ob, G[noms.index(n)]['os']); K = A(G[noms.index(n)]['K'], float).reshape(4, 4).copy(); K[:3, 3] /= 1000; ob.matrix_basis = Matrix(K.tolist())
-    for n, f in (('voiture', 1), ('transformation', REPOS + 1), ('robot', REPOS + nt + 1)): sc.timeline_markers.new(n, frame=f)
+    for n, f in (('voiture', 1), ('transformation', repos + 1), ('robot', repos + nt + 1)): sc.timeline_markers.new(n, frame=f)
     me = bpy.data.meshes.new('Sol'); me.from_pydata([(-60, -60, 0), (60, -60, 0), (60, 60, 0), (-60, 60, 0)], [], [(0, 1, 2, 3)]); m = bpy.data.materials.new('sol'); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF'].inputs; b['Base Color'].default_value = (.055, .06, .068, 1); b['Roughness'].default_value = .5; me.materials.append(m); col('Studio').objects.link(bpy.data.objects.new('Sol', me))
     for n, pos, t, e in (('Grande boîte', (-5, -5, 6.5), 5., 1500), ('Contre', (6, 4, 6), 4., 1300), ('Face', (-7, 4.5, 3), 3., 500)): l = bpy.data.lights.new(n, 'AREA'); l.size = t; l.energy = e; o = bpy.data.objects.new(n, l); o.location = pos; o.rotation_euler = (Vector((X.XF / 1000, 0, 1.8)) - Vector(pos)).to_track_quat('-Z', 'Y').to_euler(); col('Studio').objects.link(o)
     w = bpy.data.worlds.new('Studio'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.32, .36, .42, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .35
     # ---- contrôle : objets évalués dans Blender contre le modèle, sur toute la transformation
     dg = bpy.context.evaluated_depsgraph_get(); pire = {}
-    for k in (0, REPOS + 30, REPOS + 60, REPOS + 85, REPOS + 110, REPOS + 140, nf - 1):
+    for k in (0, repos // 2, repos + 30, repos + 60, repos + 85, repos + 110, repos + 140, nf - 1):
         sc.frame_set(k + 1); dg.update()
         for i, g in enumerate(G):
             if g['nom'] not in OB: continue

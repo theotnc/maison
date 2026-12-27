@@ -46,4 +46,15 @@ Il faut Python avec shapely, triangle, scipy, manifold3d et embreex, plus Playwr
     python rendu/image_cycles.py travail/film.blend tete.exr 400 regard 1440 1440 64 studio_small_09_4k.hdr      # image fixe
     python rendu/preparer_blend.py travail/transformer.blend travail/transformer-xj.blend studio_small_09_4k.hdr      # fichier à livrer : studio du film, prêt à rendre
 
+    # le film « ras du sol » : arrivée sur la route, transformation, caméra à 15 cm du bitume, décor réel
+    python rendu/ras_du_sol.py travail/mv travail/trames/ras.json         # mouvements, caméra, appuis ; --camera ne refait que la prise de vue
+    python exporter_robot_blend.py travail/m travail/ras.blend --film=travail/trames/ras.json
+    python rendu/ciel_sans_soleil.py goegap_road_16k.hdr travail/goegap.exr 8192
+    python rendu/monter_route.py travail/ras.blend travail/ras_decor.blend dossier_tex travail/goegap.exr --film=travail/trames/ras.json      # dossier_tex : textures 4K et modèles glTF 1K de Poly Haven, un sous-dossier chacun
+    python rendu/film_cycles.py travail/ras_decor.blend travail/ras 1600x900 16 --decor=1 &
+    python rendu/debruite.py --suite travail/ras
+    python rendu/debruite.py --tirage travail/ras travail/tirage_ras 1.35 0/1 travail/trames/ras.json      # la poussière est posée ici, à sa vraie profondeur
+
+Rugosité : `textures/imperfections_a.jpg` (micro-rayures, traces de chiffon, coulures) et `imperfections_b.jpg` (voile de saleté, gouttes séchées, éraflures), tirées des matières ambientCG Scratches003 et 004, Smear003 et 004, SurfaceImperfections003, 008, 012 et 013 (CC0). Route : HDRI « Goegap Road », textures « Gravel Stones », « Rocky Trail », « Gravelly Sand », pierres, rochers, plantes du Namaqualand et poteaux électriques de Poly Haven (CC0).
+
 Décor : HDRI de Poly Haven « Derelict Airfield 02 » et texture « Cracked Concrete » (CC0). Trames de matière : ambientCG, sauf les tissus et la patine, calculés. Captures de mouvement étudiées (non incluses) : The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
