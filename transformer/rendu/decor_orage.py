@@ -5,6 +5,7 @@ La chaussée porte de vraies flaques (niveau d'eau contre relief), des glissièr
 import bpy, math, os, sys, numpy as np
 from mathutils import Matrix, Vector
 sys.path.append(os.path.dirname(os.path.abspath(__file__))); from decor_route import A, AXE, Noeuds, bosses, grille, matiere, modeles, relief
+from soleil import teinte_soleil
 BETON = 'concrete_wall_008'; BORD = -4.6, 8.0; U_SOLEIL = .59985      # chaussée : deux voies et une bande d'arrêt ; le sujet est sur la voie de y = 0
 
 
@@ -156,11 +157,6 @@ def ciel(exr, az, force=1., face=1., vue=None):
 def appoint(az=-30., E=0., ouvre=1.2, elev=22., couleur=(1., .60, .30)):
     """Renfort de contre-jour, un peu plus haut que le soleil de la photo pour border les épaules et la tête : le miroir du chef opérateur."""
     a, e = math.radians(az), math.radians(elev); d = Vector((math.cos(a) * math.cos(e), math.sin(a) * math.cos(e), math.sin(e))); l = bpy.data.lights.new('Contre-jour', 'SUN'); l.energy = E; l.color = couleur; l.angle = math.radians(ouvre); o = bpy.data.objects.new('Contre-jour', l); o.rotation_euler = d.to_track_quat('Z', 'Y').to_euler(); bpy.context.scene.collection.objects.link(o); return o
-
-
-def teinte_soleil(haut):
-    """Couleur du soleil selon sa hauteur (degrés) : l'air épais de l'horizon ne laisse passer que l'orange."""
-    H = (0, 5, 12, 24, 45, 70, 90); return tuple(float(np.interp(haut, H, c)) for c in ((1,) * 7, (.34, .44, .54, .62, .79, .90, .92), (.08, .16, .25, .33, .58, .78, .82)))
 
 
 def reflecteurs(force=1., cote=0, clair=1., lisere=1., az=-114., haut=24.):

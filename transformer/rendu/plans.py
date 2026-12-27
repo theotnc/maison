@@ -6,8 +6,10 @@ Reprend les mouvements calculés par ras_du_sol.py et n'écrit que la prise de v
 Repère de Blender en mètres : la voiture regarde vers -X, sa droite est vers +Y ; soleil à -17 degrés de l'axe +X, derrière le sujet."""
 import json, os, pickle, sys, numpy as np
 from scipy.interpolate import PchipInterpolator
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from soleil import teinte_soleil
 NIVEAU = float(os.environ.get('NIVEAU', .17))      # lumière du ciel par rapport à la photo : l'averse assombrit tout, les phares, les lampadaires et les yeux ressortent
 AZ = float(os.environ.get('AZ', -82.))      # soleil : -6 = presque dans l'axe du pont, derrière le sujet ; -82 = hors champ à droite, le sujet est éclairé de côté devant l'orage
+HAUT, CLE = float(os.environ.get('HAUT', 5)), 62.      # hauteur (degrés) et force de la lumière principale, tournée de 32 degrés vers la caméra par rapport au soleil de la photo
 SURCADRE = float(os.environ.get('SURCADRE', 1.46))      # l'image est calculée plus large que le résultat : la courbure de l'objectif (etalonnage.optique) va chercher ses bords là
 A = np.asarray; IPS = 24; P3 = A([[1, 0, 0], [0, 0, 1], [0, -1, 0]], float)      # Blender -> three.js
 # plan : première image, part de l'avance de la voiture suivie par la visée, tremblé de la main, clefs (instant 0..1, œil, visée, champ vertical, mise au point, ouverture)
@@ -41,7 +43,7 @@ def principal(pkl, js, sortie):
         for _ in range(g.poisson(5.)):
             x = noms[int(g.integers(len(noms)))]; a, b = N[i + 1][x], N[i + 2][x]; j = int(np.argmin(a[:, 2] + g.normal(0, .05, len(a)))) if g.random() < .7 else int(g.integers(len(a))); w = (b[j] - a[j]) * IPS
             if a[j, 2] > .5: G.append([round(i / IPS + g.random() / IPS, 4), *a[j].round(3).tolist(), *(w * .8 + g.normal(0, .12, 3)).round(3).tolist()])
-    json.dump([dict(_=dict(T, coupes=debut[1:-1], gouttes=G, niveau=NIVEAU, az=AZ, surcadre=SURCADRE))] + J, open(sortie, 'w')); print(n, 'images,', len(PLANS), 'plans, coupes', debut[1:-1], ',', len(G), 'gouttes')
+    json.dump([dict(_=dict(T, coupes=debut[1:-1], gouttes=G, niveau=NIVEAU, az=AZ, surcadre=SURCADRE, cle=dict(az=AZ + float(np.copysign(32, AZ)), haut=HAUT, energie=CLE * NIVEAU * 1.5, couleur=teinte_soleil(HAUT))))] + J, open(sortie, 'w')); print(n, 'images,', len(PLANS), 'plans, coupes', debut[1:-1], ',', len(G), 'gouttes')
 
 
 if __name__ == '__main__': D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'travail', 'trames'); a = sys.argv[1:]; a += [D + '/ras.pkl', D + '/ras.json', D + '/orage.json'][len(a):]; principal(*a[:3])

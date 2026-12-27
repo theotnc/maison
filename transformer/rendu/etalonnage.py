@@ -65,7 +65,7 @@ def voile(x, cote=1., k_=1.):
     v = np.maximum(p - 6., 0); v = v.mean(2, keepdims=True) * np.ones(3, np.float32); tr = cv2.GaussianBlur(v, (0, 0), sigmaX=W / k * .055, sigmaY=max(H / k * .0022, .5)) * A([.62, .78, 1.], np.float32) * .10 * cote; return x * (1 - .112 * k_) + cv2.resize(e + tr, (W, H), interpolation=cv2.INTER_CUBIC).clip(0)
 
 
-def optique(x, force=1., surcadre=1., k1=.30, k2=.16, irise=.013, mou=.0052):
+def optique(x, force=1., surcadre=1., k1=.30, k2=.16, irise=.013, mou=.0024):
     """Objectif grand-angle ancien : courbure en barillet, couleurs qui se décalent vers les bords, coins mous. x : image linéaire calculée plus large que le résultat (surcadre) ; rend l'image à sa taille finale.
 
     Les longueurs d'onde sont échantillonnées une par une : la frange est un dégradé de prisme, pas trois calques décalés. Le centre garde son échelle, tout se joue vers les bords."""
@@ -92,8 +92,8 @@ def virage(x, ombres, lumieres):
     l = (x @ A([.2126, .7152, .0722]))[..., None]; t = np.clip(l / .62, 0, 1); t = t * t * (3 - 2 * t); y = x * (A(ombres) * (1 - t) + A(lumieres) * t); return np.clip(y * l / np.maximum((y @ A([.2126, .7152, .0722]))[..., None], 1e-5), 0, 1)
 
 
-def tirer(x, sortie, ex=1., g=1, puissance=1.18, sat=1.12, teinte=(1., 1., 1.), vign=.32, q=95, deux=None, objectif=1., trainee=1.):
+def tirer(x, sortie, ex=1., g=1, puissance=1.18, sat=1.12, teinte=(1., 1., 1.), vign=.32, q=95, deux=None, objectif=1., trainee=1., grain=1.):
     H, W = x.shape[:2]; x = voile(x, trainee, objectif); Y, X = np.mgrid[:H, :W]; d = np.hypot((X / W - .5), (Y / H - .5) * .8); x = agx(x * (1 - vign * np.clip((d - .22) / .45, 0, 1) ** 2)[..., None] * ex, puissance, sat, teinte)
     if deux: x = virage(x, *deux)
-    r = np.random.default_rng(g); n = cv2.GaussianBlur(r.normal(0, 1, (H, W, 3)).astype(np.float32), (0, 0), .62 * H / 800); n /= n.std(); n = .72 * n[..., :1] + .28 * n; l = (x @ A([.3, .6, .1]))[..., None]; x = x + n * .011 * (4 * l * (1 - l)) ** .5 * (1 - .4 * l)      # grain plus présent dans les demi-teintes
+    r = np.random.default_rng(g); n = cv2.GaussianBlur(r.normal(0, 1, (H, W, 3)).astype(np.float32), (0, 0), (.62 if grain <= 1 else .80) * H / 800); n /= n.std(); n = .72 * n[..., :1] + .28 * n; l = (x @ A([.3, .6, .1]))[..., None]; x = x + n * .011 * grain * (4 * l * (1 - l)) ** .5 * (1 - .4 * l)      # grain plus présent dans les demi-teintes
     Image.fromarray((np.clip(x, 0, 1) * 255 + .5).astype(np.uint8)).save(sortie + '.tmp', 'JPEG', quality=q, subsampling=0); os.rename(sortie + '.tmp', sortie)
