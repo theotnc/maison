@@ -42,21 +42,26 @@ def principal(dossier, sortie, essai=False, film=None):
         return p, K, K[:3, :3] @ d, ' ; '.join(leg)
     cen = {}
     for g in G:
-        if g['os'] in M_.MOD and not g.get('neuf'): cen.setdefault(g['os'], (A(g['K']).reshape(4, 4) @ np.r_[R.c[g['nom']] @ P3 * 1000, 1])[:3])
+        if g['os'] in M_.MOD and not g.get('neuf'): cen.setdefault(g['os'], (A(g['K']).reshape(4, 4) @ np.r_[R.c[g['nom']] @ P3, 1])[:3])
     for n in M_.MOD:
         o, pere, *_ = M_.MOD[n]; p, K, d, leg = axe(n); c = (K @ np.r_[p, 1])[:3] if p is not None else cen.get(n, OS[pere or o][1])
         OS[n] = (pere or o, c, (d, leg))
+    libres = {}      # roues avant et fusées sont portées par les ailes, l'essieu arrière par sa roue : il leur faut un os à elles, pour rouler (ou ne pas tourner) et suivre la route
+    for g in G:
+        if g['nom'][:-2] in ('roue_av', 'fusee', 'essieu'): n = g['nom']; K = A(g['K'], float).reshape(4, 4) if 'K' in g else np.eye(4); libres[n] = g['os']; OS[n] = (g['os'], (K @ np.r_[R.c[n] @ P3, 1])[:3], (K[:3, :3] @ A([0, 1., 0]), 'roue : tourne et suit la route')); g['os'] = n
+    for v in T['verins']:      # les bras qui tiennent les roues arrière prennent sur l'essieu, pas sur la roue qui tourne
+        for k in 'ab': v[k] = v[k].replace('roue_ar_', 'essieu_')
     # ---- animation : la voiture posée, la transformation, puis le robot qui respire
     J = json.load(open(film))[1:] if film else None; scene = bool(J) and 'racine' in J[0]; repos = json.load(open(film))[0]['_']['n0'] if scene else REPOS
     nt = round(X.DUREE * IPS); TT = [e['t'] for e in J] if scene else [0.] * REPOS + [i / nt for i in range(nt + 1)] + [1. + i / nt for i in range(1, TENUE)]; NO, MG = [], []; axe_roue = {'roue_%s_%s' % (a, c): (x, 0., an.RP) for a, x in (('av', 0.), ('ar', 2576.)) for c in 'dg'}
     for k, t in enumerate(TT):
         W = X.corps(t); e = J[k] if scene else None
         if scene: W['tete'] = A(e['tete']).reshape(4, 4) @ W['tete']
-        N = {**W, **M_.modules(W, min(t, 1.))}; x = np.stack([N[o] for o in OS]).astype(float); x[:, :3, 3] /= 1000
+        N = {**W, **M_.modules(W, min(t, 1.))}; N.update({n: N[p] for n, p in libres.items()}); x = np.stack([N[o] for o in OS]).astype(float); x[:, :3, 3] /= 1000
         r = R.evaluer(W, min(t, 1.))[:, :12].reshape(-1, 3, 4).astype(float); m = np.tile(np.eye(4), (len(G), 1, 1)); m[:, :3, :3] = P3.T @ r[:, :, :3] @ P3; m[:, :3, 3] = r[:, :, 3] @ P3
         if scene:      # la voiture roule : la caisse suit sa racine, les roues avancent et tournent sans plonger avec elle
             ra = A(e['racine']).reshape(4, 4).copy(); ra[:3, 3] /= 1000; av = tr4([e['avance'], 0, 0]); pre = lambda o: av @ (lambda Z: np.vstack([np.c_[Z[:3, :3], Z[:3, 3] / 1000], [0, 0, 0, 1]]))(Q.autour(Q.ry(e['roue']), axe_roue[o])) if o in axe_roue else av if o[:-2] in ('essieu', 'fusee') else ra
-            x = np.stack([pre(o) @ x[i] for i, o in enumerate(OS)]); m = np.stack([pre(g['nom'] if g['nom'] in axe_roue or g['nom'][:-2] in ('essieu', 'fusee') else g['os']) @ m[i] for i, g in enumerate(G)])      # les roues avant sont portées par les ailes : c'est leur nom qui compte
+            x = np.stack([pre(o) @ x[i] for i, o in enumerate(OS)]); m = np.stack([pre(g['os']) @ m[i] for i, g in enumerate(G)])
         NO.append(x); MG.append(m)
     NO, MG = np.stack(NO), np.stack(MG); nf = len(NO); os_i = {o: i for i, o in enumerate(OS)}; print(nf, 'images', len(G), 'groupes', len(OS), 'os', round(time.time() - t0, 1), 's', flush=True)
     import bpy, bmesh, matieres_blender; from mathutils import Matrix, Vector
@@ -98,7 +103,7 @@ def principal(dossier, sortie, essai=False, film=None):
         if o.startswith('epauliere'): v = A([0, 260. if o.endswith('d') else -260., 0])
         b.tail = Vector((c + v) / 1000); b.use_connect = False
         if p: b.parent = ar.edit_bones[p]
-    for n in M_.MOD:
+    for n in [*M_.MOD, *libres]:
         p, c, (d, leg) = OS[n]; b = ar.edit_bones.new(n); b.head = Vector(c / 1000); b.tail = Vector((c + d * 140.) / 1000); b.use_connect = False; b.parent = ar.edit_bones[p]
     bpy.ops.object.mode_set(mode='OBJECT'); ar.display_type = 'STICK'; sq.show_in_front = True; L0 = {o: A(ar.bones[o].matrix_local, float) for o in OS}; can = []; c1, c2 = ar.collections.new('Articulations'), ar.collections.new('Charnières et rails')
     for o, (p, c, l) in OS.items():
