@@ -6,7 +6,7 @@ Reprend les mouvements calculés par ras_du_sol.py et n'écrit que la prise de v
 Repère de Blender en mètres : la voiture regarde vers -X, sa droite est vers +Y ; soleil à -17 degrés de l'axe +X, derrière le sujet."""
 import json, os, pickle, sys, numpy as np
 from scipy.interpolate import PchipInterpolator
-NIVEAU = float(os.environ.get('NIVEAU', .28))      # lumière du ciel par rapport à la photo : l'averse assombrit tout, les phares, les lampadaires et les yeux ressortent
+NIVEAU = float(os.environ.get('NIVEAU', .17))      # lumière du ciel par rapport à la photo : l'averse assombrit tout, les phares, les lampadaires et les yeux ressortent
 AZ = float(os.environ.get('AZ', -82.))      # soleil : -6 = presque dans l'axe du pont, derrière le sujet ; -82 = hors champ à droite, le sujet est éclairé de côté devant l'orage
 SURCADRE = float(os.environ.get('SURCADRE', 1.46))      # l'image est calculée plus large que le résultat : la courbure de l'objectif (etalonnage.optique) va chercher ses bords là
 A = np.asarray; IPS = 24; P3 = A([[1, 0, 0], [0, 0, 1], [0, -1, 0]], float)      # Blender -> three.js
