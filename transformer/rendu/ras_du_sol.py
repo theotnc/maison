@@ -42,7 +42,7 @@ def principal(mod, sortie, camera=False):
         ra = Q.mat(None, [av * 1000, 0, cahot[2]]) @ Q.autour(Q.ry(-(th + cahot[0])) @ Q.rx(cahot[1]), pv); W = X.corps(t); W['tete'] = W['tete'].copy()
         f = (k - n0 - nt) / IPS; q = L((f - .35) / 1.9); te = Q.autour(Q.rz(-9. * q) @ Q.ry(-19. * q), (W['tete'] @ np.r_[cou, 1])[:3])      # une fois debout, il baisse les yeux vers la caméra
         W['tete'] = te @ W['tete']; r = R.evaluer(W, min(t, 1.))[:, :12].reshape(-1, 3, 4); B = P3.T @ r[:, :, :3] @ P3, r[:, :, 3] @ P3; pt = {g: p @ P3 @ B[0][IG[g]].T + B[1][IG[g]] for g, p in P.items()}
-        if abs(av) > 1e-6 or abs(th) > 1e-4: rm = ra.copy(); rm[:3, 3] /= 1000; pt = {g: (p + [av, 0, 0]) if os_[g].startswith('roue_') else p @ rm[:3, :3].T + rm[:3, 3] for g, p in pt.items()}
+        if abs(av) > 1e-6 or abs(th) > 1e-4: rm = ra.copy(); rm[:3, 3] /= 1000; pt = {g: (p + [av, 0, 0]) if g.startswith(('roue_', 'essieu_', 'fusee_')) or os_[g].startswith('roue_') else p @ rm[:3, :3].T + rm[:3, 3] for g, p in pt.items()}
         N.append(pt); E.append(dict(s=s, t=float(t), avance=float(av), roue=float(np.degrees(av * 1000 / RP)), v=float(v), racine=ra.ravel().tolist(), tete=te.ravel().tolist(), debout=float(f)))
     pickle.dump((P, os_, E, N), open(cache, 'wb')); return filmer(P, os_, E, N, n0, nt, n, S_A, sortie)
 

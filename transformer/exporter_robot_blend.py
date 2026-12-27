@@ -56,7 +56,7 @@ def principal(dossier, sortie, essai=False, film=None):
         r = R.evaluer(W, min(t, 1.))[:, :12].reshape(-1, 3, 4).astype(float); m = np.tile(np.eye(4), (len(G), 1, 1)); m[:, :3, :3] = P3.T @ r[:, :, :3] @ P3; m[:, :3, 3] = r[:, :, 3] @ P3
         if scene:      # la voiture roule : la caisse suit sa racine, les roues avancent et tournent sans plonger avec elle
             ra = A(e['racine']).reshape(4, 4).copy(); ra[:3, 3] /= 1000; av = tr4([e['avance'], 0, 0]); pre = lambda o: av @ (lambda Z: np.vstack([np.c_[Z[:3, :3], Z[:3, 3] / 1000], [0, 0, 0, 1]]))(Q.autour(Q.ry(e['roue']), axe_roue[o])) if o in axe_roue else av if o[:-2] in ('essieu', 'fusee') else ra
-            x = np.stack([pre(o) @ x[i] for i, o in enumerate(OS)]); m = np.stack([pre(g['os']) @ m[i] for i, g in enumerate(G)])
+            x = np.stack([pre(o) @ x[i] for i, o in enumerate(OS)]); m = np.stack([pre(g['nom'] if g['nom'] in axe_roue or g['nom'][:-2] in ('essieu', 'fusee') else g['os']) @ m[i] for i, g in enumerate(G)])      # les roues avant sont portées par les ailes : c'est leur nom qui compte
         NO.append(x); MG.append(m)
     NO, MG = np.stack(NO), np.stack(MG); nf = len(NO); os_i = {o: i for i, o in enumerate(OS)}; print(nf, 'images', len(G), 'groupes', len(OS), 'os', round(time.time() - t0, 1), 's', flush=True)
     import bpy, bmesh, matieres_blender; from mathutils import Matrix, Vector
