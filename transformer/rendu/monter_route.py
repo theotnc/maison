@@ -1,6 +1,6 @@
 """Ajoute le décor de la route au film exporté : python monter_route.py film.blend sortie.blend dossier_tex ciel.exr [--u0=.24] [--force=1] [--film=ras.json]
 
---film reprend la prise de vue de ras_du_sol.py --camera sans refaire l'export."""
+--film reprend la prise de vue et les phares de ras_du_sol.py --camera sans refaire l'export."""
 import bpy, json, os, sys, time, numpy as np
 from mathutils import Matrix, Vector
 sys.path.append(os.path.dirname(os.path.abspath(__file__))); sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')); import decor_route, matieres_blender as mb
@@ -11,6 +11,8 @@ if 'film' in opt:
         p, c = b(e['cam']['p']), b(e['cam']['c']); q = (c - p).to_track_quat('-Z', 'Y') @ Matrix.Rotation(np.radians(e['cam']['r']), 4, 'Z').to_quaternion()
         if qa and q.dot(qa) < 0: q.negate()
         qa = q; ca.location = p; ca.rotation_quaternion = q; ca.data.lens = 12. / np.tan(np.radians(e['cam']['f']) / 2); ca.keyframe_insert('location', frame=i + 1); ca.keyframe_insert('rotation_quaternion', frame=i + 1); ca.data.keyframe_insert('lens', frame=i + 1)
+    nt = bpy.data.materials['phare'].node_tree; nt.animation_data_clear(); en = nt.nodes['Allumage'].inputs[1]
+    for i, e in enumerate(J): en.default_value = e['phares']; en.keyframe_insert('default_value', frame=i + 1)
 FC = sorted((fc for fc in ca.animation_data.action.layers[0].strips[0].channelbag(ca.animation_data.action_slot).fcurves if fc.data_path == 'location'), key=lambda x: x.array_index)
 for i in range(1, sc.frame_end + 1): C.append([fc.evaluate(i) for fc in FC])
 for m in bpy.data.materials:      # dosage des matières à jour, sans refaire l'export
