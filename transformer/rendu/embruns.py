@@ -28,9 +28,9 @@ class Embruns:
                     for _ in range(g.poisson(16 * w * k)):
                         a = g.uniform(.15, 1.25); u = v * g.uniform(.15, .75); goutte((i + g.random()) / IPS, (q['avance'] + x + .32, y + g.normal(0, .07), .05 + .1 * g.random()), (-v + u * np.cos(a) + v * .55, g.normal(0, .9) * k, u * np.sin(a) * .75), g.uniform(.0012, .0038))
         for a in M['appuis']:
-            f = dict(main=.85, pied=1.2, genou=.6)[a['bout'][:-2]] * min(1.5, .55 + .55 * abs(a['v'])); p = a['p']
-            for _ in range(int(11 * f)): an = g.uniform(0, 6.28); q = g.uniform(.4, 1.8) * f; r = g.uniform(.15, .40); nue((a['i'] + g.uniform(0, 2.)) / IPS, (p[0] + r * np.cos(an), p[1] + r * np.sin(an), g.uniform(.03, .12)), (q * np.cos(an), q * np.sin(an), abs(g.normal(.2, .35)) * f), g.uniform(.06, .12), g.uniform(.25, .55) * f, g.uniform(.6, 1.5), g.uniform(.025, .07), g.uniform(.25, .5))
-            for _ in range(int(420 * f)): an = g.uniform(0, 6.28); el = np.radians(g.uniform(8, 58)); q = g.gamma(2.6, .62) * f; r = g.uniform(.12, .34); goutte((a['i'] + g.uniform(-.2, 1.6)) / IPS, (p[0] + r * np.cos(an), p[1] + r * np.sin(an), .02), (q * np.cos(an) * np.cos(el), q * np.sin(an) * np.cos(el), q * np.sin(el)), g.gamma(2., .0006) + .0005)
+            f = dict(main=.85, pied=1.2, genou=.6)[a['bout'][:-2]] * min(1.5, .55 + .55 * abs(a['v'])); p = a['p']; la = dict(main=1., pied=1.75, genou=1.)[a['bout'][:-2]]      # l'eau gicle du bord de ce qui se pose
+            for _ in range(int(11 * f)): an = g.uniform(0, 6.28); q = g.uniform(.4, 1.8) * f; r = g.uniform(.15, .40) * la; nue((a['i'] + g.uniform(0, 2.)) / IPS, (p[0] + r * np.cos(an), p[1] + r * np.sin(an), g.uniform(.03, .12)), (q * np.cos(an), q * np.sin(an), abs(g.normal(.2, .35)) * f), g.uniform(.06, .12), g.uniform(.25, .55) * f, g.uniform(.6, 1.5), g.uniform(.025, .07), g.uniform(.25, .5))
+            for _ in range(int(520 * f * la)): an = g.uniform(0, 6.28); el = np.radians(g.uniform(8, 58)); q = g.gamma(2.6, .62) * f; r = g.uniform(.12, .34) * la; goutte((a['i'] + g.uniform(-.2, 1.6)) / IPS, (p[0] + r * np.cos(an), p[1] + r * np.sin(an), .02), (q * np.cos(an) * np.cos(el), q * np.sin(an) * np.cos(el), q * np.sin(el)), g.gamma(2., .0006) + .0005)
         for q in M.get('gouttes', []): goutte(q[0], q[1:4], q[4:7], g.uniform(.0016, .0036))
         s.P, s.D = A(P, float), A(D, float)
     def poser(s, x, z, i, force=1.):
@@ -52,6 +52,6 @@ class Embruns:
                 l = f * D[j, 7] / za[j]; n = float(np.hypot(xb[j] - xa[j], yb[j] - ya[j])); mx, my = int(np.clip((xa[j] + xb[j]) / 2, 0, W - 1)), int(np.clip((ya[j] + yb[j]) / 2, 0, H - 1))
                 if z[my, mx] < za[j] - .03 or n > H * .5: continue
                 m = 3 + int(np.ceil(l)); x0, y0 = int(min(xa[j], xb[j])) - m, int(min(ya[j], yb[j])) - m; x1, y1 = int(max(xa[j], xb[j])) + m + 1, int(max(ya[j], yb[j])) + m + 1; p = np.zeros((y1 - y0, x1 - x0), np.uint8); cv2.line(p, (int((xa[j] - x0) * 16), int((ya[j] - y0) * 16)), (int((xb[j] - x0) * 16), int((yb[j] - y0) * 16)), 255, max(1, int(round(l))), cv2.LINE_AA, 4); u0, v0, u1, v1 = max(x0, 0), max(y0, 0), min(x1, W), min(y1, H)
-                if u1 > u0 and v1 > v0: q = p[v0 - y0:v1 - y0, u0 - x0:u1 - x0] / 255. * min(1., l) * min(1., (l + 1.) / (n + 1.) * 3. + .10) * .62 * float(np.clip((za[j] - .4) / 1.6, .12, 1))      # tout près, la goutte est floue : presque invisible; M[v0:v1, u0:u1] = np.maximum(M[v0:v1, u0:u1], q)
+                if u1 > u0 and v1 > v0: q = p[v0 - y0:v1 - y0, u0 - x0:u1 - x0] / 255. * min(1., l) * min(1., (l + 1.) / (n + 1.) * 3. + .10) * .62 * float(np.clip((za[j] - .4) / 1.6, .12, 1)); M[v0:v1, u0:u1] = np.maximum(M[v0:v1, u0:u1], q)
             M = (M * force)[..., None]; X, Y = np.meshgrid((np.arange(W) + .5 - W / 2) / f, (H / 2 - np.arange(H) - .5) / f); D_ = d + X[..., None] * r_ + Y[..., None] * h_; D_ /= np.linalg.norm(D_, axis=2)[..., None]; x = x * (1 - M) + M * eau(s.at.lumiere(D_) * .95 + s.E * (phase(D_) * .010)[..., None], .72)
         return x
