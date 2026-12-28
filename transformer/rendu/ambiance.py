@@ -78,7 +78,8 @@ class Gouttes:
             if a1 <= a0 or b1 <= b0: continue
             Y, X = np.mgrid[b0:b1, a0:a1].astype(np.float32); X, Y = (X - cx) / R, (Y - cy) / R / ax; an = np.arctan2(Y, X); q = np.hypot(X, Y) / (1 + .035 * np.sin(2 * an + ph[1]) + .025 * np.sin(3 * an + ph[2])); a = pente(q, 1.30, .52); L = cv2.remap(mini, ((X * .46 + .5) * wm).astype(np.float32), ((Y * .46 + .5) * hm).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); li = np.exp(-((q - .74) / .30) ** 2); vs = (X * so[0] + Y * so[1]) / np.maximum(q, .05)
             L = L * (1.20 - .30 * li * np.clip(vs, 0, 1))[..., None] + (li * np.clip(-vs, 0, 1) ** 2)[..., None] * cl * .22; al = (a * (.38 + .26 * op) * force)[..., None]; x[b0:b1, a0:a1] = x[b0:b1, a0:a1] * (1 - np.clip(al, 0, .92)) + L * np.clip(al, 0, .92)
-        g = np.random.default_rng(7000 + i); C = np.zeros((H, W, 3), np.float32)
+        g = np.random.default_rng(7000 + i + 1000 * (s.seed - 17));      # chaque prise a ses propres gouttes
+        C = np.zeros((H, W, 3), np.float32)
         for n in range(g.poisson(34)):      # ---- juste devant l'objectif
             R = H * g.uniform(.006, .019); u, v = g.random(2); u = u ** .8 if soleil @ r > 0 else 1 - u ** .8; l = R * g.choice([0., .8, 2.4], p=[.5, .3, .2]); K = pastille(R, 1.12, .9); K = K / K.max()
             if l > 1: q = np.zeros((K.shape[0] + int(l), K.shape[1]), np.float32); [np.maximum(q[j:j + K.shape[0]], K, out=q[j:j + K.shape[0]]) for j in range(0, int(l) + 1, 2)]; K = q

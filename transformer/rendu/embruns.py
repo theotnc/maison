@@ -14,7 +14,7 @@ def eau(c, k):
 
 class Embruns:
     def __init__(s, film, atmo, az=-17., elev=8.5, soleil=(6.2, 3.4, 1.5)):
-        J = json.load(open(film)); M = J[0]['_']; s.J = J[1:]; s.at = atmo; a, e = np.radians(az), np.radians(elev); s.S = A([np.cos(a) * np.cos(e), np.sin(a) * np.cos(e), np.sin(e)]); s.E = A(soleil) * M.get('niveau', 1.); s.N = nuages(); g = np.random.default_rng(8); P, D = [], []
+        J = json.load(open(film)); M = J[0]['_']; s.J = J[1:]; s.at = atmo; a, e = np.radians(az), np.radians(elev); s.S = A([np.cos(a) * np.cos(e), np.sin(a) * np.cos(e), np.sin(e)]); s.E = A(soleil) * M.get('niveau', 1.); s.N = nuages(); g = np.random.default_rng(8 + sum(map(ord, M.get('prise', {}).get('nom', '')))); P, D = [], []
         def nue(t, p, v, r0, r1, vie, op, tau): P.append((t, *p, *v, r0, r1, vie, op, tau, g.integers(len(s.N)), g.uniform(0, 360), g.normal(0, 14)))
         def goutte(t, p, v, d): D.append((t, *p, *v, d))
         gp = s.gp = 'prise' in M      # gros plan : l'eau que les pneus chassent sur les côtés se voit
