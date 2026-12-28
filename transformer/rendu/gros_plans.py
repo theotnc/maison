@@ -29,10 +29,10 @@ def optique(ma, centres, r, S, fond, freins=False):
     li(e, b.inputs['Emission Strength'])
 
 
-def habiller(bpy, sc):
+def habiller(bpy, sc, roule=True):
     """Ce que la voiture demande vue de près. Une seule fois par rendu.
     Vitres : le reflet d'un vrai vitrage. Lampes : une file de luminaires vus par reflet seulement, qui glissent sur le vernis et les vitres. Optiques moulées, dégâts adoucis."""
-    N = {m.name: m for m in bpy.data.materials}
+    N = {m.name: m for m in bpy.data.materials}; prolonger(bpy, sc, roule)
     for m in N.values():
         u = next((x for x in (m.node_tree.nodes if m.node_tree else ()) if x.type == 'GROUP' and x.node_tree and 'Dégâts' in x.inputs), None)
         if u: u.inputs['Dégâts'].default_value *= .15 if m.name in ('miroir', 'vitre_noire') else .5
@@ -42,7 +42,7 @@ def habiller(bpy, sc):
         b.inputs[k].default_value = v
     optique(N['rouge'], [(.765, .80)], .055, 5., .22, True); optique(N['ambre'], [(.69, .745)], .05, 1.1, .05)
     rec = bpy.data.collections.get('Reçoit le filet')
-    for k in range(19):
+    for k in range(28):
         l = bpy.data.lights.new('Lampe de reflet', 'AREA'); l.shape = 'RECTANGLE'; l.size, l.size_y = .4, 1.5; l.color = (1., .74, .46); l.energy = 26 * math.pi * .6; l.diffuse_factor = .12; o = bpy.data.objects.new('Lampe de reflet', l); o.location = (k * 8.5, -4.2 if k % 2 else 2.8, 6.2); o['rang'] = k; o.visible_camera = False; sc.collection.objects.link(o)
         if rec: o.light_linking.receiver_collection = rec
     so = bpy.data.objects.get('Contre-jour'); V = bpy.data.collections.get('Éclairé par les projecteurs')
@@ -53,6 +53,17 @@ def habiller(bpy, sc):
         q.light_linking.receiver_collection = a; so.light_linking.receiver_collection = c
     for n, f in (('Banc doré', .30), ('Filet froid', .25)):
         if n in bpy.data.objects: bpy.data.objects[n].data.energy *= f
+
+
+def prolonger(bpy, sc, roule):
+    """À 90 km/h un plan parcourt plus de cent mètres : le pont continue plus loin des deux côtés, avec ses garde-corps et ses lampadaires allumés.
+    Caméra embarquée : un poteau de garde-corps sur trois. À 1,04 m par image, des poteaux tous les 2 m paraissent immobiles ou reculent (l'effet des roues de diligence) ; tous les 6 m, ils filent."""
+    for me in {o.data for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith('Garde-corps')} if roule else ():
+        import bmesh; b = bmesh.new(); b.from_mesh(me); V = list(b.verts); n0 = 2 * 12 * round((max(v.co.x for v in V) - min(v.co.x for v in V)) / 2 + .5); assert (len(V) - n0) % 48 == 0, (len(V), n0); bmesh.ops.delete(b, geom=[v for k, v in enumerate(V[n0:]) if k // 48 % 3], context='VERTS'); b.to_mesh(me); b.free()
+    for o in list(bpy.data.objects):
+        n = o.name.split('.')[0]; L = dict(Parapet=(299., -299.)).get(n) or ({'Garde-corps': (230., -230.)}.get(n) if o.type == 'MESH' else None) or ()
+        if n == 'Lumière de lampadaire' and o.type == 'LIGHT': L = (128.,)
+        for d in L: c = o.copy(); c.location.x += d; sc.collection.objects.link(c)
 
 
 def _cles(o, chemin, f, v):
@@ -123,7 +134,7 @@ def prise(bpy, sc, js):
         if roule and 'frein' in e: _cles(fr.nodes['Freins'].inputs[1], 'default_value', f, 1. + 5. * e['frein'])
         for n in ('Banc doré', 'Filet froid') if roule else ():
             l = bpy.data.objects.get(n)
-            if l: l['x0'] = l.get('x0', l.location.x); l['e0'] = l.get('e0', l.data.energy); l.data.energy = l['e0'] * (p.get('banc', 1.) if n == 'Banc doré' else 1.); _cles(l, 'location', f, (l['x0'] + e['avance'], l.location.y, l.location.z))
+            if l: l['x0'] = l.get('x0', l.location.x); l['e0'] = l.get('e0', l.data.energy); l.data.energy = l['e0'] * p.get('banc' if n == 'Banc doré' else 'filet', 1.); _cles(l, 'location', f, (l['x0'] + (0. if p.get('fixe') else e['avance']), l.location.y, l.location.z))
     mi, r = bpy.data.materials['miroir'], bpy.data.objects['retro_g']; bs = _suit('miroir', {'miroir': mi}); k = r.material_slots.find('miroir')
     if p['nom'] == 'retro' and 'Vers la route' not in mi.node_tree.nodes:      # la glace se règle vers la route derrière, un peu de flanc au bord
         i = (p['de'] + p['a']) // 2; sc.frame_set(i + 1); P = [q for q in r.data.polygons if q.material_index == k]; w = r.matrix_world; n = sum((q.normal * q.area for q in P), Vector()); n = (w.to_3x3() @ n).normalized(); c = w @ (sum((q.center * q.area for q in P), Vector()) / sum(q.area for q in P)); d = (c - b(J[i]['cam']['p'])).normalized(); n = n if n.dot(d) < 0 else -n; v = (Vector((1, -.05, .015)).normalized() - d).normalized(); print('glace tournée de', round(math.degrees(n.angle(v)), 1), '°', flush=True)
