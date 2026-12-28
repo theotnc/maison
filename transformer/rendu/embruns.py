@@ -17,7 +17,7 @@ class Embruns:
         J = json.load(open(film)); M = J[0]['_']; s.J = J[1:]; s.at = atmo; a, e = np.radians(az), np.radians(elev); s.S = A([np.cos(a) * np.cos(e), np.sin(a) * np.cos(e), np.sin(e)]); s.E = A(soleil) * M.get('niveau', 1.); s.N = nuages(); g = np.random.default_rng(8); P, D = [], []
         def nue(t, p, v, r0, r1, vie, op, tau): P.append((t, *p, *v, r0, r1, vie, op, tau, g.integers(len(s.N)), g.uniform(0, 360), g.normal(0, 14)))
         def goutte(t, p, v, d): D.append((t, *p, *v, d))
-        gp = 'prise' in M      # gros plan : l'eau que les pneus chassent sur les côtés se voit
+        gp = s.gp = 'prise' in M      # gros plan : l'eau que les pneus chassent sur les côtés se voit
         for i in range(M['prise']['a'] + 2 if gp else M['arret'] + 1):
             q = s.J[i]; v = q['v']
             if v < .3: continue
@@ -40,7 +40,8 @@ class Embruns:
         t = i / IPS; o, d, r_, h_, k = repere(s.J[i]['cam']); H, W = z.shape; f = H / 2 / k; phase = lambda n: .5 + 9. * np.clip(n @ s.S, 0, 1) ** 24      # vers le soleil, l'eau s'allume
         P = s.P[(s.P[:, 0] <= t) & (t < s.P[:, 0] + s.P[:, 9])]
         if len(P):
-            H2, W2, f2 = H // 2, W // 2, f / 2; Z = cv2.resize(np.minimum(z, 500), (W2, H2), interpolation=cv2.INTER_NEAREST); C, T = np.zeros((H2, W2, 3), np.float32), np.ones((H2, W2), np.float32); u = t - P[:, 0]; tau = P[:, 11]; e = 1 - np.exp(-u / tau); q = P[:, 1:4] + P[:, 4:7] * (tau * e)[:, None] + VENT * (u - tau * e)[:, None]; vie = u / P[:, 9]; R = P[:, 7] + (P[:, 8] - P[:, 7]) * (1 - np.exp(-2.6 * vie)); q[:, 2] = np.maximum(q[:, 2], R * .32); op = P[:, 10] * np.clip(u / .08, 0, 1) * (1 - vie) ** 1.5 * force; w = q - o; pz = w @ d; L = s.at.lumiere((w / np.linalg.norm(w, axis=1)[:, None])[None])[0] * 1.05 + s.E * (phase(w / np.linalg.norm(w, axis=1)[:, None]) * .012)[:, None]; L = eau(L, .30).astype(np.float32)
+            H2, W2, f2 = H // 2, W // 2, f / 2; Z = cv2.resize(np.minimum(z, 500), (W2, H2), interpolation=cv2.INTER_NEAREST); C, T = np.zeros((H2, W2, 3), np.float32), np.ones((H2, W2), np.float32); u = t - P[:, 0]; tau = P[:, 11]; e = 1 - np.exp(-u / tau); q = P[:, 1:4] + P[:, 4:7] * (tau * e)[:, None] + VENT * (u - tau * e)[:, None]; vie = u / P[:, 9]; R = P[:, 7] + (P[:, 8] - P[:, 7]) * (1 - np.exp(-2.6 * vie)); q[:, 2] = np.maximum(q[:, 2], R * .32); op = P[:, 10] * np.clip(u / .08, 0, 1) * (1 - vie) ** 1.5 * force; w = q - o; pz = w @ d; op = op * np.exp(-np.maximum(pz - 6., 0) / 22.) if s.gp else op;      # gros plans : le brouillard passe devant l'eau lointaine
+            L = s.at.lumiere((w / np.linalg.norm(w, axis=1)[:, None])[None])[0] * 1.05 + s.E * (phase(w / np.linalg.norm(w, axis=1)[:, None]) * .012)[:, None]; L = eau(L, .30).astype(np.float32)
             for j in np.argsort(pz):
                 if pz[j] < .3 or op[j] < .002: continue
                 r = f2 * R[j] / pz[j]; cx, cy = W2 / 2 + f2 * (w[j] @ r_) / pz[j], H2 / 2 - f2 * (w[j] @ h_) / pz[j]; x0, x1, y0, y1 = int(max(0, cx - r)), int(min(W2, cx + r + 1)), int(max(0, cy - r)), int(min(H2, cy + r + 1))
