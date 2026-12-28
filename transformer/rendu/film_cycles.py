@@ -7,7 +7,7 @@ import bpy, os, sys, time
 from mathutils import Matrix, Vector
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from studio_blender import studio, reglages
-opt = dict(a[2:].split('=') for a in sys.argv[1:] if a.startswith('--')); blend, D, cote, ech = [a for a in sys.argv[1:] if not a.startswith('--')]; os.makedirs(D, exist_ok=True); t0 = time.time()
+opt = dict(a[2:].split('=') for a in sys.argv[1:] if a.startswith('--')); blend, D, cote, ech = [a for a in sys.argv[1:] if not a.startswith('--')]; os.makedirs(D, exist_ok=True); t0 = time.time(); DUREE = float(opt.get('duree', 1e9))      # --duree=3600 : s'arrête proprement entre deux images ; relancer la même commande pour continuer
 bpy.ops.wm.open_mainfile(filepath=blend); sc = bpy.context.scene; print('ouvert', round(time.time() - t0), 's', flush=True)
 decor = opt.get('decor') in ('1', '2'); cle = opt.get('decor') == '2'      # 2 : film « après l'orage », mise au point et ouverture animées dans le fichier
 if not decor: studio(Vector((.9, 0, 2.1)), True, opt.get('hdr'), sol=(.4, 7.2))
@@ -42,6 +42,7 @@ if 'prises' in opt:      # chaque gros plan dans son dossier : D/nom/film_XXXX.e
         for i in ([int(x) for x in opt['images'].split(',')] if 'images' in opt else range(p['de'], p['a'], int(opt.get('pas', 1)))):
             f = f'{d_}/film_{i:04d}'
             if os.path.exists(f'{d_}/net_{i:04d}.exr') or os.path.exists(f + '.exr'): continue
+            if time.time() - t0 > DUREE: print('pause', flush=True); sys.exit(3)
             t = time.time(); sc.frame_set(i + 1); cy.seed = i; r.filepath = f + '.tmp.exr'; bpy.ops.render.render(write_still=True); os.rename(f + '.tmp.exr', f + '.exr'); print('image', p['nom'], i, round(time.time() - t, 1), 's', flush=True)
         open(f'{d_}/fini', 'w').close()
     sys.exit()
@@ -49,6 +50,7 @@ nf = sc.frame_end; L = [int(x) for x in opt['images'].split(',')] if 'images' in
 for i in L:
     f = f'{D}/film_{i:04d}'
     if i in vus or os.path.exists(f'{D}/net_{i:04d}.exr') or os.path.exists(f + '.exr'): vus.add(i); continue
+    if time.time() - t0 > DUREE: print('pause', flush=True); sys.exit(3)
     vus.add(i); t = time.time(); sc.frame_set(i + 1); cy.seed = i
     if cle: pass
     elif decor and i < sc.timeline_markers['transformation'].frame: sc.camera.data.dof.focus_distance = fo()
