@@ -48,6 +48,18 @@ def eblouir(x, z, c, S, force=1., portee=600.):
     E = (p * g[..., None]).sum((0, 1)) / max(g.sum(), np.pi * (.05 * H / e) ** 2 * .5); E = np.minimum(E, 9.) * np.float32([1.10, .94, .86]); b = .035 * np.exp(-D / .05) + .024 * np.exp(-D / .15) + .011 * np.exp(-D / .42); return x + force * cv2.resize((b[..., None] * E).astype(np.float32), (W, H), interpolation=cv2.INTER_LINEAR)
 
 
+def phares_face(x, z, c, F, force):
+    """Phares dans l'objectif : chacun étale un voile quand il regarde la caméra, d'autant plus fort qu'il est proche. F : (2, 6) places et axes."""
+    H, W = z.shape; o, d, r, h, k = repere(c); f = H / 2 / k; e = 4; X, Y = np.meshgrid((np.arange(W // e) + .5) * e, (np.arange(H // e) + .5) * e); T = np.zeros((H // e, W // e, 3), np.float32)
+    for p, a in ((v[:3], v[3:]) for v in F):
+        w = p - o; q = float(w @ d); R = float(np.linalg.norm(w)); co = float(-(w / R) @ a)
+        if q < .4 or co < .05: continue
+        px, py = W / 2 + f * float(w @ r) / q, H / 2 - f * float(w @ h) / q; n = max(2, int(f * .07 / q)); x0, y0 = int(px), int(py); b = z[max(y0 - n, 0):y0 + n + 1, max(x0 - n, 0):x0 + n + 1]
+        vu = float((b > q - .35).mean()) if b.size else .25 * float(-W * .1 < px < W * 1.1)
+        E = 16. * force * vu * (.09 * co ** 2 + np.exp(-(1 - co) / .06)) * 40. / (R * R + 40.); D = np.hypot(X - px, Y - py) / H; T += (E * (.60 * np.exp(-D / .020) + .16 * np.exp(-D / .07) + .040 * np.exp(-D / .26) + .10 * np.exp(-np.abs(Y - py) / H / .006) * np.exp(-np.abs(X - px) / H / .42)))[..., None].astype(np.float32) * A([1., .96, .90], np.float32)
+    return x + cv2.resize(T, (W, H), interpolation=cv2.INTER_LINEAR)
+
+
 def pinceaux(x, z, c, F, force, densite=.020, n=26, L=24.):
     """Faisceaux des phares dans l'air chargé d'eau : diffusion simple le long du regard, arrêtée par la profondeur. F : (2, 6) places et axes."""
     if force < .05: return x

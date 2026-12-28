@@ -109,8 +109,9 @@ def refroidir(x, k, seuil=.15):
 
 def orage(D, S, ex, k, n, film, ciel, npz=None):
     """Tirage du film « après l'orage » : brume, flou de mouvement, embruns, courbe AgX. Avec npz (pluie.py) : averse, voile de pluie et brume de rebond au ras de la route."""
-    import json; from etalonnage import Atmosphere, rayons, eblouir, pinceaux, optique, tirer as tire; from embruns import Embruns
-    J = json.load(open(film)); co = set(J[0]['_']['coupes']); nv, az = J[0]['_'].get('niveau', 1.), J[0]['_'].get('az', -17.); sur = J[0]['_'].get('surcadre', 1.); cle = J[0]['_'].get('cle'); prise = J[0]['_'].get('prise', {}).get('nom', ''); J = J[1:]; at = Atmosphere(ciel, .59985 + az / 360, 230. if npz else 260., niveau=nv, clair=28. if npz else 0.); ras = Atmosphere(ciel, .59985 + az / 360, 90., .12, niveau=nv, clair=9.); em = Embruns(film, at, az); os.makedirs(S, exist_ok=True)
+    import json, ambiance, embruns, pluie; from etalonnage import Atmosphere, rayons, eblouir, pinceaux, phares_face, optique, tirer as tire; from embruns import Embruns
+    J = json.load(open(film)); ambiance.IPS = embruns.IPS = pluie.IPS = J[0]['_'].get('ips', 24)      # ralenti : plus d'images par seconde de scène
+    co = set(J[0]['_']['coupes']); nv, az = J[0]['_'].get('niveau', 1.), J[0]['_'].get('az', -17.); sur = J[0]['_'].get('surcadre', 1.); cle = J[0]['_'].get('cle'); prise = J[0]['_'].get('prise', {}).get('nom', ''); J = J[1:]; at = Atmosphere(ciel, .59985 + az / 360, 230. if npz else 260., niveau=nv, clair=28. if npz else 0.); ras = Atmosphere(ciel, .59985 + az / 360, 90., .12, niveau=nv, clair=9.); em = Embruns(film, at, az); os.makedirs(S, exist_ok=True)
     if npz: from pluie import Pluie; pl = Pluie(npz, film, at, az)
     import ambiance as am; vivant = bool(cle) and npz is not None; f_br, f_bo, f_go, f_gr = (am.reglage(n) if vivant else 0. for n in ('BROUILLARD', 'BOKEH', 'GOUTTES', 'GRAIN')); br = am.Brouillard(at, np.load(npz), nv, cle['az'], cle['haut'], cle['couleur'], cle['energie']) if f_br else None; pl and setattr(pl, 'air', br); go = am.Gouttes(sorted(co), 17 + sum(map(ord, prise))); from look import fenetre; from etalonnage import repere; look = os.environ.get('LOOK', 'ambre') if vivant else '0'; look = None if look == '0' else look
     for i in sorted(int(f[-8:-4]) for f in glob.glob(D + '/net_*.exr'))[k::n]:
@@ -121,7 +122,7 @@ def orage(D, S, ex, k, n, film, ciel, npz=None):
         if npz: x, _ = ras.poser(x, z, J[i]['cam'], 1., m)
         if f_bo: x = am.bokeh(x.astype(np.float32), z, f_bo, de)
         if br: x = br.poser(x.astype(np.float32), z, J[i]['cam'], i, f_br, 1.8 * z.shape[0] / 488 if prise else 0.).astype(np.float32)
-        if npz: x = pinceaux(eblouir(rayons(x, z, J[i]['cam'], pl.S, J[i].get('rayons', .12)), z, J[i]['cam'], pl.S, J[i].get('halo', .35)), z, J[i]['cam'], pl.ph[i], J[i]['phares'])
+        if npz: x = pinceaux(eblouir(rayons(x, z, J[i]['cam'], pl.S, J[i].get('rayons', .12)), z, J[i]['cam'], pl.S, J[i].get('halo', .35)), z, J[i]['cam'], pl.ph[i], J[i]['phares']); x = phares_face(x, z, J[i]['cam'], pl.ph[i], J[i]['voile']) if J[i].get('voile') else x
         x = em.poser(bouge(x.astype(np.float32), v, z), z, i); x = pl.poser(x, z, i) * np.array([.84, 1., 1.24], np.float32) if npz else x; x = go.poser(x.astype(np.float32), i, pl.S, J[i]['cam'], f_go) if f_go else x; x = optique(x.astype(np.float32), J[i].get('optique', 1.) * float(os.environ.get('OPTIQUE', 1)), sur) if sur > 1 else x; x = refroidir(x, J[i]['froid']) if J[i].get('froid') else x; tire(x, s, ex * J[i].get('expo', 1.), i + 1, 1.52 if npz else 1.42, (1.04 if npz else 1.16) * J[i].get('sat', 1.), (1., 1., 1.), deux=((.92, .99, 1.09), (1.01, 1., .99)) if npz else None, objectif=.40 if npz else 1., trainee=(.55 if sur > 1 else .25) if npz else 1., vign=.62 if sur > 1 else .32, grain=1. + 1.5 * f_gr, look=dict(nom=look, sujet=fenetre(*repere(J[i]['cam']), pl.av[i], x.shape[1] / x.shape[0], sur)) if look else None)
 
 

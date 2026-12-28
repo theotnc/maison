@@ -21,11 +21,11 @@ class Embruns:
         for i in range(M['prise']['a'] + 2 if gp else M['arret'] + 1):
             q = s.J[i]; v = q['v']
             if v < .3: continue
-            k = min(1, v / 9)
-            for x, w in ((0., .7), (2.576, 1.25)):
+            k = min(1, v / 9); c_ = 24. / IPS
+            for x, w in ((0., .7 * c_), (2.576, 1.25 * c_)):
                 for y in (-.74, .74):
                     for _ in range(g.poisson(2.6 * w * k)):
-                        t = (i + g.random()) / IPS; nue(t, (q['avance'] + x + .3 + g.normal(0, .12), y + g.normal(0, .10), .08 + .16 * g.random()), (-v * g.uniform(.25, .60), np.sign(y) * abs(g.normal(.2, .5)), g.uniform(.2, 1.0) * k), g.uniform(.10, .20), g.uniform(.6, 1.4), g.uniform(1.0, 2.4), g.uniform(.05, .12) * w * k, .7)
+                        t = (i + g.random()) / IPS; nue(t, (q['avance'] + x + .3 + g.normal(0, .12), y + g.normal(0, .10), .08 + .16 * g.random()), (-v * g.uniform(.25, .60), np.sign(y) * abs(g.normal(.2, .5)), g.uniform(.2, 1.0) * k), g.uniform(.10, .20), g.uniform(.6, 1.4), g.uniform(1.0, 2.4), g.uniform(.05, .12) * w / c_ * k, .7)
                     for _ in range(g.poisson(16 * w * k)):
                         a = g.uniform(.15, 1.25); u = v * g.uniform(.15, .75); goutte((i + g.random()) / IPS, (q['avance'] + x + .32, y + g.normal(0, .07), .05 + .1 * g.random()), (-v + u * np.cos(a) + v * .55, g.normal(0, .9) * k, u * np.sin(a) * .75), g.uniform(.0012, .0038))
                     for _ in range(g.poisson(110 * w * k) if gp else 0): goutte((i + g.random()) / IPS, (q['avance'] + x + g.normal(.02, .10), y + np.sign(y) * .11, .012), (-v * g.uniform(.30, .92), np.sign(y) * g.gamma(2., .95), g.gamma(2., .62)), g.uniform(.0009, .0030))

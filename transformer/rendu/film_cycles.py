@@ -35,8 +35,9 @@ fl = float(opt.get('flou', 0)); r.use_motion_blur = fl > 0; r.motion_blur_shutte
 if 'prises' in opt:      # chaque gros plan dans son dossier : D/nom/film_XXXX.exr
     for o_ in bpy.data.objects:
         if o_.type == 'MESH' and o_.modifiers and fl > 0: o_.cycles.use_deform_motion = False
-    import gros_plans; gros_plans.habiller(bpy, sc)
-    for js in opt['prises'].split(','):
+    import gros_plans, json; L_ = opt['prises'].split(','); robot = json.load(open(L_[0]))[0]['_']['prise'].get('genre') == 'robot'
+    if not robot: gros_plans.habiller(bpy, sc)
+    for js in L_:
         p = gros_plans.prise(bpy, sc, js); d_ = f"{D}/{p['nom']}"; os.makedirs(d_, exist_ok=True)
         for i in ([int(x) for x in opt['images'].split(',')] if 'images' in opt else range(p['de'], p['a'], int(opt.get('pas', 1)))):
             f = f'{d_}/film_{i:04d}'

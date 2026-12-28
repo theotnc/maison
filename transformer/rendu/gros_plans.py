@@ -1,38 +1,18 @@
-"""Gros plans de la voiture qui roule : caméra fixée à la carrosserie, sur le passage à vitesse constante du film.
+"""Ce que Blender doit savoir des prises écrites par roulage.py : la voiture qui roule, les matières vues de près, la caméra.
 
-    python rendu/gros_plans.py [orage_cote.json] [dossier]      # écrit gp_<nom>.json : le même film, avec une autre caméra sur les images 4 à 28
+    film_cycles.py … --flou=.5 --prises=gp_phare.json,gp_passage.json      # flou de mouvement compris : la route et les roues filent, la voiture reste nette
 
-Chaque fichier garde les 552 images de l'original (pluie, brouillard et embruns s'y lisent sans rien changer) ; `prise` donne le nom et les images utiles, `vcam` la vitesse de la caméra, pour que la pluie file dans l'objectif.
-Se calcule avec film_cycles.py --prises=…, flou de mouvement compris : la route et les roues filent, la voiture reste nette. Repère : mètres, origine sous l'essieu avant, avant vers -X, droite vers +Y."""
-import json, math, os, sys, numpy as np
-A = np.asarray; IPS = 24; P3 = A([[1, 0, 0], [0, 0, 1], [0, -1, 0]], float); DE, FIN = 4, 28
-# nom : œil et visée au début, œil et visée à la fin, champ vertical, roulis, point sur lequel on fait la mise au point, ouverture, force des phares, exposition
-PRISES = {
-    'phare': ((-1.50, -1.16, .72), (-.56, -.50, .885), (-1.36, -1.06, .75), (-.55, -.58, .885), 24, 0, (-.62, -.69, .90), 5.6, .9, 1.05),
-    'roue': ((-.98, -1.56, .25), (.06, -.72, .345), (-.86, -1.50, .23), (.06, -.72, .345), 35, -2, (0, -.82, .36), 5.6, 4.5, 2.5),
-    'retro': ((1.50, -1.15, 1.255), (.74, -.985, 1.185), (1.42, -1.11, 1.25), (.74, -.985, 1.185), 22, 0, (.45, -.92, 1.17), 14., 4.5, 1.10),
-    'parebrise': ((-.66, -.36, 1.22), (1.0, .10, 1.36), (-.54, -.30, 1.25), (1.0, .10, 1.36), 36, 2, (.75, .05, 1.32), 5.6, 4.5, 1.15),
-    'vitres': ((2.95, -1.36, 1.20), (.90, -.80, 1.245), (2.70, -1.30, 1.21), (.85, -.80, 1.245), 34, 0, (1.7, -.76, 1.25), 5.6, 4.5, 1.05),
-    'feu': ((4.40, -1.36, .34), (3.25, -.66, .76), (4.22, -1.28, .38), (3.25, -.66, .76), 33, 2, (3.38, -.76, .80), 5.6, 4.5, 1.35),
-    'calandre': ((-2.10, .54, .20), (-.5, -.08, .78), (-1.80, .46, .24), (-.5, -.08, .78), 40, -2, (-.70, 0., .75), 5.6, 2.2, 1.10)}
-
-
-def principal(src, D):
-    T = json.load(open(src)); m, J = T[0]['_'], T[1:]; sur = m['surcadre']; av = A([e['avance'] for e in J])
-    for q, (nom, (o0, v0, o1, v1, ch, ro, pt, ouv, phares, expo)) in enumerate(PRISES.items()):
-        K = [dict(e) for e in J]; r = np.random.default_rng(40 + q); ph = r.uniform(0, 6.28, (5, 3)); t = np.arange(len(J)) / IPS; tr = [sum(a * np.sin(2 * np.pi * f * t + p) for a, f, p in zip((.5, .3, .2), (3.1, 7.3, 11.2), ph[k])) for k in range(5)]; O = {}
-        for i in range(DE - 2, FIN + 3):
-            u = np.clip((i - DE) / (FIN - DE), 0, 1); o = A(o0) * (1 - u) + A(o1) * u + [av[i], 0, 0]; v = A(v0) * (1 - u) + A(v1) * u + [av[i], 0, 0]; o = o + [tr[0][i] * .0012, tr[1][i] * .0015, tr[2][i] * .0022]; v = v + [0, tr[3][i] * .0030, tr[4][i] * .0036]; O[i] = o      # la caméra est vissée sur la voiture : petite vibration, pas de flottement
-            K[i].update(cam=dict(p=(P3 @ o).tolist(), c=(P3 @ v).tolist(), f=float(np.degrees(2 * np.arctan(sur * np.tan(np.radians(ch) / 2)))), r=float(ro + tr[2][i] * .10)), mise=float(np.linalg.norm(A(pt) + [av[i], 0, 0] - o)), ouv=ouv, optique=.55, phares=phares, brume=.34, expo=expo, sat=1., plan=0)
-        for i in range(DE - 1, FIN + 2): K[i]['vcam'] = ((O[i + 1] - O[i - 1]) * IPS / 2).tolist()
-        json.dump([dict(_=dict(m, coupes=[DE, FIN], prise=dict(nom=nom, de=DE, a=FIN, decalage=[float(a) for a in av[DE - 1:FIN + 2]])))] + K, open(f'{D}/gp_{nom}.json', 'w')); print(nom, 'œil à', round(K[DE]['mise'], 2), 'm du sujet,', round(K[DE]['vcam'][0], 1), 'm/s')
+habiller() prépare les matières une fois par rendu ; prise() pose la conduite, la caméra et les lumières d'une prise. Une prise du genre « robot » garde l'animation du film et ne change que la caméra.
+Repère : mètres, origine sous l'essieu avant à l'arrêt, avant vers -X, droite vers +Y."""
+import json, math, numpy as np
+A = np.asarray; TRAINS = ('roue_', 'essieu_', 'fusee_')
 
 
 def _suit(nom, noms):
     return next(x for x in noms[nom].node_tree.nodes if x.type == 'BSDF_PRINCIPLED')
 
 
-def optique(ma, centres, r, S, fond):
+def optique(ma, centres, r, S, fond, freins=False):
     """Verre de feu : petits prismes moulés et ampoule derrière, au lieu d'une couleur lumineuse unie."""
     nt, li, b = ma.node_tree.nodes, ma.node_tree.links.new, _suit(ma.name, {ma.name: ma}); g = nt.new('ShaderNodeNewGeometry'); q = nt.new('ShaderNodeSeparateXYZ'); li(g.outputs['Position'], q.inputs[0])
     def m(op, *v):
@@ -44,23 +24,14 @@ def optique(ma, centres, r, S, fond):
     y, z = m('ABSOLUTE', q.outputs[1]), q.outputs[2]; h = m('ADD', m('MULTIPLY', m('ABSOLUTE', m('SINE', m('MULTIPLY', y, math.pi / .0085))), .7), m('MULTIPLY', m('ABSOLUTE', m('SINE', m('MULTIPLY', z, math.pi / .0085))), .7)); bu = nt.new('ShaderNodeBump'); bu.inputs['Distance'].default_value = .0016; bu.inputs['Strength'].default_value = .9; li(h, bu.inputs['Height']); li(bu.outputs[0], b.inputs['Normal'])
     t = fond
     for yc, zc in centres: d2 = m('ADD', m('POWER', m('SUBTRACT', y, yc), 2.), m('POWER', m('SUBTRACT', z, zc), 2.)); t = m('ADD', t, m('MULTIPLY', S, m('EXPONENT', m('MULTIPLY', d2, -1 / r ** 2))))
-    li(m('MULTIPLY', t, m('ADD', .45, m('MULTIPLY', h, .75))), b.inputs['Emission Strength'])
+    e = m('MULTIPLY', t, m('ADD', .45, m('MULTIPLY', h, .75)))
+    if freins: e = m('MULTIPLY', e, 1.); e.node.name = 'Freins'
+    li(e, b.inputs['Emission Strength'])
 
 
 def habiller(bpy, sc):
     """Ce que la voiture demande vue de près. Une seule fois par rendu.
-    Roues : 104° par image ; reprises sur leur vrai centre et par quarts d'image, sans quoi le flou de mouvement les tord. Vitres : le reflet d'un vrai vitrage. Lampes : une file de luminaires vus par reflet seulement, qui glissent sur le vernis et les vitres. Optiques moulées, dégâts adoucis."""
-    from mathutils import Matrix, Vector
-    bpy.context.preferences.edit.keyframe_new_interpolation_type = 'LINEAR'; R = [o for o in bpy.data.objects if o.name in ('roue_av_d', 'roue_av_g', 'roue_ar_d', 'roue_ar_g')]; M = {o.name: {} for o in R}; av = bpy.data.objects['capot_nez']; X = {}
-    for f in range(DE - 1, FIN + 4):
-        sc.frame_set(f); X[f] = av.matrix_world.translation.x
-        for o in R: M[o.name][f] = o.matrix_world.copy()
-    for o in R:
-        c = A([v[:] for v in o.bound_box]); c = Vector((c.min(0) + c.max(0)) / 2); o.parent = None; o.data.transform(Matrix.Translation(-c)); o.rotation_mode = 'QUATERNION'; o.scale = (1, 1, 1); K = M[o.name]; av_ = None
-        for f in sorted(K)[:-1]:
-            a, b = K[f], K[f + 1]; qa, qb = a.to_quaternion(), b.to_quaternion()
-            for k in (0., .25, .5, .75):
-                q = qa.slerp(qb, k); q.make_compatible(av_) if av_ is not None else None; av_ = q.copy(); o.rotation_quaternion = q; o.location = (a @ c).lerp(b @ c, k); o.keyframe_insert('rotation_quaternion', frame=f + k); o.keyframe_insert('location', frame=f + k)
+    Vitres : le reflet d'un vrai vitrage. Lampes : une file de luminaires vus par reflet seulement, qui glissent sur le vernis et les vitres. Optiques moulées, dégâts adoucis."""
     N = {m.name: m for m in bpy.data.materials}
     for m in N.values():
         u = next((x for x in (m.node_tree.nodes if m.node_tree else ()) if x.type == 'GROUP' and x.node_tree and 'Dégâts' in x.inputs), None)
@@ -69,27 +40,90 @@ def habiller(bpy, sc):
     for k, v in (('Specular IOR Level', .6), ('Coat Weight', 1.), ('Coat Roughness', .015), ('Coat IOR', 1.65)):
         for l in list(b.inputs[k].links): li.remove(l)
         b.inputs[k].default_value = v
-    optique(N['rouge'], [(.765, .80)], .055, 5., .22); optique(N['ambre'], [(.69, .745)], .05, 1.1, .05)
-    rec = bpy.data.collections.get('Reçoit le filet'); x0 = X[DE + 1]
-    for k in range(-9, 10):
-        l = bpy.data.lights.new('Lampe de reflet', 'AREA'); l.shape = 'RECTANGLE'; l.size, l.size_y = .4, 1.5; l.color = (1., .74, .46); l.energy = 26 * math.pi * .6; l.diffuse_factor = .12; o = bpy.data.objects.new('Lampe de reflet', l); o.location = (x0 - 9 + k * 8.5, -4.2 if k % 2 else 2.8, 6.2); o.visible_camera = False; sc.collection.objects.link(o)
+    optique(N['rouge'], [(.765, .80)], .055, 5., .22, True); optique(N['ambre'], [(.69, .745)], .05, 1.1, .05)
+    rec = bpy.data.collections.get('Reçoit le filet')
+    for k in range(19):
+        l = bpy.data.lights.new('Lampe de reflet', 'AREA'); l.shape = 'RECTANGLE'; l.size, l.size_y = .4, 1.5; l.color = (1., .74, .46); l.energy = 26 * math.pi * .6; l.diffuse_factor = .12; o = bpy.data.objects.new('Lampe de reflet', l); o.location = (k * 8.5, -4.2 if k % 2 else 2.8, 6.2); o['rang'] = k; o.visible_camera = False; sc.collection.objects.link(o)
         if rec: o.light_linking.receiver_collection = rec
+    so = bpy.data.objects.get('Contre-jour'); V = bpy.data.collections.get('Éclairé par les projecteurs')
+    if so and V:      # deux soleils, un pour le décor, un pour la voiture : on peut masquer le second comme avec un drapeau sur un tournage
+        a, c = bpy.data.collections.new('Soleil : voiture'), bpy.data.collections.new('Soleil : sans la voiture'); q = so.copy(); q.data = so.data.copy(); q.name = 'Soleil sur la voiture'; sc.collection.objects.link(q)
+        for o in V.all_objects: a.objects.link(o); c.objects.link(o)
+        for x in c.collection_objects: x.light_linking.link_state = 'EXCLUDE'
+        q.light_linking.receiver_collection = a; so.light_linking.receiver_collection = c
     for n, f in (('Banc doré', .30), ('Filet froid', .25)):
         if n in bpy.data.objects: bpy.data.objects[n].data.energy *= f
 
 
+def _cles(o, chemin, f, v):
+    setattr(o, chemin, v); o.keyframe_insert(chemin, frame=f)
+
+
+def _oublier(x):
+    """Retire l'animation d'un objet ou d'une donnée ; la dernière valeur calculée reste."""
+    x.animation_data_clear()
+
+
+def passages_de_roue(bpy, S, R0i):
+    """Fonds noirs des passages de roue : sans eux, le soleil rasant allume la mécanique du robot derrière les roues."""
+    ma = bpy.data.materials.new('passage de roue'); ma.use_nodes = True; b = _suit(ma.name, {ma.name: ma}); b.inputs['Base Color'].default_value = (.0012, .0012, .0013, 1); b.inputs['Roughness'].default_value = .9; b.inputs['Specular IOR Level'].default_value = .05; V, F = [], []
+    for x in (0., 2.576):
+        for c in (-1, 1):
+            an = np.radians(np.linspace(14, 166, 40)); k = len(V)
+            for a in an: V += [(x + .47 * math.cos(a), c * .85, .36 + .47 * math.sin(a)), (x + .364 * math.cos(a), c * .85, .36 + .364 * math.sin(a))]      # couronne au ras du pneu, dans l'ombre de l'aile : les membres repliés du robot arrivent jusque-là
+            for i in range(len(an) - 1): j = k + 2 * i; F += [(j, j + 1, j + 3, j + 2)]
+    me = bpy.data.meshes.new('Passages de roue'); me.from_pydata(V, [], F); me.materials.append(ma); o = bpy.data.objects.new('Passages de roue', me); bpy.context.scene.collection.objects.link(o); o.parent = S; o.matrix_parent_inverse = R0i
+
+
+def rouler(bpy, sc, J, ref):
+    """Fait rouler la voiture : toute la caisse suit la matrice écrite par roulage.py, les trains restent au contact de la route et les roues tournent sur leur vrai centre."""
+    from mathutils import Euler, Matrix, Vector
+    S = bpy.data.objects['Squelette']; mt = lambda v: Matrix([v[4 * k:4 * k + 4] for k in range(4)])
+    if 'repos' not in S:      # une seule fois : fige la pose de la voiture fermée, détache les trains
+        sc.frame_set(ref['image'] + 1); T = [o for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith(TRAINS)]; W = {o.name: o.matrix_world.copy() for o in T}; tem = {n: bpy.data.objects[n].matrix_world.copy() for n in ('capot_nez', 'hayon') if n in bpy.data.objects}; _oublier(S); bpy.context.view_layer.update()
+        ec = max((tem[n].translation - bpy.data.objects[n].matrix_world.translation).length for n in tem); print('trains :', *sorted(W), '; écart de pose', round(ec * 1000, 3), 'mm', flush=True); assert ec < 1e-4
+        S['repos'] = [x for l in (mt(ref['racine']).inverted() @ S.matrix_world) for x in l]
+        passages_de_roue(bpy, S, mt(S['repos']).inverted())
+        for o in T:
+            m = W[o.name].copy(); m.translation.x -= ref['avance']; b = [m @ Vector(c) for c in o.bound_box]; c = Vector([(min(q[k] for q in b) + max(q[k] for q in b)) / 2 for k in range(3)]); o.parent = None; o.data.transform(Matrix.Translation(-c) @ m); o.rotation_mode = 'XYZ'; o.scale = (1, 1, 1); o.rotation_euler = (0, 0, 0); o['c'] = c; o.location = c
+    R0 = mt(S['repos']); S.rotation_mode = 'QUATERNION'; av = None; T = [o for o in bpy.data.objects if 'c' in o]
+    for x in [S, *T]: _oublier(x)
+    for i, e in enumerate(J):
+        f = i + 1; l, q, z = (mt(e['caisse']) @ R0).decompose(); q.make_compatible(av) if av is not None else None; av = q.copy(); S.scale = z; _cles(S, 'location', f, l); _cles(S, 'rotation_quaternion', f, q)
+        for o in T:
+            c = o['c']; _cles(o, 'location', f, (c[0] + e['avance'], c[1], c[2]))
+            if o.name.startswith('roue_'): _cles(o, 'rotation_euler', f, (0, (e['avance'] - ref['avance']) / .354, 0))
+
+
 def prise(bpy, sc, js):
-    """Remplace la caméra du fichier par celle d'un gros plan ; les grandes sources de lumière voyagent avec la voiture."""
+    """Pose une prise : la voiture (si elle roule), la caméra, les phares, les feux stop, et les grandes sources de lumière qui voyagent avec elle."""
     from mathutils import Matrix, Vector
-    T = json.load(open(js)); m = T[0]['_']; J = T[1:]; p = m['prise']; ca = sc.camera; ca.animation_data_clear(); ca.data.animation_data_clear(); b = lambda v: Vector((v[0], -v[2], v[1])); av = None; nt = bpy.data.materials['phare'].node_tree; nt.animation_data_clear(); nt.nodes['Allumage'].inputs[1].default_value = J[p['de']]['phares'] * 3
-    for i in range(p['de'] - 1, p['a'] + 2):
+    bpy.context.preferences.edit.keyframe_new_interpolation_type = 'LINEAR'; T = json.load(open(js)); m = T[0]['_']; J = T[1:]; p = m['prise']; roule = p.get('genre') == 'roule'; ca = sc.camera; _oublier(ca); _oublier(ca.data); b = lambda v: Vector((v[0], -v[2], v[1])); av = None; I = range(p['de'] - 2, p['a'] + 2)
+    if roule:
+        rouler(bpy, sc, J, p['ref']); nt = bpy.data.materials['phare'].node_tree; _oublier(nt); nt.nodes['Allumage'].inputs[1].default_value = J[p['de']]['phares'] * 3
+        for x in 'dg': l = bpy.data.objects['Faisceau ' + x].data; _oublier(l); l.energy = 42. * J[p['de']]['phares']
+        fr = bpy.data.materials['rouge'].node_tree; _oublier(fr); fr.nodes['Freins'].inputs[1].default_value = 1.
+        nr = bpy.data.materials['route'].node_tree      # l'eau de la route ondule au ralenti, comme le reste
+        if nr.animation_data and 'ralenti' not in nr:
+            nr['ralenti'] = 1; ac = nr.animation_data.action; C = getattr(ac, 'fcurves', None) or ac.layers[0].strips[0].channelbags[0].fcurves
+            for c in C:
+                for k in c.keyframe_points: k.co[1] *= 24. / m.get('ips', 24)
+                c.update()
+        x0 = [J[p['de']]['avance'], J[p['a']]['avance']]; so = bpy.data.objects.get('Contre-jour')
+        if so: so['e0'] = so.get('e0', so.data.energy); bpy.data.objects['Soleil sur la voiture'].data.energy = so['e0'] * p.get('eclat', 1.)
+        for x in bpy.data.materials:      # usure de la peinture, plan par plan
+            u = next((q for q in (x.node_tree.nodes if x.node_tree else ()) if q.type == 'GROUP' and q.node_tree and 'Dégâts' in q.inputs), None)
+            if u: u['d0'] = u.get('d0', u.inputs['Dégâts'].default_value); u.inputs['Dégâts'].default_value = u['d0'] * p.get('degats', 1.)
+        for o in bpy.data.objects:
+            if 'rang' in o: o.location.x = min(x0) - 70 + o['rang'] * 8.5
+    for i in I:
         e = J[i]; o, c = b(e['cam']['p']), b(e['cam']['c']); f = i + 1; q = (c - o).to_track_quat('-Z', 'Y') @ Matrix.Rotation(math.radians(e['cam']['r']), 4, 'Z').to_quaternion()
         if av is not None: q.make_compatible(av)
-        av = q; ca.location = o; ca.rotation_quaternion = q; ca.data.lens = 12. * m['surcadre'] / math.tan(math.radians(e['cam']['f']) / 2); ca.data.dof.focus_distance = e['mise']; ca.data.dof.aperture_fstop = e['ouv']
-        ca.keyframe_insert('location', frame=f); ca.keyframe_insert('rotation_quaternion', frame=f); ca.data.keyframe_insert('lens', frame=f); ca.data.dof.keyframe_insert('focus_distance', frame=f)
-        for n in ('Banc doré', 'Filet froid'):
+        av = q; _cles(ca, 'location', f, o); _cles(ca, 'rotation_quaternion', f, q); _cles(ca.data, 'lens', f, 12. * m['surcadre'] / math.tan(math.radians(e['cam']['f']) / 2)); _cles(ca.data.dof, 'focus_distance', f, e['mise']); _cles(ca.data.dof, 'aperture_fstop', f, e['ouv'])
+        if roule and 'frein' in e: _cles(fr.nodes['Freins'].inputs[1], 'default_value', f, 1. + 5. * e['frein'])
+        for n in ('Banc doré', 'Filet froid') if roule else ():
             l = bpy.data.objects.get(n)
-            if l: l['x0'] = l.get('x0', l.location.x); l.location.x = l['x0'] + e['avance']; l.keyframe_insert('location', frame=f)
+            if l: l['x0'] = l.get('x0', l.location.x); l['e0'] = l.get('e0', l.data.energy); l.data.energy = l['e0'] * (p.get('banc', 1.) if n == 'Banc doré' else 1.); _cles(l, 'location', f, (l['x0'] + e['avance'], l.location.y, l.location.z))
     mi, r = bpy.data.materials['miroir'], bpy.data.objects['retro_g']; bs = _suit('miroir', {'miroir': mi}); k = r.material_slots.find('miroir')
     if p['nom'] == 'retro' and 'Vers la route' not in mi.node_tree.nodes:      # la glace se règle vers la route derrière, un peu de flanc au bord
         i = (p['de'] + p['a']) // 2; sc.frame_set(i + 1); P = [q for q in r.data.polygons if q.material_index == k]; w = r.matrix_world; n = sum((q.normal * q.area for q in P), Vector()); n = (w.to_3x3() @ n).normalized(); c = w @ (sum((q.center * q.area for q in P), Vector()) / sum(q.area for q in P)); d = (c - b(J[i]['cam']['p'])).normalized(); n = n if n.dot(d) < 0 else -n; v = (Vector((1, -.05, .015)).normalized() - d).normalized(); print('glace tournée de', round(math.degrees(n.angle(v)), 1), '°', flush=True)
@@ -103,5 +137,3 @@ def prise(bpy, sc, js):
             z = mi.node_tree.nodes.new('ShaderNodeVectorMath'); z.operation = 'NORMALIZE'; mi.node_tree.links.new(x.outputs[0], z.inputs[0]); mi.node_tree.links.new(z.outputs[0], bs.inputs[e])
     return p
 
-
-if __name__ == '__main__': D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'travail', 'trames'); a = sys.argv[1:]; a += [D + '/orage_cote.json', D][len(a):]; principal(*a[:2])
