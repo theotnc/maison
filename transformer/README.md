@@ -45,6 +45,9 @@ Il faut Python avec shapely, triangle, scipy, manifold3d et embreex, plus Playwr
     rendu/montage.sh travail/film.mp4 16 travail/tirage image
     python rendu/image_cycles.py travail/film.blend tete.exr 400 regard 1440 1440 64 studio_small_09_4k.hdr      # image fixe
     python rendu/preparer_blend.py travail/transformer.blend travail/transformer-xj.blend studio_small_09_4k.hdr      # fichier à livrer : studio du film, prêt à rendre
+    python rendu/tour_studio.py travail/transformer.blend travail/tour 720x900 16 --hdr=studio_small_09_4k.hdr      # robot debout en studio gris : tour complet ou angles choisis
+
+Le dossier `partage/` prépare les modèles à réutiliser ailleurs : la Jeep seule et le robot seul, en GLB et en fichier Blender.
 
     # le film « ras du sol » : arrivée sur la route, transformation, caméra à 15 cm du bitume, décor réel
     python rendu/ras_du_sol.py travail/mv travail/trames/ras.json         # mouvements, caméra, appuis ; --camera ne refait que la prise de vue

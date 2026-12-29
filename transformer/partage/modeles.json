@@ -1,0 +1,80 @@
+{
+ "jeep": {
+  "id": "jeep",
+  "nom": "Jeep Cherokee XJ, 2000",
+  "desc": "La voiture d’origine, diesel et volant à droite, sans aucune pièce du robot. Chaque pièce est un objet séparé, nommé en français.",
+  "fichier": "modeles/jeep-cherokee-xj-2000.glb",
+  "zip": "jeep-cherokee-xj-2000.zip",
+  "faits": [
+   [
+    "Pièces",
+    "1 651"
+   ],
+   [
+    "Triangles affichés",
+    "7,3 millions"
+   ],
+   [
+    "Matières",
+    "91"
+   ],
+   [
+    "Coordonnées de texture",
+    "oui"
+   ]
+  ],
+  "angle": [
+   -0.78,
+   0.24,
+   0.6
+  ],
+  "recul": 7.6,
+  "haut": 3.2,
+  "large": 1.55,
+  "note": "Jeep Cherokee XJ 2000, 2.5 TD, volant à droite. Modèle seul, sans le robot.\nFormat GLB (glTF 2.0), géométrie compressée avec Draco.\nUnité : le mètre. Axe Y vers le haut, avant de la voiture vers -X.\nBlender : Fichier, Importer, glTF 2.0.\nthree.js : GLTFLoader avec DRACOLoader.\n"
+ },
+ "robot": {
+  "id": "robot",
+  "nom": "Robot",
+  "desc": "Le robot seul, debout, avec son squelette. Le curseur rejoue la transformation depuis la voiture arrêtée.",
+  "fichier": "modeles/robot-xj.glb",
+  "zip": "robot-xj.zip",
+  "faits": [
+   [
+    "Pièces",
+    "963"
+   ],
+   [
+    "Triangles",
+    "2,6 millions"
+   ],
+   [
+    "Hauteur, tête comprise",
+    "5,2 m"
+   ],
+   [
+    "Os du squelette",
+    "369"
+   ],
+   [
+    "Transformation",
+    "19 s, 24 images par seconde"
+   ]
+  ],
+  "angle": [
+   -0.88,
+   -0.02,
+   0.47
+  ],
+  "recul": 13.2,
+  "haut": 5.2,
+  "large": 0.95,
+  "note": "Robot tiré de la Jeep Cherokee XJ 2000. Modèle seul, sans décor.\nFormat GLB (glTF 2.0), géométrie compressée avec Draco, allégée à 0,6 mm près.\nSquelette de 369 os et une animation nommée Transformation : la voiture arrêtée au début, le robot debout à la fin.\nSans animation, le robot est debout.\nUnité : le mètre. Axe Y vers le haut, face du robot vers -X.\nLes matières sont simples (couleur, métal, rugosité). Les matières usées du film n'existent que dans le fichier Blender.\nBlender : Fichier, Importer, glTF 2.0.\nthree.js : GLTFLoader avec DRACOLoader.\n",
+  "centre": [
+   0.35,
+   2.45,
+   0
+  ],
+  "sol": 0.0
+ }
+}

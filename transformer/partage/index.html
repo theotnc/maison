@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Jeep XJ et robot, modèles 3D</title>
+<meta name="claude:search" content="Deux modèles 3D à tourner et à télécharger : une Jeep Cherokee XJ 2000 diesel noire, et le robot construit avec ses pièces. Vue 3D sur fond gris clair, curseur de transformation pour le robot, un bouton de téléchargement par modèle au format GLB.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light;--sol:#cfd0ce;--papier:#f4f4f2;--encre:#141414;--doux:#565856;--vif:#d63a12}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--papier);color:var(--encre);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:100vh;min-height:100dvh}
+#scene{position:sticky;top:0;height:100vh;height:100dvh;background:radial-gradient(120% 90% at 50% 42%,#dcdddb,#c3c5c3 60%,#adb0af);overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+#attente{position:absolute;inset:auto 24px 24px;max-width:320px;font-size:15px}
+#attente i{display:block;height:4px;margin-top:8px;background:#0002}
+#attente b{display:block;height:100%;width:0;background:var(--encre)}
+aside{padding:28px 28px 40px;display:flex;flex-direction:column;gap:22px}
+h1{margin:0;font-size:32px;line-height:1.05;font-weight:600;letter-spacing:-.01em}
+h2{margin:0;font-size:18px;font-weight:600}
+p{margin:0;color:var(--doux);max-width:60ch}
+nav{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1.5px solid var(--encre)}
+button{font:inherit;font-weight:500;color:inherit;background:none;border:0;min-height:48px;padding:0 16px;cursor:pointer}
+nav button[aria-pressed=true]{background:var(--encre);color:var(--papier)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--vif);outline-offset:2px}
+#prendre{background:var(--vif);color:#fff;min-height:56px;font-size:17px;font-weight:600;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%}
+#prendre:disabled{background:#8a8c8a;cursor:default}
+dl{display:grid;grid-template-columns:auto 1fr;gap:7px 18px;margin:0}
+dt{color:var(--doux)}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+#mouvement{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center}
+#mouvement button{border:1.5px solid var(--encre);min-width:104px}
+input[type=range]{width:100%;height:44px;accent-color:var(--vif);margin:0}
+#mot{min-height:1.5em;color:var(--encre)}
+@media(max-width:860px){main{display:block}#scene{position:relative;height:62vh;height:62dvh}aside{padding:22px 18px 40px}h1{font-size:28px}}
+</style>
+</head>
+<body>
+<main>
+<div id="scene"><canvas id="vue" aria-label="Modèle en 3D, à tourner au doigt ou à la souris"></canvas><div id="attente"><span id="attente-mot">Chargement du modèle</span><i><b id="barre"></b></i></div></div>
+<aside>
+<h1>Jeep XJ et robot</h1>
+<nav aria-label="Modèle affiché"><button id="b-jeep" aria-pressed="true">Jeep seule</button><button id="b-robot" aria-pressed="false">Robot seul</button></nav>
+<div><h2 id="nom"></h2><p id="desc"></p></div>
+<div id="mouvement" hidden><button id="jouer">Lecture</button><input id="temps" type="range" min="0" max="1000" value="1000" aria-label="Avancement de la transformation"></div>
+<dl id="faits"></dl>
+<div><button id="prendre" disabled><span>Télécharger</span><span id="poids"></span></button><p id="mot" role="status"></p></div>
+<p>Le fichier téléchargé est un ZIP qui contient le modèle au format GLB. Blender, three.js et la plupart des moteurs 3D l’ouvrent, à condition de lire la compression Draco. L’unité est le mètre et l’axe Y pointe vers le haut.</p>
+</aside>
+</main>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+<script type="module">
+import * as T from 'three';
+import { GLTFLoader } from './lib/GLTFLoader.js';
+import { DRACOLoader } from './lib/DRACOLoader.js';
+import { OrbitControls } from './lib/OrbitControls.js';
+import { RoomEnvironment } from './lib/RoomEnvironment.js';
+import { zip } from './lib/fflate.module.js';
+
+const MODELES = {"jeep": {"id": "jeep", "nom": "Jeep Cherokee XJ, 2000", "desc": "La voiture d’origine, diesel et volant à droite, sans aucune pièce du robot. Chaque pièce est un objet séparé, nommé en français.", "fichier": "modeles/jeep-cherokee-xj-2000.glb", "zip": "jeep-cherokee-xj-2000.zip", "faits": [["Pièces", "1 651"], ["Triangles affichés", "7,3 millions"], ["Matières", "91"], ["Coordonnées de texture", "oui"]], "angle": [-0.78, 0.24, 0.6], "recul": 7.6, "haut": 3.2, "large": 1.55, "note": "Jeep Cherokee XJ 2000, 2.5 TD, volant à droite. Modèle seul, sans le robot.\nFormat GLB (glTF 2.0), géométrie compressée avec Draco.\nUnité : le mètre. Axe Y vers le haut, avant de la voiture vers -X.\nBlender : Fichier, Importer, glTF 2.0.\nthree.js : GLTFLoader avec DRACOLoader.\n", "octets": 17262344, "poids": "17 Mo"}, "robot": {"id": "robot", "nom": "Robot", "desc": "Le robot seul, debout, avec son squelette. Le curseur rejoue la transformation depuis la voiture arrêtée.", "fichier": "modeles/robot-xj.glb", "zip": "robot-xj.zip", "faits": [["Pièces", "963"], ["Triangles", "2,6 millions"], ["Hauteur, tête comprise", "5,2 m"], ["Os du squelette", "369"], ["Transformation", "19 s, 24 images par seconde"]], "angle": [-0.88, -0.02, 0.47], "recul": 13.2, "haut": 5.2, "large": 0.95, "note": "Robot tiré de la Jeep Cherokee XJ 2000. Modèle seul, sans décor.\nFormat GLB (glTF 2.0), géométrie compressée avec Draco, allégée à 0,6 mm près.\nSquelette de 369 os et une animation nommée Transformation : la voiture arrêtée au début, le robot debout à la fin.\nSans animation, le robot est debout.\nUnité : le mètre. Axe Y vers le haut, face du robot vers -X.\nLes matières sont simples (couleur, métal, rugosité). Les matières usées du film n'existent que dans le fichier Blender.\nBlender : Fichier, Importer, glTF 2.0.\nthree.js : GLTFLoader avec DRACOLoader.\n", "centre": [0.35, 2.45, 0], "sol": 0.0, "octets": 18917356, "poids": "19 Mo"}};
+const $ = i => document.getElementById(i), dl = new Map(); let cour = null, melangeur = null, duree = 0, joue = false, sale = true, telecharge = null;
+
+const rendu = new T.WebGLRenderer({ canvas: $('vue'), antialias: true, alpha: true }); rendu.toneMapping = T.ACESFilmicToneMapping; rendu.toneMappingExposure = 1.0; rendu.shadowMap.enabled = true; rendu.shadowMap.type = T.PCFSoftShadowMap; rendu.shadowMap.autoUpdate = false;
+const scene = new T.Scene(); scene.environment = new T.PMREMGenerator(rendu).fromScene(new RoomEnvironment(), .03).texture; scene.environmentIntensity = .42;
+const cle = new T.DirectionalLight('#fff', 2.6); cle.castShadow = true; cle.shadow.mapSize.set(2048, 2048); cle.shadow.bias = -.0004; cle.shadow.normalBias = .02; const contre = new T.DirectionalLight('#dfe8ff', 1.6); scene.add(cle, cle.target, contre, contre.target);
+const sol = new T.Mesh(new T.PlaneGeometry(200, 200), new T.ShadowMaterial({ opacity: .34 })); sol.rotation.x = -Math.PI / 2; sol.receiveShadow = true; scene.add(sol);
+const cam = new T.PerspectiveCamera(28, 1, .05, 200), ctl = new OrbitControls(cam, $('vue')); ctl.enableDamping = true; ctl.maxPolarAngle = Math.PI * .56; ctl.addEventListener('change', () => { sale = true; });
+const draco = new DRACOLoader().setDecoderPath('./lib/draco/').setDecoderConfig({ type: 'js' }), lecteur = new GLTFLoader().setDRACOLoader(draco);
+
+function taille() { const e = $('scene'), w = e.clientWidth, h = e.clientHeight; rendu.setPixelRatio(Math.min(devicePixelRatio, 2)); rendu.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); sale = true; }
+const ro = new ResizeObserver(taille); ro.observe($('scene'));
+
+async function lire(m) {
+  if (dl.has(m.id)) return dl.get(m.id);
+  const r = await fetch(m.fichier); if (!r.ok) throw new Error('fichier introuvable (' + r.status + ')');
+  const bouts = []; let n = 0; const l = r.body.getReader();
+  for (;;) { const { done, value } = await l.read(); if (done) break; bouts.push(value); n += value.length; if (cour === m.id) { $('barre').style.width = Math.min(100, n / m.octets * 100) + '%'; $('attente-mot').textContent = `Chargement : ${(n / 1e6).toFixed(1).replace('.', ',')} Mo sur ${(m.octets / 1e6).toFixed(1).replace('.', ',')}`; } }
+  const b = new Uint8Array(n); let o = 0; for (const x of bouts) { b.set(x, o); o += x.length; }
+  dl.set(m.id, b); return b;
+}
+function cadrer(m) {
+  const b = new T.Box3().setFromObject(m.g.scene, false), c = m.centre ? new T.Vector3(...m.centre) : b.getCenter(new T.Vector3()), h = m.haut, d = m.recul * Math.max(1, m.large / cam.aspect);
+  ctl.target.copy(c); cam.position.set(c.x + d * m.angle[0], c.y + d * m.angle[1], c.z + d * m.angle[2]); ctl.minDistance = h * .25; ctl.maxDistance = d * 2.2; ctl.update();
+  cle.target.position.copy(c); cle.position.set(c.x - 5, c.y + 8, c.z + 6); contre.target.position.copy(c); contre.position.set(c.x + 6, c.y + 5, c.z - 6); const s = cle.shadow.camera, r = h * .95; s.left = s.bottom = -r; s.right = s.top = r; s.near = .5; s.far = 30; s.updateProjectionMatrix(); sol.position.y = m.sol ?? b.min.y; rendu.shadowMap.needsUpdate = true; sale = true;
+}
+function poser(t) { melangeur?.setTime(Math.min(t, duree - 1e-3)); rendu.shadowMap.needsUpdate = true; sale = true; }
+async function montrer(id) {
+  const m = MODELES[id]; cour = id; joue = false; for (const k in MODELES) $('b-' + k).setAttribute('aria-pressed', k === id);
+  $('nom').textContent = m.nom; $('desc').textContent = m.desc; $('poids').textContent = m.poids; $('mot').textContent = ''; $('mouvement').hidden = true; $('jouer').textContent = 'Lecture'; $('prendre').disabled = !dl.has(id) || !telecharge;
+  $('faits').replaceChildren(...m.faits.flatMap(([a, b]) => { const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = a; d.textContent = b; return [t, d]; }));
+  for (const k in MODELES) if (MODELES[k].g) MODELES[k].g.scene.visible = k === id;
+  if (!m.g) {
+    $('attente').hidden = false; $('barre').style.width = 0; sale = true;
+    try {
+      const b = await lire(m); if (cour === id) { $('attente-mot').textContent = 'Mise en place des pièces'; $('prendre').disabled = !telecharge; }
+      await new Promise(r => setTimeout(r, 30)); m.g ??= await lecteur.parseAsync(b.buffer.slice(0), '');
+    } catch (e) { if (cour === id) $('attente-mot').textContent = 'Le modèle ne s’est pas chargé : ' + e.message; return; }
+    m.g.scene.traverse(o => { if (o.isMesh) { const t = [].concat(o.material).some(x => x.transparent); o.castShadow = !t; o.receiveShadow = !t; if (o.isSkinnedMesh) o.frustumCulled = false; } }); scene.add(m.g.scene); m.g.scene.visible = cour === id;
+  }
+  if (cour !== id) return;
+  $('attente').hidden = true; melangeur = null;
+  if (m.g.animations.length) { melangeur = new T.AnimationMixer(m.g.scene); const a = m.g.animations[0]; duree = a.duration; melangeur.clipAction(a).play(); $('mouvement').hidden = false; $('temps').value = 1000; poser(duree); }
+  cadrer(m);
+}
+const horloge = new T.Clock();
+rendu.setAnimationLoop(() => {
+  const dt = Math.min(.05, horloge.getDelta());
+  if (joue && melangeur) { const t = Math.min(duree, melangeur.time + dt); poser(t); $('temps').value = t / duree * 1000; if (t >= duree - .01) { joue = false; $('jouer').textContent = 'Lecture'; } }
+  ctl.update(); if (sale) { sale = false; rendu.render(scene, cam); }
+});
+$('jouer').onclick = () => { joue = !joue; if (joue && melangeur.time > duree - .1) melangeur.setTime(0); $('jouer').textContent = joue ? 'Pause' : 'Lecture'; };
+$('temps').oninput = e => { joue = false; $('jouer').textContent = 'Lecture'; poser(e.target.value / 1000 * duree); };
+for (const k in MODELES) $('b-' + k).onclick = () => montrer(k);
+$('prendre').onclick = async () => {
+  const m = MODELES[cour], b = dl.get(cour); if (!b || !telecharge) return; $('mot').textContent = 'Préparation du fichier';
+  const z = await new Promise((ok, non) => zip({ [m.fichier.split('/').pop()]: [b, { level: 0 }], 'LISEZMOI.txt': new TextEncoder().encode(m.note) }, { consume: false }, (e, d) => e ? non(e) : ok(d))).catch(() => null);
+  if (!z) { $('mot').textContent = 'Le fichier n’a pas pu être préparé.'; return; }
+  try { await telecharge.save({ filename: m.zip, data: new Blob([z]) }); $('mot').textContent = 'Fichier enregistré.'; }
+  catch (e) { $('mot').textContent = e.code === 'declined' ? 'Téléchargement annulé.' : e.code === 'host_unavailable' ? 'Cette application ne peut pas enregistrer de fichier. Ouvre la page dans un navigateur.' : 'Le téléchargement n’a pas abouti. Réessaie dans un instant.'; }
+};
+Promise.resolve(window.claude?.use?.('downloads')).then(d => { telecharge = d || null; if (telecharge) $('prendre').disabled = !dl.has(cour); else $('mot').textContent = 'Le téléchargement n’est pas disponible dans cette vue. Ouvre la page depuis Claude.'; }).catch(() => {});
+window.vue3d = { MODELES, montrer, poser, cam, ctl, rendu, get pret() { return $('attente').hidden; } };
+const h = location.hash.slice(1); montrer(MODELES[h] ? h : 'jeep'); addEventListener('hashchange', () => { const k = location.hash.slice(1); if (MODELES[k]) montrer(k); });
+</script>
+</body>
+</html>
