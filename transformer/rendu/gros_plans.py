@@ -70,6 +70,16 @@ def _cles(o, chemin, f, v):
     setattr(o, chemin, v); o.keyframe_insert(chemin, frame=f)
 
 
+def _droites(*X):
+    """Clés reliées en ligne droite : sinon Blender amortit la première et la dernière, et la caméra glisse sur la voiture pendant que l'obturateur est ouvert (image floue au bord du plan)."""
+    for x in X:
+        ac = x.animation_data and x.animation_data.action
+        for sac in (ac.layers[0].strips[0].channelbags if ac else ()):      # une action peut servir à la fois à l'objet et à ses données
+            for c in sac.fcurves:
+                for k in c.keyframe_points: k.interpolation = 'LINEAR'
+                c.update()
+
+
 def _oublier(x):
     """Retire l'animation d'un objet ou d'une donnée ; la dernière valeur calculée reste."""
     x.animation_data_clear()
@@ -135,6 +145,7 @@ def prise(bpy, sc, js):
         for n in ('Banc doré', 'Filet froid') if roule else ():
             l = bpy.data.objects.get(n)
             if l: l['x0'] = l.get('x0', l.location.x); l['e0'] = l.get('e0', l.data.energy); l.data.energy = l['e0'] * p.get('banc' if n == 'Banc doré' else 'filet', 1.); _cles(l, 'location', f, (l['x0'] + (0. if p.get('fixe') else e['avance']), l.location.y, l.location.z))
+    _droites(ca, ca.data, *(o for o in bpy.data.objects if roule and (o.name in ('Squelette', 'Banc doré', 'Filet froid') or 'c' in o)))
     mi, r = bpy.data.materials['miroir'], bpy.data.objects['retro_g']; bs = _suit('miroir', {'miroir': mi}); k = r.material_slots.find('miroir')
     if p['nom'] == 'retro' and 'Vers la route' not in mi.node_tree.nodes:      # la glace se règle vers la route derrière, un peu de flanc au bord
         i = (p['de'] + p['a']) // 2; sc.frame_set(i + 1); P = [q for q in r.data.polygons if q.material_index == k]; w = r.matrix_world; n = sum((q.normal * q.area for q in P), Vector()); n = (w.to_3x3() @ n).normalized(); c = w @ (sum((q.center * q.area for q in P), Vector()) / sum(q.area for q in P)); d = (c - b(J[i]['cam']['p'])).normalized(); n = n if n.dot(d) < 0 else -n; v = (Vector((1, -.05, .015)).normalized() - d).normalized(); print('glace tournée de', round(math.degrees(n.angle(v)), 1), '°', flush=True)
