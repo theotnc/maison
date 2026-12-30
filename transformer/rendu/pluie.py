@@ -15,10 +15,10 @@ def tirer_diametres(g, n, d0, dmax=5.5): return np.minimum(d0 + g.exponential(1 
 
 
 def simuler(modele, pkl, film, sortie, n_pts=280000, seed=4):
-    P, os_, E, N = pickle.load(open(pkl, 'rb')); J = json.load(open(film))[1:]; n = len(J); g = np.random.default_rng(seed); T = json.load(open(modele + '/robot.json')); B = np.memmap(modele + '/robot.bin', np.uint8, 'r'); K = [k for k in P]; IG = {k: i for i, k in enumerate(K)}
+    P, os_, E, N = pickle.load(open(pkl, 'rb')); J = json.load(open(film))[1:]; n = len(J); g = np.random.default_rng(seed); OBJ = [(o, b) for m in modele.split(',') for b in [np.memmap(m + '/robot.bin', np.uint8, 'r')] for o in json.load(open(m + '/robot.json'))['objets']]; K = [k for k in P]; IG = {k: i for i, k in enumerate(K)}
     # points des surfaces, répartis selon l'aire, avec leur normale
     S = []
-    for o in T['objets']:
+    for o, B in OBJ:      # plusieurs modèles séparés par des virgules : le robot, puis son canon
         if o['g'] not in IG: continue
         v = np.frombuffer(B[o['p']:o['p'] + o['n'] * 12].tobytes(), np.float32).reshape(-1, 3); f = np.frombuffer(B[o['f']:o['f'] + o['i'] * 4].tobytes(), np.uint32).reshape(-1, 3); a, b, c = v[f[:, 0]], v[f[:, 1]], v[f[:, 2]]; S.append((IG[o['g']], a, b - a, c - a))
     ar = [np.linalg.norm(np.cross(s[2], s[3]), axis=1) / 2 for s in S]; tot = sum(x.sum() for x in ar); Q, M, I = [], [], []
@@ -31,7 +31,7 @@ def simuler(modele, pkl, film, sortie, n_pts=280000, seed=4):
     Pc = [P[k] for k in K]; c0 = A([p.mean(0) for p in Pc]); R = np.zeros((n + 2, len(K), 3, 3), np.float32); t = np.zeros((n + 2, len(K), 3), np.float32)
     for j in range(n + 2):
         c1 = A([N[j][k].mean(0) for k in K]); H = A([(p - a).T @ (N[j][k] - b) for p, k, a, b in zip(Pc, K, c0, c1)]); U, _, V = np.linalg.svd(H); s = np.sign(np.linalg.det(np.einsum('nij,njk->nik', U, V))); V = V.copy(); V[:, 2] *= s[:, None]; r = np.einsum('nij,njk->nik', U, V).transpose(0, 2, 1); R[j] = r; t[j] = c1 - np.einsum('nij,nj->ni', r, c0)
-    ph = [np.concatenate([np.frombuffer(B[o['p']:o['p'] + o['n'] * 12].tobytes(), np.float32).reshape(-1, 3) for o in T['objets'] if o['g'] == q and o['m'] in ('verre_optique', 'reflecteur', 'phare')]).mean(0) for q in ('face_d', 'face_g')]; ax = R[1, IG['face_d']].T @ A([-1, 0, -.045])
+    ph = [np.concatenate([np.frombuffer(B[o['p']:o['p'] + o['n'] * 12].tobytes(), np.float32).reshape(-1, 3) for o, B in OBJ if o['g'] == q and o['m'] in ('verre_optique', 'reflecteur', 'phare')]).mean(0) for q in ('face_d', 'face_g')]; ax = R[1, IG['face_d']].T @ A([-1, 0, -.045])
     W3 = np.r_[VENT, -VREF]; W3 /= np.linalg.norm(W3); hm = np.zeros((n, NX, NY), np.uint16); imp, gou, phares = [], [], np.zeros((n, 2, 6), np.float32); flux = PENTE and 8000 / PENTE * np.exp(-PENTE * 1.5) * VREF; aire = PAS * PAS / IPS; k3 = np.ones((3, 3), np.uint8); bas = [np.flatnonzero(I == i) for i in range(len(K))]; recu = np.zeros(len(K))
     cle = json.load(open(film))[0]['_'].get('cle', dict(az=-114., haut=5.)); from ambiance import Brouillard as Br; az_, ha = np.radians(cle['az']), np.radians(cle['haut']); S3 = A([np.cos(az_) * np.cos(ha), np.sin(az_) * np.cos(ha), np.sin(ha)]); U3 = A([-np.sin(az_), np.cos(az_), 0]); V3 = np.cross(S3, U3); om = np.full((n, Br.NU, Br.NV), -32000, np.int16)      # le corps vu depuis le soleil : le brouillard y lit son ombre
     for i in range(n):

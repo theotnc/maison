@@ -35,7 +35,7 @@ class Embruns:
             for _ in range(int(11 * f)): an = g.uniform(0, 6.28); q = g.uniform(.4, 1.8) * f; r = g.uniform(.15, .40) * la; nue((a['i'] + g.uniform(0, 2.)) / IPS, (p[0] + r * np.cos(an), p[1] + r * np.sin(an), g.uniform(.03, .12)), (q * np.cos(an), q * np.sin(an), abs(g.normal(.2, .35)) * f), g.uniform(.06, .12), g.uniform(.25, .55) * f, g.uniform(.6, 1.5), g.uniform(.025, .07), g.uniform(.25, .5))
             for _ in range(int(520 * f * la)): an = g.uniform(0, 6.28); el = np.radians(g.uniform(8, 58)); q = g.gamma(2.6, .62) * f; r = g.uniform(.12, .34) * la; goutte((a['i'] + g.uniform(-.2, 1.6)) / IPS, (p[0] + r * np.cos(an), p[1] + r * np.sin(an), .02), (q * np.cos(an) * np.cos(el), q * np.sin(an) * np.cos(el), q * np.sin(el)), g.gamma(2., .0006) + .0005)
         for q in M.get('gouttes', []): goutte(q[0], q[1:4], q[4:7], g.uniform(.0016, .0036))
-        s.P, s.D = A(P, float), A(D, float)
+        s.P, s.D = (A(v, float) if len(v) else np.zeros((0, 10)) for v in (P, D))      # voiture arrêtée : aucune éclaboussure de pneu
     def poser(s, x, z, i, force=1.):
         t = i / IPS; o, d, r_, h_, k = repere(s.J[i]['cam']); H, W = z.shape; f = H / 2 / k; phase = lambda n: .5 + 9. * np.clip(n @ s.S, 0, 1) ** 24      # vers le soleil, l'eau s'allume
         P = s.P[(s.P[:, 0] <= t) & (t < s.P[:, 0] + s.P[:, 9])]

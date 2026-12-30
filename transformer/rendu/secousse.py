@@ -5,13 +5,13 @@ Force : variable SECOUSSE (1 par défaut, 0 : aucune). Chaque plan a son propre 
 import os, cv2, numpy as np
 A = np.asarray; FORCE = float(os.environ.get('SECOUSSE', 1)); MARGE = .035      # MARGE : léger resserrement qui cache les bords quand l'image se décale
 # tenue à l'épaule, vibration de la route, grondement au passage de la voiture, chocs des appuis du robot
-REGLAGES = dict(phare=(5., 4.5, 0, 0), roue=(5., 6., 0, 0), parebrise=(4.5, 4., 0, 0), vitres=(5.5, 4.5, 0, 0), calandre=(5.5, 5.5, 0, 0), feu=(5.5, 5., 0, 0), retro=(4., 3., 0, 0), passage=(5., 0, 15., 0), freinage=(4.5, 0, 24., 0))
+REGLAGES = dict(phare=(5., 4.5, 0, 0), roue=(5., 6., 0, 0), parebrise=(4.5, 4., 0, 0), vitres=(5.5, 4.5, 0, 0), calandre=(5.5, 5.5, 0, 0), feu=(5.5, 5., 0, 0), retro=(4., 3., 0, 0), passage=(5., 0, 15., 0), freinage=(4.5, 0, 24., 0), arme=(4.2, 0, 0, 0))
 ROBOT = [(4., 0, 5., 0), (4.5, 0, 11., 14.), (5.5, 0, 0, 16.), (6., 0, 0, 16.), (4.5, 0, 0, 12.), (6., 0, 0, 18.), (4.5, 0, 0, 10.)]      # les sept plans du film, dans l'ordre
 
 
 class Secousse:
     def __init__(s, J, tete, ips=24):
-        p = tete.get('prise', {}); s.nom = p.get('nom', ''); s.J = J; s.ips = ips; s.co = [0, *tete['coupes']]; s.de = p.get('de'); s.ap = [(a['i'], abs(a['v']), dict(main=.8, pied=1., genou=.7).get(a['bout'][:-2], .7)) for a in tete.get('appuis', ())]; s.cache = {}
+        p = tete.get('prise', {}); s.nom = p.get('nom', '') or tete.get('secousse', ''); s.J = J; s.ips = ips; s.co = [0, *tete['coupes']]; s.de = p.get('de'); s.ap = [(a['i'], abs(a['v']), dict(main=.8, pied=1., genou=.7).get(a['bout'][:-2], .7)) for a in tete.get('appuis', ())]; s.cache = {}
     def plan(s, i): return s.nom if s.nom in REGLAGES else max(k for k, c in enumerate(s.co) if c <= i)
     def _tirage(s, pl):
         if pl not in s.cache:
