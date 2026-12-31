@@ -81,11 +81,12 @@ def reperes():
     return r, {k: np.vstack([f(y[0]) for x in d.values() for y in x]) for k, d in tete.MOB.items()}
 def _rot(axe, deg, c):
     a = A(axe, float) / np.linalg.norm(axe); w = np.radians(deg); K = A([[0, -a[2], a[1]], [a[2], 0, -a[0]], [-a[1], a[0], 0]]); M = np.eye(4); M[:3, :3] += np.sin(w) * K + (1 - np.cos(w)) * K @ K; M[:3, 3] = c - M[:3, :3] @ c; return M
+RECUL_OEIL = 30.      # mm ; au centre du globe, la pupille (en retrait) ne bougeait que de 5 mm pour 17 degrés
 def pose(rep, e):
     """{pièce_côté: matrice} pour un état du visage."""
     c, n, o = rep['coin'], rep['normale'], rep['centre']; s = -np.sign((_rot(n, 5., c) @ np.r_[rep['tempe'], 1])[2] - rep['tempe'][2]); D = {}
     for k in COTES:
-        az, el = e['oeil'][k]; az = az if k == '_d' else -az; q = {'globe': _rot((0, 0, 1), -az, o) @ _rot((0, 1, 0), el, o)}
+        az, el = e['oeil'][k]; az = az if k == '_d' else -az; q = {'globe': _rot((0, 0, 1), -az, o + [RECUL_OEIL, 0, 0]) @ _rot((0, 1, 0), el, o)}      # pivot de lacet loin derrière : la pupille se déplace vraiment dans l'orbite
         for i, x in enumerate(HAUT): q[f'haut{i}'] = _rot(n, s * x * e['haut'], c)
         for i, x in enumerate(BAS): q[f'bas{i}'] = _rot(n, -s * x * e['bas'], c)
         l = 150.; p = rep['coin'] + [0, 0, 34.]; M = _rot((-1, 0, 0), np.degrees(np.arctan((e['tempe'] - e['nez']) / l)), p); M[2, 3] += e['nez']; q['arcade'] = M
