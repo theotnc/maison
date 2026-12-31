@@ -15,8 +15,8 @@ from animation import cles_posees as cles
 A = np.asarray; IPS = 24; DEBUT, AVANT = 424, 24      # première image du plan dans le film ; images d'élan avant (pluie, flou de mouvement)
 RADIO = A([-5.35, .30, .035])      # l'autoradio, posé sur la route
 T_ARME = 2.95      # la main commence à se transformer
-T_VISE, T_ALLUME, T_BAISSE, FIN = 5.55, 7.1, 12.0, 14.75      # il épaule ; l'autoradio s'allume ; il baisse le bras ; fin du plan
-T_VISAGE = 7.80, 11.90      # gros plan sur le visage ; avant et après, la même caméra
+T_VISE, T_ALLUME, T_BAISSE, FIN = 5.55, 7.1, 12.2, 15.0      # il épaule ; l'autoradio s'allume ; il baisse le bras ; fin du plan
+T_VISAGE = 7.80, 12.15      # gros plan sur le visage ; avant et après, la même caméra
 E_ = lambda t, a, b: float(lisse(rampe(t, a, b)))
 CLACS = [(T_ARME + arme.CAL[n][1] + d, a) for n, d, a in (('bascule', 0, .5), ('fut', 0, 1.), ('glissiere', 0, .35), ('glissiere', .18, .35), ('bobine', .14, .3), ('tube', 0, .6), ('petale', .1, .4))]      # chaque verrouillage secoue l'avant-bras
 
@@ -83,7 +83,7 @@ def images(): return int(round(FIN * IPS))
 # ---- prises de vue : une seule caméra au ras de la route, coupée par un gros plan du visage. Clés : (part du temps, position, visée, champ vertical)
 P3 = A([[1., 0, 0], [0, 0, 1], [0, -1, 0]])
 LARGE = [(0., (-6.10, .60, .108), (-1.0, .50, 1.80), 61.), (1., (-6.04, .60, .108), (-.95, .48, 1.84), 61.)], 1.7, 8., 1.55
-VISAGE = [(0., (-2.05, -.62, -.62), (.02, .02, .17), 23.), (1., (-1.96, -.60, -.58), (.02, .02, .19), 22.5)], 5.6, 1.5      # par rapport au cou
+VISAGE = [(0., (-2.05, -.62, -.62), (.02, .04, .195), 21.), (1., (-1.90, -.58, -.55), (.02, .12, .215), 18.6)], 5.6, 1.5      # par rapport au cou ; lente avancée
 def filmer(src, sortie):
     T = json.load(open(src))[0]['_']; n = images(); sur = T['surcadre']; co = [round(t * IPS) for t in T_VISAGE]; F = []; g = np.random.default_rng(77); ph = g.uniform(0, 6.28, (2, 6, 2)); fr = g.uniform(.12, .55, (2, 6, 2)); X_ = [corps(i / IPS) for i in range(-1, n + 2)]; tete = [(x[0]['tete'] @ np.r_[Q.pivot('tete'), 1])[:3] / 1000 for x in X_]; ancre = np.mean(tete[co[0]:co[1]], 0)
     for i in range(n):
