@@ -31,7 +31,7 @@ def partition(V, T_ARME, T_VISE, T_ALLUME, T_BAISSE):
         tempe=(0., [(T_VISE, .5, .5)]))
 def regards(V, T_VISE, T_BAISSE):
     """Points regardés, décalages en mm autour de l'autoradio (93 mm = 1 degré) : il le regarde, cherche d'où vient le son, y revient, puis glisse vers son arme."""
-    return [(-9., 'radio', (0, 0, 0)), (V + .62, 'radio', (0, -620, 160)), (V + 1.22, 'radio', (0, 420, 60)), (V + 1.74, 'radio', (0, -40, 0)), (V + 2.52, 'radio', (0, 760, -60)), (T_BAISSE + .45, 'radio', (0, 0, 0))]
+    return [(-9., 'radio', (0, 0, 0)), (V + .62, 'radio', (0, -1250, 260)), (V + 1.20, 'radio', (0, 760, 100)), (V + 1.72, 'radio', (0, -60, 0)), (V + 2.45, 'radio', (0, 1350, -60)), (T_BAISSE + .45, 'radio', (0, 0, 0))]
 def battements(V, T_BAISSE): return [.70, 3.1, 4.6, V + 1.68, T_BAISSE + .40, T_BAISSE + 2.0]
 
 
@@ -61,7 +61,7 @@ class Jeu:
     def cible(s, t, points):
         """Point regardé à l'instant t."""
         i = max(j for j, x in enumerate(s.R) if x[0] <= t); q = lambda x: A(points[x[1]], float) + x[2]; c = q(s.R[i])
-        return c if i == 0 else q(s.R[i - 1]) + (c - q(s.R[i - 1])) * float(_quint((t - s.R[i][0]) / .045))
+        return c if i == 0 else q(s.R[i - 1]) + (c - q(s.R[i - 1])) * float(_quint((t - s.R[i][0]) / .11))
     def yeux(s, t, tete, points, rep):
         """État du visage : (lacet, hauteur) de chaque œil dans la tête, paupières, arcades. tete : pose de l'os (mm)."""
         c = s.cible(t, points); E = {}; R = tete[:3, :3]
