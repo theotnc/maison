@@ -31,11 +31,15 @@ def dalle(pts, y, ep, bev=2.4, devers=0., z0=230., trous=()):
     P = Polygon(pts)
     for q in trous: P = P.difference(Polygon(q))
     v, f = extrude(P, ep, bev, bevb=bev * .6); return O + np.c_[v[:, 0], y + v[:, 2] + devers * (v[:, 1] - z0), v[:, 1]], f[:, ::-1]
+MOB = {}      # pièces mobiles du visage, côté droit : nom -> {matière: maillage} ; elles restent dans la tête, visage.py les détache pour les gros plans
+REP = {}      # centre et axe du globe, charnière des paupières
 def construire():
+    MOB.clear()
     # ---- crâne : noyau sombre, orbites profondes sous l'arcade
     g = {}; N = cv(T(*sym([(-170, 40, 30), (-150, 84, 60), (-196, 40, 150), (-176, 86, 150), (-196, 50, 262), (-150, 104, 272), (-70, 116, 330), (110, 110, 330), (176, 84, 236), (168, 88, 60), (60, 108, 26), (-80, 100, 10)])), 5)
     orb = [cv(T((-260, 20, 190), (-260, 20, 240), (-260, 126, 208), (-260, 128, 262), (-150, 28, 186), (-150, 28, 246), (-138, 122, 204), (-138, 124, 262)), 2)]; N = sous(N, *orb, *[mirror(o) for o in orb]); ajoute(g, 'graphite', N)
     d = {}      # moitié droite, doublée ensuite
+    def mob(n, m, *x): ajoute(d, m, *x); ajoute(MOB.setdefault(n, {}), m, *x)
     # ---- casque : grandes tôles tendues, arêtes franches
     coque(d, [[(-238, 40, 262), (-216, 88, 272), (-174, 134, 290), (-104, 160, 304)], [(-222, 50, 318), (-200, 92, 324), (-156, 134, 334), (-84, 158, 342)], [(-184, 52, 370), (-164, 88, 372), (-122, 122, 374), (-56, 142, 370)], [(-118, 48, 412), (-104, 78, 408), (-70, 106, 400), (-14, 124, 386)]],
           [(-1, 0), (.30, .02), (.62, .16), (1, .20), (1, .74), (.72, 1), (-.55, 1), (-1, .84)], coupes=[((-1.1, .60), (.24, .44)), ((.24, .44), (1.1, .56)), ((.24, .44), (.40, 1.1))], sur=[([(-.92, .08), (.10, .10), (.02, .30), (-.92, .42)], -1.2, 4.5, 'carrosse'), ([(.44, .62), (.86, .66), (.80, .80), (.46, .84)], -1, 3, 'blindage'), ([(-.62, .62), (-.02, .56), (.10, .64), (.04, .90), (-.62, .92)], -1.4, 3.6, 'carrosse')], creux=[('ouies', [(.40, .20), (.80, .27), (.76, .40), (.42, .36)]), ('fente', [(-.80, .66), (-.70, .65), (-.70, .92), (-.80, .90)])], lis=('carrosse', 7), fond='graphite', vis_=((.92, .32), (.92, .48), (.34, .92), (-.90, .52), (-.40, .50), (-.10, .90)))
@@ -58,33 +62,34 @@ def construire():
         i = Polygon([(-wl(a) * .20, a * H + 7), (0, a * H + 1), (wl(a) * .20, a * H + 7), (wl(a) * .17, a * H + 21), (0, a * H + 15), (-wl(a) * .17, a * H + 21)]); v, f = extrude(i, 7.6, 1.2); v = v.copy(); v[:, 2] += z0 - (v[:, 1] - a * H) / ((b - a) * H) * 7.; ajoute(g, 'dore', S.enroule((v, f)))
     ajoute(g, 'boulon', *[S.visse(s * wl(y) * .86, y * H, 8.4, 2.6) for s in (-1, 1) for y in (.36, .47, .58, .70, .80, .92)])
     # ---- arcade : V profond qui plonge vers le nez, lèvre de titane dessous, filet clair
-    ajoute(d, 'carrosse', cv(T((-262, 5, 238), (-258, 5, 270), (-238, 30, 282), (-250, 40, 246), (-244, 60, 254), (-226, 64, 288), (-196, 12, 240), (-190, 14, 276), (-180, 64, 256), (-176, 64, 290)), 2.6), cv(T((-245, 58, 253), (-227, 62, 288), (-214, 116, 274), (-198, 120, 304), (-176, 150, 292), (-160, 152, 318), (-178, 60, 256), (-172, 62, 288), (-140, 112, 276), (-126, 148, 294), (-122, 148, 318)), 2.6))
-    ajoute(d, 'blindage', cv(T((-259, 9, 262), (-251, 9, 275), (-243, 36, 270), (-235, 34, 281), (-215, 9, 262), (-215, 9, 276), (-215, 40, 270), (-215, 40, 282)), 1.6), cv(T((-233, 60, 276), (-226, 60, 290), (-207, 114, 291), (-199, 118, 305), (-180, 60, 276), (-180, 60, 292), (-160, 112, 291), (-160, 116, 306)), 1.6)); ajoute(d, 'boulon', *[vis(T(p)[0], (-.86, .3, .4), 2.8, creuse=True) for p in ((-245, 24, 278), (-221, 76, 293), (-205, 108, 302))])
-    ajoute(d, 'dore', cv(T((-254, 7, 228), (-256, 7, 240), (-240, 52, 242), (-242, 54, 253), (-190, 10, 232), (-190, 10, 242), (-180, 58, 244), (-180, 60, 254)), 1.8), cv(T((-240, 51, 242), (-242, 53, 253), (-208, 114, 262), (-210, 116, 274), (-180, 54, 244), (-180, 56, 254), (-150, 110, 264), (-150, 112, 274)), 1.8), cv(T((-208, 113, 262), (-210, 115, 274), (-172, 146, 280), (-172, 148, 291), (-150, 110, 264), (-150, 112, 274), (-124, 142, 280), (-124, 144, 291)), 1.8))
-    ajoute(d, 'alu_poli', *[cv(T((a[0] - 1.6, a[1], a[2] - 1.6), (a[0] - 1.6, a[1], a[2] + 1.8), (b[0] - 1.6, b[1], b[2] - 1.6), (b[0] - 1.6, b[1], b[2] + 1.8), (a[0] + 6, a[1], a[2]), (b[0] + 6, b[1], b[2])), .6) for a, b in (((-259, 10, 243), (-246, 57, 256)), ((-246, 59, 257), (-213, 116, 277)), ((-213, 117, 278), (-177, 149, 295)))])
+    mob('arcade', 'carrosse', cv(T((-262, 5, 238), (-258, 5, 270), (-238, 30, 282), (-250, 40, 246), (-244, 60, 254), (-226, 64, 288), (-196, 12, 240), (-190, 14, 276), (-180, 64, 256), (-176, 64, 290)), 2.6), cv(T((-245, 58, 253), (-227, 62, 288), (-214, 116, 274), (-198, 120, 304), (-176, 150, 292), (-160, 152, 318), (-178, 60, 256), (-172, 62, 288), (-140, 112, 276), (-126, 148, 294), (-122, 148, 318)), 2.6))
+    mob('arcade', 'blindage', cv(T((-259, 9, 262), (-251, 9, 275), (-243, 36, 270), (-235, 34, 281), (-215, 9, 262), (-215, 9, 276), (-215, 40, 270), (-215, 40, 282)), 1.6), cv(T((-233, 60, 276), (-226, 60, 290), (-207, 114, 291), (-199, 118, 305), (-180, 60, 276), (-180, 60, 292), (-160, 112, 291), (-160, 116, 306)), 1.6)); mob('arcade', 'boulon', *[vis(T(p)[0], (-.86, .3, .4), 2.8, creuse=True) for p in ((-245, 24, 278), (-221, 76, 293), (-205, 108, 302))])
+    mob('arcade', 'dore', cv(T((-254, 7, 228), (-256, 7, 240), (-240, 52, 242), (-242, 54, 253), (-190, 10, 232), (-190, 10, 242), (-180, 58, 244), (-180, 60, 254)), 1.8), cv(T((-240, 51, 242), (-242, 53, 253), (-208, 114, 262), (-210, 116, 274), (-180, 54, 244), (-180, 56, 254), (-150, 110, 264), (-150, 112, 274)), 1.8), cv(T((-208, 113, 262), (-210, 115, 274), (-172, 146, 280), (-172, 148, 291), (-150, 110, 264), (-150, 112, 274), (-124, 142, 280), (-124, 144, 291)), 1.8))
+    mob('arcade', 'alu_poli', *[cv(T((a[0] - 1.6, a[1], a[2] - 1.6), (a[0] - 1.6, a[1], a[2] + 1.8), (b[0] - 1.6, b[1], b[2] - 1.6), (b[0] - 1.6, b[1], b[2] + 1.8), (a[0] + 6, a[1], a[2]), (b[0] + 6, b[1], b[2])), .6) for a, b in (((-259, 10, 243), (-246, 57, 256)), ((-246, 59, 257), (-213, 116, 277)), ((-213, 117, 278), (-177, 149, 295)))])
     # ---- œil : petite lentille au fond d'une orbite noire, turbine de lames, paupières en lamelles qui pivotent au coin du nez
     S = Peau(A([T(*l) for l in ([(-206, 16, 250), (-196, 60, 256), (-176, 104, 268), (-142, 134, 280)], [(-206, 18, 214), (-196, 62, 218), (-174, 108, 230), (-138, 138, 240)], [(-206, 20, 176), (-194, 64, 180), (-172, 108, 192), (-134, 140, 202)])]), 5, T((0, 0, 200))[0]); F = S.forme([(-1, 0), (1, 0), (1, 1), (-1, 1)])
     H_ = [(-60, 46), (-46, 31), (-20, 18), (10, 11), (36, 10), (57, 17)]; B_ = [(-60, 46), (-44, 53), (-18, 54), (12, 46), (40, 33), (57, 17)]; oe = Polygon(H_ + B_[-2:0:-1])      # y vers le bas
     ajoute(d, 'graphite', *[S.solide(k, -6, 7, 1.) for k in _pieces(F.difference(oe.buffer(7, join_style=2, mitre_limit=2)))], S.solide(oe.buffer(10, join_style=2, mitre_limit=2).difference(oe.buffer(5, join_style=2, mitre_limit=2)), -42, 40, .6)); ajoute(d, 'doublure', S.solide(oe.buffer(8, join_style=2, mitre_limit=2), -45, 4, .5))
     def paupiere(L, s_, a, w, z, ep=2.4, bev=.9):
         P = A(L, float); t = np.gradient(P, axis=0); t /= np.linalg.norm(t, axis=1)[:, None]; n = np.c_[t[:, 1], -t[:, 0]] * s_; m = np.minimum(1, .12 + 1.9 * np.linspace(0, 1, len(P)))[:, None]; return S.solide(coins(Polygon(np.r_[P + n * a * m, (P + n * (a + w) * m)[::-1]]).buffer(0), .8), z, ep, bev)
-    for k, (m, w) in enumerate((('graphite', 5.6), ('titane', 5.8), ('carrosse', 6.2), ('acier_robot', 6.4))): ajoute(d, m, paupiere(H_, 1, -5.5 + 3.7 * k, w, -12 + 3.5 * k))
-    for k, (m, w) in enumerate((('dore', 4.6), ('graphite', 5.6), ('titane', 6.))): ajoute(d, m, paupiere(B_, -1, -4.5 + 3.4 * k, w, -11 + 3.8 * k))
+    for k, (m, w) in enumerate((('graphite', 5.6), ('titane', 5.8), ('carrosse', 6.2), ('acier_robot', 6.4))): mob(f'haut{k}', m, paupiere(H_, 1, -5.5 + 3.7 * k, w, -12 + 3.5 * k))
+    for k, (m, w) in enumerate((('dore', 4.6), ('graphite', 5.6), ('titane', 6.))): mob(f'bas{k}', m, paupiere(B_, -1, -4.5 + 3.4 * k, w, -11 + 3.8 * k))
     ajoute(d, 'acier_robot', S.visse(-61, 46.5, 3.5, 3.6), S.visse(62, 14, 4., 2.6))
     # globe : il regarde devant lui, pas dans le sens de la tôle
     cx, cy, R_ = -5., 31., 22.; ax_ = unit(.72 * v3(-1, 0, -.05) + .28 * S.n(cx, cy)); o_ = S.p(cx, cy, -5.) - ax_ * R_; gl = lambda *ms: [place(m, o_, ax_) for m in ms]
+    REP.update(centre=o_, axe=ax_, coin=S.p(-61, 46.5, -4.), normale=S.n(-61, 46.5), tempe=S.p(57, 17, -4.))
     rad = lambda m, t: (np.c_[m[0][:, 0] * np.cos(t) - m[0][:, 1] * np.sin(t), m[0][:, 0] * np.sin(t) + m[0][:, 1] * np.cos(t), m[0][:, 2]], m[1])
     pol = lambda r, a: (r * np.cos(np.radians(a)), r * np.sin(np.radians(a)))
-    ajoute(d, 'graphite', *gl(ring([pol(22, -25), pol(22, 0), pol(22, 22), pol(18, 22), pol(18, -25)], .5, 56), turn([(0, 2), (17.6, 2), (17.6, 4), (0, 4)], .4, 40)))
-    ajoute(d, 'acier_robot', *gl(ring([pol(22, 25), pol(22, 36), pol(22, 45), pol(18.4, 45), pol(18.4, 25)], .5, 56)))
-    ajoute(d, 'carrosse', *gl(*[rad(box(20.4, -1.5, 9.4, 22.9, 1.5, 13.6, .4), t) for t in np.arange(12) * np.pi / 6 + .26]))
-    dents = Polygon([(r * np.cos(t), r * np.sin(t)) for k in range(36) for r, t in ((16.0, k * np.pi / 18), (16.0, (k + .5) * np.pi / 18), (14.6, (k + .5) * np.pi / 18), (14.6, (k + 1) * np.pi / 18))]).difference(Point(0, 0).buffer(13.2, 24)); ajoute(d, 'acier_robot', *gl(extrude(dents, 3.0, .5, o=(0, 0, 13.6), bevb=.2)))
+    mob('globe', 'graphite', *gl(ring([pol(22, -25), pol(22, 0), pol(22, 22), pol(18, 22), pol(18, -25)], .5, 56), turn([(0, 2), (17.6, 2), (17.6, 4), (0, 4)], .4, 40)))
+    mob('globe', 'acier_robot', *gl(ring([pol(22, 25), pol(22, 36), pol(22, 45), pol(18.4, 45), pol(18.4, 25)], .5, 56)))
+    mob('globe', 'carrosse', *gl(*[rad(box(20.4, -1.5, 9.4, 22.9, 1.5, 13.6, .4), t) for t in np.arange(12) * np.pi / 6 + .26]))
+    dents = Polygon([(r * np.cos(t), r * np.sin(t)) for k in range(36) for r, t in ((16.0, k * np.pi / 18), (16.0, (k + .5) * np.pi / 18), (14.6, (k + .5) * np.pi / 18), (14.6, (k + 1) * np.pi / 18))]).difference(Point(0, 0).buffer(13.2, 24)); mob('globe', 'acier_robot', *gl(extrude(dents, 3.0, .5, o=(0, 0, 13.6), bevb=.2)))
     def pale(a, b, l, h, dv, z):      # une pale inclinée comme celles d'une turbine
         v, f = box(a, -l / 2, -h / 2, b, l / 2, h / 2, .12); c_, s_ = np.cos(dv), np.sin(dv); return np.c_[v[:, 0], v[:, 1] * c_ - v[:, 2] * s_, v[:, 1] * s_ + v[:, 2] * c_ + z + (v[:, 0] - a) * .22], f
-    ajoute(d, 'graphite', *gl(*[rad(pale(7.6, 13.6, .55, 3.0, .62, 12.2), t) for t in np.arange(48) * np.pi / 24]))
-    ajoute(d, 'oeil', *gl(ring([(9.6, 8.6), (9.6, 9.6), (13.4, 9.6), (13.4, 8.6)], .2, 48), turn([(0, 9), (5.4, 9), (5.4, 13.2), (3.4, 14.3), (0, 14.8)], .5, 40)))
-    ajoute(d, 'pupille', *gl(ring([(5.6, 9), (5.6, 14.3), (6.3, 14.9), (7.1, 14.3), (7.1, 9)], .25, 48), ring([(7.0, 8.8), (7.0, 9.8), (9.6, 9.8), (9.6, 8.8)], .2, 48), *[rad(pale(6.9, 10.4 if k % 2 else 9.2, .62, .8, 0, 14.1), k * np.pi / 14) for k in range(28)]))
-    ajoute(d, 'graphite', *gl(*[rad((lambda p: (np.c_[p[0][:, :2], p[0][:, 2]], p[1]))(extrude(LineString([(1.5, 0), (2.7, .8), (3.9, 2.2), (4.6, 3.6)]).buffer(.17, cap_style=2), 1.0, .05, o=(0, 0, 14.05))), t) for t in np.arange(7) * 2 * np.pi / 7]))
+    mob('globe', 'graphite', *gl(*[rad(pale(7.6, 13.6, .55, 3.0, .62, 12.2), t) for t in np.arange(48) * np.pi / 24]))
+    mob('globe', 'oeil', *gl(ring([(9.6, 8.6), (9.6, 9.6), (13.4, 9.6), (13.4, 8.6)], .2, 48), turn([(0, 9), (5.4, 9), (5.4, 13.2), (3.4, 14.3), (0, 14.8)], .5, 40)))
+    mob('globe', 'pupille', *gl(ring([(5.6, 9), (5.6, 14.3), (6.3, 14.9), (7.1, 14.3), (7.1, 9)], .25, 48), ring([(7.0, 8.8), (7.0, 9.8), (9.6, 9.8), (9.6, 8.8)], .2, 48), *[rad(pale(6.9, 10.4 if k % 2 else 9.2, .62, .8, 0, 14.1), k * np.pi / 14) for k in range(28)]))
+    mob('globe', 'graphite', *gl(*[rad((lambda p: (np.c_[p[0][:, :2], p[0][:, 2]], p[1]))(extrude(LineString([(1.5, 0), (2.7, .8), (3.9, 2.2), (4.6, 3.6)]).buffer(.17, cap_style=2), 1.0, .05, o=(0, 0, 14.05))), t) for t in np.arange(7) * 2 * np.pi / 7]))
     # nervures courbes derrière le globe et petits vérins d'orientation
     arc = lambda r, a, b: LineString([(cx + r * np.cos(t), cy + r * np.sin(t)) for t in np.radians(np.linspace(a, b, 7))])
     for r, a, b, z, m in ((27.5, -62, 58, -25, 'acier_robot'), (32.5, -58, 40, -21, 'carrosse'), (37.5, -52, 26, -17, 'titane'), (27.5, 128, 212, -25, 'acier_robot'), (32.5, 138, 200, -21, 'carrosse')):
@@ -154,5 +159,6 @@ def construire():
             C = A([[b + v3(10 - r * np.cos(np.radians(q + t)), r * 1.05 * np.sin(np.radians(q + t)), z) for t in (-27, -10, 10, 27)] for z, r in ((z0, r0), ((z0 + z1) / 2, (r0 + r1) / 2 + 6), (z1, r1))]); S = Peau(C, 6, b); L, H = S.l, S.h; blinde(g, S, S.forme([(-.8, 0), (.8, 0), (1, .5), (.5, 1), (0, .86), (-.5, 1), (-1, .5)]), coupes=[coupe((-L, H * .5), (L, H * .5))] if k == 0 else [], fen=[('ouies', S.forme([(-.4, .2), (.4, .2), (.4, .62), (-.4, .62)]))] if k else [], lisere=('alu_robot', None), ep=8, z=3, jour=3.6, rv=4, graine=30 + k)
     piece('minerve', 'cou', g)
     ECH, c0 = 1.25, v3(-30, 0, 4270)
+    REP['agrandir'] = lambda q: (A(q, float) - c0) * ECH + c0 - v3(0, 0, 26)
     for i, p in G.items():
         if p['os'] == 'tete' and 'verin' not in p: p['geo'] = {m: ((A(x[0], float) - c0) * ECH + c0 - v3(0, 0, 26), x[1]) for m, x in p['geo'].items()}

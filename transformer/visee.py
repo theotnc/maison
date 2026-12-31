@@ -8,15 +8,15 @@ Le bras droit est décrit par deux directions dans l'espace, celle du bras et ce
 Temps en secondes depuis le début du plan (image 424 du film). Repère de la scène : mètres, avant vers -X, droite vers +Y."""
 import json, os, sys, numpy as np
 ICI = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [ICI, ICI + '/outils']
-import squelette as Q, transfo as X, mecanisme as M_, mains as Mn, arme
+import squelette as Q, transfo as X, mecanisme as M_, mains as Mn, arme, visage
 from squelette import rx, ry, rz, mat, autour
 from rig import quat, matq, slerp, lisse, rampe
 from animation import cles_posees as cles
 A = np.asarray; IPS = 24; DEBUT, AVANT = 424, 24      # première image du plan dans le film ; images d'élan avant (pluie, flou de mouvement)
 RADIO = A([-5.35, .30, .035])      # l'autoradio, posé sur la route
 T_ARME = 2.95      # la main commence à se transformer
-T_VISE, T_ALLUME, T_RENONCE, T_BAISSE, FIN = 5.55, 7.1, 8.55, 10.35, 12.9      # il épaule ; l'autoradio s'allume ; il change d'avis (la tête) ; il baisse le bras ; fin du plan
-T_VISAGE = 7.95, 10.2      # gros plan sur le visage ; avant et après, la même caméra
+T_VISE, T_ALLUME, T_BAISSE, FIN = 5.55, 7.1, 12.0, 14.75      # il épaule ; l'autoradio s'allume ; il baisse le bras ; fin du plan
+T_VISAGE = 7.80, 11.90      # gros plan sur le visage ; avant et après, la même caméra
 E_ = lambda t, a, b: float(lisse(rampe(t, a, b)))
 CLACS = [(T_ARME + arme.CAL[n][1] + d, a) for n, d, a in (('bascule', 0, .5), ('fut', 0, 1.), ('glissiere', 0, .35), ('glissiere', .18, .35), ('bobine', .14, .3), ('tube', 0, .6), ('petale', .1, .4))]      # chaque verrouillage secoue l'avant-bras
 
@@ -28,6 +28,9 @@ def tourne(a, b, u):
     w = np.arccos(np.clip(a @ b, -1, 1)); return a if w < 1e-6 else (np.sin((1 - u) * w) * a + np.sin(u * w) * b) / np.sin(w)
 
 
+JEU = visage.Jeu(T_VISAGE[0], T_ARME, T_VISE, T_ALLUME, T_BAISSE); REP = visage.reperes()[0]
+
+
 def corps(t):
     """Pose du robot (os -> matrice, mm) et réglages à l'instant t."""
     s = X.DUREE + (DEBUT - 451 + t * IPS) / IPS; W0 = X.corps(s / X.DUREE); L = {o: np.linalg.inv(W0[p]) @ W0[o] for o, (p, _) in Q.OS.items() if p}; W = dict(W0); piv = Q.pivot; monde = lambda o: (W[o] @ np.r_[piv(o), 1])[:3]
@@ -36,19 +39,20 @@ def corps(t):
     # ---- bassin : il s'ancre, le poids passe en arrière pour porter le canon, puis il se relâche
     e = pose * (1 - lache); q = .30 * pret * (1 - pose) + .18 * lache; tas = 9. * amorti(A(t - T_VISE - .55), 1.6, .30) - 7. * amorti(A(t - T_BAISSE - 1.15), 1.5, .28)
     d = A([46. * e, -34. * e + 16. * q, -58. * e - 20. * q + float(tas)]); R = rz(5.5 * e) @ ry(-3.2 * e - .8 * q) @ rx(1.6 * e); c = monde('bassin'); W['bassin'] = mat(None, d) @ autour(R, c) @ W0['bassin']
-    P = {'lombaire': (.4 * e, -2.6 * e - 1.1 * penche * (1 - e), 3.6 * e), 'dorsale': (.8 * e, -3.4 * e - 1.7 * penche * (1 - e), 4.6 * e - 1.2 * lache), 'torse': (1.2 * e - 1.4 * lache, -3.0 * e - 1.5 * penche * (1 - e), 4.4 * e - 1.4 * lache)}
+    P = {'lombaire': (.4 * e, -2.6 * e - 1.1 * penche * (1 - e), 3.6 * e), 'dorsale': (.8 * e, -3.4 * e - 1.7 * penche * (1 - e), 4.6 * e - 1.2 * lache), 'torse': (1.2 * e - 1.4 * lache, -3.0 * e - 1.5 * penche * (1 - e), 4.4 * e - 1.4 * lache)}; bu, ep = JEU('buste', t), JEU('epaules', t); P['dorsale'] = tuple(A(P['dorsale']) + [0, .45 * bu, 0]); P['torse'] = tuple(A(P['torse']) + [0, .55 * bu, 0])
     for o in ('lombaire', 'dorsale', 'torse', 'clav_d', 'clav_g', 'cou'):
         p = Q.OS[o][0]; W[o] = W[p] @ L[o]
         if o in P: W[o] = W[o] @ autour(Q.euler(P[o]), piv(o))
-        if o == 'clav_d': W[o] = W[o] @ autour(Q.euler((-3.2 * pret - 2.6 * vise, 0, 4.5 * vise)), piv(o))
+        if o == 'clav_d': W[o] = W[o] @ autour(Q.euler((-3.2 * pret - 2.6 * vise - .6 * ep, 0, 4.5 * vise)), piv(o))
+        if o == 'clav_g': W[o] = W[o] @ autour(Q.euler((ep, 0, 0)), piv(o))
     # ---- jambes : mêmes pieds, même plan de genou
     for c_ in ('_d', '_g'):
         h, k, a = (('cuisse' if z == 'h' else 'tibia' if z == 'k' else 'pied') + c_ for z in 'hka'); H, K, F = ((W0[o] @ np.r_[piv(o), 1])[:3] for o in (h, k, a))
         if np.linalg.norm(d) + abs(5.5 * e) > 1e-6: Q.deux_os(W, h, k, a, F, K - (H + F) / 2, W0[a][:3, :3])
         W['orteil' + c_] = W[a] @ L['orteil' + c_]
-    # ---- regard : l'autoradio, puis de nouveau l'autoradio, tête penchée, quand il change d'avis
-    o_ = (W['cou'] @ np.r_[piv('cou'), 1])[:3]; T = W['torse'][:3, :3]; y = E_(t, T_RENONCE - .02, T_RENONCE + .26); incl = 15. * E_(t, T_RENONCE + .30, T_RENONCE + .95) - 4. * vise; cible = RADIO * 1000 + [0, 40 * np.sin(1.7 * t), 0]; w = cible - (o_ + [0, 0, 250.]); f = w / np.linalg.norm(w); az = np.degrees(np.arctan2(f[1], -f[0])); el = np.degrees(np.arcsin(f[2])) + 11. * y * (1 - E_(t, T_RENONCE + .7, T_RENONCE + 1.8)) + 5. * E_(t, T_RENONCE + .7, T_RENONCE + 1.8) + .8 * np.sin(1.1 * t)
-    Rt = rz(-az) @ ry(np.clip(el, -36., 20.)) @ rx(incl); q0 = quat(T.T @ (W0['tete'][:3, :3])); qt = quat(T.T @ Rt); r = matq(slerp(quat(T.T @ W0['torse'][:3, :3] @ W0['torse'][:3, :3].T @ W0['tete'][:3, :3]) if False else quat(W0['torse'][:3, :3].T @ W0['tete'][:3, :3]), qt, vu)); base = matq(quat(L['cou'][:3, :3])); cou = matq(slerp(quat(base), quat(r), .42 * vu)); c = piv('cou')
+    # ---- tête : elle suit le jeu de visage.py ; le cou la porte avec un temps de retard et la recule sans changer sa direction
+    T = W['torse'][:3, :3]; r0 = W0['torse'][:3, :3].T @ W0['tete'][:3, :3]; o_ = (W['cou'] @ np.r_[piv('cou'), 1])[:3] + [-60, 0, 330.]; w = RADIO * 1000 - o_; w /= np.linalg.norm(w); az0, el0 = np.degrees(np.arctan2(w[1], -w[0])), np.degrees(np.arcsin(w[2]))
+    tourner = lambda t_: matq(slerp(quat(r0), quat(T.T @ rz(-(az0 + JEU('az', t_))) @ ry(el0 + JEU('el', t_)) @ rx(JEU('inc', t_))), E_(t_, .80, 2.0))); r, rc = tourner(t), tourner(t - .13); base = matq(quat(L['cou'][:3, :3])); cou = matq(slerp(quat(base), quat(rc), .42 * E_(t, .80, 2.0))) @ ry(JEU('recul', t)); c = piv('cou')
     W['cou'] = W['cou'] @ autour(np.linalg.inv(L['cou'][:3, :3]) @ cou, c); W['tete'] = W['cou'] @ L['tete']; W['tete'] = W['tete'] @ autour(np.linalg.inv(W['tete'][:3, :3]) @ T @ r, piv('tete'))
     # ---- bras droit
     S = monde('clav_d') * 0 + (W['clav_d'] @ L['bras_d'] @ np.r_[piv('bras_d'), 1])[:3]; l1, l2 = np.linalg.norm(piv('avbras_d') - piv('bras_d')), np.linalg.norm(piv('main_d') - piv('avbras_d')); p0 = {o: (W0[o] @ np.r_[piv(o), 1])[:3] for o in ('bras_d', 'avbras_d', 'main_d')}; u0 = (p0['avbras_d'] - p0['bras_d']) / l1; v0 = (p0['main_d'] - p0['avbras_d']) / l2; v0 = v0 / np.linalg.norm(v0)
@@ -67,8 +71,9 @@ def corps(t):
     for o, (p, _) in Q.OS.items():
         if o.startswith(('doigt', 'pouce')) and o.endswith('_g'): W[o] = W[p] @ L[o] @ autour(rx(2.2 * e * (1.6 if o[-3] == 'a' else 1.)), piv(o))
     N = {**W, **M_.modules(W, min(s / X.DUREE, 1.))}; N['volet_manche_e_d'] = W['avbras_d'] @ B @ x['capot'] @ Bi @ np.linalg.inv(W['avbras_d']) @ N['volet_manche_e_d']
-    tir = (.85 + .15 * np.sin(2 * np.pi * 7. * t) * vise) * x['charge'] * (1 - .93 * E_(t, T_BAISSE - .05, T_BAISSE + .32)); cligne = 1 - .85 * max(max(0., 1 - abs(t - T_RENONCE - d) / .075) for d in (-.32, .16, .95))
-    return N, {k: B @ m_ @ Bi for k, m_ in D.items()}, dict(t=t, charge=float(tir), visible=bool(x['visible']), yeux=float(cligne), radio=float(allumage(t)), monde=x)
+    tir = (.85 + .15 * np.sin(2 * np.pi * 7. * t) * vise) * x['charge'] * (1 - .93 * E_(t, T_BAISSE - .05, T_BAISSE + .32))
+    g = W['avbras_d'] @ B; vis = JEU.yeux(t, W['tete'], dict(radio=RADIO * 1000, canon=(g @ [0, 0, arme.ZP + 60, 1])[:3]), REP)
+    return N, {k: B @ m_ @ Bi for k, m_ in D.items()}, dict(t=t, charge=float(tir), visible=bool(x['visible']), yeux=vis['eclat'], visage=vis, radio=float(allumage(t)), monde=x)
 def allumage(t):
     """L'écran de l'autoradio : deux faux contacts, puis il tient."""
     u = t - T_ALLUME; return 0. if u < 0 else 1. if .04 < u < .10 or .20 < u < .25 or u > .38 else .06

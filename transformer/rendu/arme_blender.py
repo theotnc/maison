@@ -70,6 +70,19 @@ def pose_radio(R, lacet=20.):
     a = np.radians(lacet); M = tr4([R[0], R[1], -.002]); M[:3, :3] = [[np.cos(a), -np.sin(a), 0], [np.sin(a), np.cos(a), 0], [0, 0, 1]]; return M
 
 
+def calmer(bpy, objet, matiere):
+    """La vitre au premier plan du visage renvoie la grande source presque comme un miroir : un reflet brûlé, plein de grain. On la ternit : reflet large et faible."""
+    ob = bpy.data.objects.get(objet); m = bpy.data.materials.get(matiere)
+    if not ob or not m: return print('vitre introuvable', objet)
+    ob.data = ob.data.copy() if ob.data.users > 1 else ob.data; c = m.copy(); c.name = matiere + '_calme'; t = c.node_tree; t.nodes.clear(); d, g, x, o = (t.nodes.new('ShaderNode' + k) for k in ('BsdfDiffuse', 'BsdfGlossy', 'MixShader', 'OutputMaterial')); d.inputs[0].default_value = (.006, .008, .011, 1); g.inputs[0].default_value = (1, 1, 1, 1); g.inputs['Roughness'].default_value = .20
+    x.inputs[0].default_value = .04; t.links.new(d.outputs[0], x.inputs[1]); t.links.new(g.outputs[0], x.inputs[2]); t.links.new(x.outputs[0], o.inputs[0])      # un reflet faible et constant : vue presque par la tranche, une vraie vitre renverrait toute la source
+    for n in ('Reçoit le filet', 'Éclairé par les projecteurs'):
+        f = bpy.data.collections.get(n)
+        if f and objet in f.objects: f.objects.unlink(ob)      # elle renvoyait le contre-jour bleu droit dans l'objectif
+    for i, q in enumerate(ob.data.materials):
+        if q and q.name == matiere: ob.data.materials[i] = c; print('vitre calmée :', objet)
+
+
 def principal(src, sortie, modele, film):
     """Reprend la scène du film à la dernière image et y joue le dernier plan : 1 à n, sans le reste du film."""
     import bpy, bmesh, math, time, visee, arme; from mathutils import Matrix, Vector
@@ -82,6 +95,10 @@ def principal(src, sortie, modele, film):
     for o in os_: p = pere[o]; B = np.linalg.inv(W[p] @ L0[o]) @ (W[o] @ L0[o]) if p else np.linalg.inv(L0[o]) @ W[o] @ L0[o]; C += K.mouvement(B, f'pose.bones["{o}"].')
     K.poser(sq, C)
     for b in sq.pose.bones: b.rotation_mode = 'QUATERNION'
+    # ---- visage : globes, paupières et arcades détachés de la tête
+    import visage; rep, pts = visage.reperes(); te = bpy.data.objects['tete']; VI = visage.detacher(bpy, te, rep, pts); PO = [visage.pose(rep, x[2]['visage']) for x in L]; ce = tr4(A(te.matrix_basis.translation))
+    for nom, ob in VI.items(): ob.rotation_mode = 'QUATERNION'; K.poser(ob, K.mouvement(np.stack([m_(p[nom]) for p in PO]) @ ce))
+    calmer(bpy, 'porte_av_cadre_g', 'vitre_noire')
     # ---- canon et autoradio
     for k, c in (('afficheur', (.22, 1., .50)),): emission(bpy, k, c)
     if 'ecran' not in bpy.data.materials: m = bpy.data.materials.new('ecran'); m.use_nodes = True; e = m.node_tree.nodes['Principled BSDF'].inputs; e['Base Color'].default_value = (.002, .003, .003, 1); e['Roughness'].default_value = .12
@@ -110,6 +127,6 @@ def principal(src, sortie, modele, film):
     X = A(X); ca.data.clip_start, ca.data.clip_end = .02, 3000; ca.data.sensor_fit = 'VERTICAL'; ca.data.sensor_height = 24. * sur; ca.data.dof.use_dof = True
     K.poser(ca, [('location', i, X[:, i], 1) for i in range(3)] + [('rotation_quaternion', i, X[:, 3 + i], 1) for i in range(4)]); K.poser(ca.data, [('lens', 0, X[:, 7], 1), ('dof.focus_distance', 0, X[:, 8], 1), ('dof.aperture_fstop', 0, X[:, 9], 1)])
     sc.frame_start, sc.frame_end = 1, n; sc.frame_set(1); [sc.timeline_markers.remove(x) for x in list(sc.timeline_markers)]
-    if sortie != '-': bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(sortie), compress=False)
+    if sortie != '-': bpy.context.preferences.filepaths.save_version = 0; bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(sortie), compress=False)
     print('scène du bras-canon', n, 'images', round(time.time() - t0), 's', flush=True); return sc
 if __name__ == '__main__': principal(*sys.argv[1:5])
