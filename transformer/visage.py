@@ -14,31 +14,25 @@ HAUT = A([17.2, 14.4, 11.8, 9.4]); BAS = A([11.6, 8.8, 6.4])      # rotation des
 BATT = .085, .035, .19      # un battement de paupières : fermer, tenir, rouvrir (s)
 
 
-# ---- le jeu. Chaque piste : valeur de départ, puis (début, durée, valeur)
-def temps(V):
-    """Les trois moments du gros plan : la radio joue (il se redresse, vif) ; il écoute (la tête penche, lente) ; il regarde son arme (il renonce). Un temps d'arrêt entre chaque."""
-    return V + .55, V + 1.60, V + 3.02
+# ---- le jeu, tout en retenue : la tête respire à peine, seuls les yeux bougent un peu. Chaque piste : valeur de départ, puis (début, durée, valeur)
 def partition(V, T_ARME, T_VISE, T_ALLUME, T_BAISSE):
-    r, e, k = temps(V)
     return dict(
         # tête, par rapport à la direction de l'autoradio : plus haut, plus à droite, penchée à droite
-        el=(7., [(.8, 1.1, 5.), (T_VISE - .5, 1.1, 8.5), (r - .02, .20, 6.6), (r + .11, .56, 18.), (e + .1, 1.2, 14.), (k + .10, .95, 9.), (T_BAISSE + .55, 1.3, 9.)]),
-        az=(0., [(T_VISE - .4, 1.0, -3.), (r + .10, .55, -1.), (e + .06, 1.15, -7.), (k + .12, 1.0, 3.), (T_BAISSE + .35, 1.4, 1.)]),
-        inc=(0., [(T_VISE - .45, 1.1, 5.), (r + .10, .55, 1.5), (e, 1.15, -13.), (k + .10, 1.05, -6.), (T_BAISSE + .5, 1.3, -5.)]),
-        # cou : il recule la tête quand la radio s'allume, puis il la laisse retomber
-        recul=(0., [(T_VISE - .5, 1.1, -5.), (r + .05, .50, 11.), (e + .2, 1.2, 6.), (k + .2, 1.0, 0.), (T_BAISSE + .6, 1.4, 1.)]),
-        # buste : il se redresse, puis il souffle ; les épaules tombent
-        buste=(0., [(r + .02, .6, 2.8), (k - .15, 1.1, -.8), (T_BAISSE + .9, 1.2, 0.)]),
-        epaules=(0., [(r + .02, .5, 1.6), (k - .20, 1.0, -2.4), (T_BAISSE + .6, 1.4, -1.2)]),
-        # paupières : 0 = au repos, 1 = fermées, négatif = grand ouvertes ; arcades : hauteur côté nez et côté tempe
-        haut=(.10, [(1.0, .25, .0), (T_ARME, .5, .22), (T_VISE, .5, .44), (V + .22, .14, .52), (r - .06, .11, -.26), (r + .55, .6, -.08), (e + .5, .8, .06), (k + .05, .6, .22), (T_BAISSE, .8, .14)]),
-        bas=(.0, [(T_VISE, .5, .42), (V + .22, .14, .50), (r - .04, .12, -.12), (e + .1, .9, .20), (k + .1, .7, .06)]),
-        nez=(0., [(T_VISE, .5, -5.), (V + .22, .16, -6.), (r - .05, .14, 5.), (e + .1, .9, 7.5), (k + .1, .8, 4.)]),
-        tempe=(0., [(T_VISE, .5, 1.), (r - .05, .14, 6.), (e + .1, .9, 0.), (k + .1, .8, -2.)]))
+        el=(7., [(.8, 1.1, 5.), (T_VISE - .5, 1.1, 13.), (T_BAISSE + .55, 1.3, 9.)]),
+        az=(0., [(T_VISE - .4, 1.0, -3.), (T_BAISSE + .35, 1.4, 0.)]),
+        inc=(0., [(T_VISE - .45, 1.1, 4.), (T_BAISSE + .5, 1.3, -1.)]),
+        recul=(0., [(T_VISE - .5, 1.1, -3.), (T_BAISSE + .6, 1.4, 1.)]),
+        buste=(0., [(T_BAISSE - .1, .8, 1.), (T_BAISSE + .9, 1.2, 0.)]),
+        epaules=(0., [(T_BAISSE + .2, 1.4, -1.6)]),
+        # paupières : 0 = au repos, 1 = fermées, négatif = grand ouvertes ; arcades : hauteur côté nez et côté tempe. Elles se desserrent, sans geste
+        haut=(.10, [(1.0, .25, .0), (T_ARME, .5, .20), (T_VISE, .5, .34), (V + .70, .55, .04), (V + 2.1, .7, .14)]),
+        bas=(.0, [(T_VISE, .5, .30), (V + .75, .6, .06)]),
+        nez=(0., [(T_VISE, .5, -3.5), (V + .75, .7, .5), (V + 2.0, .8, 1.5)]),
+        tempe=(0., [(T_VISE, .5, .5)]))
 def regards(V, T_VISE, T_BAISSE):
-    """Points regardés : ('radio', décalage en mm) ou ('canon', …) ; l'œil saute de l'un à l'autre en 45 ms."""
-    r, e, k = temps(V); return [(-9., 'radio', (0, 0, 0)), (.72, 'radio', (0, 0, 0)), (V + .20, 'radio', (0, 90, 20)), (r - .10, 'radio', (0, -90, 60)), (r + .46, 'radio', (0, 70, 40)), (r + .78, 'radio', (0, -60, 40)), (e + .52, 'radio', (0, 90, 30)), (e + .95, 'radio', (0, -20, 60)), (k, 'canon', (0, 0, 0)), (k + .58, 'canon', (140, -80, 80)), (T_BAISSE + .30, 'radio', (0, 0, 40)), (T_BAISSE + 1.6, 'radio', (0, 70, 0))]
-def battements(V, T_BAISSE): r, e, k = temps(V); return [.70, 3.1, 4.6, e - .12, k - .04, T_BAISSE + .28, T_BAISSE + 2.0]
+    """Points regardés, décalages en mm autour de l'autoradio (93 mm = 1 degré) : il le regarde, cherche d'où vient le son, y revient, puis glisse vers son arme."""
+    return [(-9., 'radio', (0, 0, 0)), (V + .62, 'radio', (0, -620, 160)), (V + 1.22, 'radio', (0, 420, 60)), (V + 1.74, 'radio', (0, -40, 0)), (V + 2.52, 'radio', (0, 760, -60)), (T_BAISSE + .45, 'radio', (0, 0, 0))]
+def battements(V, T_BAISSE): return [.70, 3.1, 4.6, V + 1.68, T_BAISSE + .40, T_BAISSE + 2.0]
 
 
 def _quint(u): u = np.clip(u, 0, 1); return u * u * u * (u * (6 * u - 15) + 10)
