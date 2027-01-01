@@ -8,14 +8,16 @@ Le bras droit est décrit par deux directions dans l'espace, celle du bras et ce
 Temps en secondes depuis le début du plan (image 424 du film). Repère de la scène : mètres, avant vers -X, droite vers +Y."""
 import json, os, sys, numpy as np
 ICI = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [ICI, ICI + '/outils']
-import squelette as Q, transfo as X, mecanisme as M_, mains as Mn, arme, visage
+import squelette as Q, transfo as X, mecanisme as M_, mains as Mn, arme, autoradio, visage
 from squelette import rx, ry, rz, mat, autour
 from rig import quat, matq, slerp, lisse, rampe
 from animation import cles_posees as cles
 A = np.asarray; IPS = 24; DEBUT, AVANT = 424, 24      # première image du plan dans le film ; images d'élan avant (pluie, flou de mouvement)
 RADIO = A([-5.35, .30, .035])      # l'autoradio, posé sur la route
 T_ARME = 2.95      # la main commence à se transformer
-T_VISE, T_ALLUME, T_BAISSE, FIN = 5.55, 7.1, 11.1, 13.9      # il épaule ; l'autoradio s'allume ; il baisse le bras ; fin du plan
+T_VISE, T_ALLUME, T_BAISSE, FIN = 5.55, 7.1, 11.1, 19.5      # il épaule ; l'autoradio s'allume ; il baisse le bras ; fin du plan
+T_RADIO = 12.55      # l'autoradio se transforme à son tour (autoradio.py), le bras finit de descendre
+DERIVE = 333      # la caméra dérive de sa première à sa seconde place en 333 images, puis continue du même pas
 T_VISAGE = 7.80, 11.0      # gros plan sur le visage ; avant et après, la même caméra
 T_POSE = 10.42     # pendant le gros plan rien ne bouge : ni la tête, ni les yeux, ni la caméra ; seule la pluie tombe
 E_ = lambda t, a, b: float(lisse(rampe(t, a, b)))
@@ -34,7 +36,7 @@ JEU = visage.Jeu(T_VISAGE[0], T_ARME, T_VISE, T_ALLUME, T_BAISSE); REP = visage.
 
 def corps(t):
     """Pose du robot (os -> matrice, mm) et réglages à l'instant t."""
-    if gros(t): t = T_POSE
+    fige = gros(t); t = T_POSE if fige else t      # gros plan : il regarde droit dans l'objectif, comme si l'autoradio le regardait
     s = X.DUREE + (DEBUT - 451 + t * IPS) / IPS; W0 = X.corps(s / X.DUREE); L = {o: np.linalg.inv(W0[p]) @ W0[o] for o, (p, _) in Q.OS.items() if p}; W = dict(W0); piv = Q.pivot; monde = lambda o: (W[o] @ np.r_[piv(o), 1])[:3]
     vise = E_(t, T_VISE - .30, T_VISE + .85) * (1 - E_(t, T_BAISSE, T_BAISSE + 1.65)); pret = E_(t, T_ARME - .75, T_ARME + .45); vu = E_(t, .75, 1.65); penche = E_(t, 1.0, 2.3)
     pose = E_(t, T_VISE - .55, T_VISE + .55); lache = E_(t, T_BAISSE - .15, T_BAISSE + 1.9)      # le bassin part avant le bras et revient après lui
@@ -74,8 +76,12 @@ def corps(t):
         if o.startswith(('doigt', 'pouce')) and o.endswith('_g'): W[o] = W[p] @ L[o] @ autour(rx(2.2 * e * (1.6 if o[-3] == 'a' else 1.)), piv(o))
     N = {**W, **M_.modules(W, min(s / X.DUREE, 1.))}; N['volet_manche_e_d'] = W['avbras_d'] @ B @ x['capot'] @ Bi @ np.linalg.inv(W['avbras_d']) @ N['volet_manche_e_d']
     tir = (.85 + .15 * np.sin(2 * np.pi * 7. * t) * vise) * x['charge'] * (1 - .93 * E_(t, T_BAISSE - .05, T_BAISSE + .32))
-    g = W['avbras_d'] @ B; vis = JEU.yeux(t, W['tete'], dict(radio=RADIO * 1000, canon=(g @ [0, 0, arme.ZP + 60, 1])[:3]), REP)
-    return N, {k: B @ m_ @ Bi for k, m_ in D.items()}, dict(t=t, charge=float(tir), visible=bool(x['visible']), yeux=vis['eclat'], visage=vis, radio=float(allumage(t)), monde=x)
+    petit, rg = autoradio.etat(t - T_RADIO); ra = pose_radio(RADIO); tp = (ra @ np.r_[(petit['tete'] @ [32, 0, 30, 1])[:3] / 1000, 1])[:3]; regarde = RADIO + (tp - RADIO) * E_(t, T_RADIO + 1.0, T_RADIO + 2.2)      # il suit la tête du petit robot
+    g = W['avbras_d'] @ B; vis = JEU.yeux(t, W['tete'], dict(objectif=(W['tete'] @ np.r_[A(REP['centre'], float) * [1, 0, 1] + [-VISAGE['recul'] * 1000, 0, -40.], 1])[:3] if fige else None, radio=regarde * 1000, canon=(g @ [0, 0, arme.ZP + 60, 1])[:3]), REP)
+    return N, {k: B @ m_ @ Bi for k, m_ in D.items()}, dict(t=t, charge=float(tir), visible=bool(x['visible']), yeux=vis['eclat'], visage=vis, radio=float(allumage(t)) * rg['ecran'], petit=petit, petits_yeux=rg['yeux'], monde=x)
+def pose_radio(R, lacet=20.):
+    """Repère de l'autoradio -> scène, en mètres ; lacet : il n'est pas tombé droit."""
+    M = np.eye(4); M[:3, :3] = rz(lacet); M[:3, 3] = (R[0], R[1], -.002); return M
 def allumage(t):
     """L'écran de l'autoradio : deux faux contacts, puis il tient."""
     u = t - T_ALLUME; return 0. if u < 0 else 1. if .04 < u < .10 or .20 < u < .25 or u > .38 else .06
@@ -86,18 +92,21 @@ def gros(t): return round(T_VISAGE[0] * IPS) <= round(t * IPS) < round(T_VISAGE[
 # ---- prises de vue : une seule caméra au ras de la route, coupée par un gros plan du visage. Clés : (part du temps, position, visée, champ vertical)
 P3 = A([[1., 0, 0], [0, 0, 1], [0, -1, 0]])
 LARGE = [(0., (-6.10, .60, .108), (-1.0, .50, 1.80), 61.), (1., (-6.04, .60, .108), (-.95, .48, 1.84), 61.)], 1.7, 8., 1.55
-VISAGE = [(0., (-2.02, -.61, -.59), (.02, .035, .235), 17.2)] * 2, 5.6, 1.5      # par rapport au cou ; fixe
+GLISSE = (T_RADIO + .95, T_RADIO + 4.7), (-5.665, .726, .100), (-1.046, -.686, 1.394), .74, 10.      # la même caméra glisse vers le petit robot pendant qu'il se lève, pour le détacher du grand : (début, fin), position, visée, mise au point (m), ouverture
+VISAGE = dict(recul=2.15, lat=0., haut=0., bas=.03, champ=17.2, ouv=5.6, expo=1.5)      # pile en face, dans l'axe du regard : recul (m), décalages de l'objectif vers la droite du robot et vers le haut, visée sous la ligne des yeux
+def doucement(t, a, b): x = min(max((t - a) / (b - a), 0.), 1.); return x * x * x * (x * (6 * x - 15) + 10)
 def filmer(src, sortie):
     T = json.load(open(src))[0]['_']; n = images(); sur = T['surcadre']; co = [round(t * IPS) for t in T_VISAGE]; F = []; g = np.random.default_rng(77); ph = g.uniform(0, 6.28, (2, 6, 2)); fr = g.uniform(.12, .55, (2, 6, 2)); X_ = [corps(i / IPS) for i in range(-1, n + 2)]; tete = [(x[0]['tete'] @ np.r_[Q.pivot('tete'), 1])[:3] / 1000 for x in X_]; ancre = np.mean(tete[co[0]:co[1]], 0)
     for i in range(n):
-        gros_ = gros(i / IPS); k = int(gros_); s = (i - co[0]) / (co[1] - co[0]) if gros_ else i / (n - 1); C = (VISAGE if gros_ else LARGE)[0]; f = lambda j: A(C[0][j], float) * (1 - s) + A(C[1][j], float) * s; fl = (np.sin(2 * np.pi * fr[k] * i / IPS + ph[k])).sum(1) / 1.6; o, v = f(1), f(2); x = X_[i + 1][2]
-        if gros_: fl = 0 * fl; o = o + ancre; v = v + ancre; mi, ouv, ex = float(np.linalg.norm(tete[i + 1] + [-.2, 0, .15] - o)), VISAGE[1], VISAGE[2]
-        else: o = o + fl[:3] * [.003, .004, .002]; v = v + fl[3:6] * [0, .008, .007]; mi, ouv, ex = LARGE[1:]
-        F.append(dict(s=i / IPS, t=1.2, avance=0., roue=0., v=0., debout=i / IPS, racine=np.eye(4).ravel().tolist(), tete=np.eye(4).ravel().tolist(), cam=dict(p=(P3 @ o).tolist(), c=(P3 @ v).tolist(), f=float(np.degrees(2 * np.arctan(sur * np.tan(np.radians(float(f(3))) / 2)))), r=float(.10 * fl[3])), yeux=x['yeux'], phares=2.4, optique=.6 if gros_ else 1., tenue=0. if gros_ else 1., mise=mi, ouv=ouv, plan=k + 2 * (i >= co[1]), brume=.46, expo=ex, sat=1., froid=.3, charge=x['charge'], radio=x['radio']))
+        gros_ = gros(i / IPS); k = int(gros_); s = i / DERIVE; C = LARGE[0]; f = lambda j: A(C[0][j], float) * (1 - s) + A(C[1][j], float) * s; fl = (np.sin(2 * np.pi * fr[k] * i / IPS + ph[k])).sum(1) / 1.6; o, v, champ, roulis = f(1), f(2), float(f(3)), .10 * fl[3]; x = X_[i + 1][2]
+        if gros_:      # l'objectif est sur l'axe du visage et penche avec lui : les deux yeux sont à la même hauteur
+            G, R = VISAGE, X_[i + 1][0]['tete'][:3, :3]; ce = ((X_[i + 1][0]['tete'] @ np.r_[A(REP['centre'], float) * [1, 0, 1], 1])[:3]) / 1000; o = ce + R @ [-G['recul'], G['lat'], G['haut']]; v = ce + R @ [0, 0, -G['bas']]; champ = G['champ']; av = v - o; av /= np.linalg.norm(av); dr = np.cross(av, [0, 0, 1.]); dr /= np.linalg.norm(dr); roulis = float(np.degrees(np.arctan2(-(R[:, 2] @ dr), R[:, 2] @ np.cross(dr, av)))); mi, ouv, ex = G['recul'] - .22, G['ouv'], G['expo']
+        else: (ta, tb), go, gv, gm, gf = GLISSE; w = float(doucement(i / IPS, ta, tb)); mi, ouv, ex = LARGE[1:]; o = o * (1 - w) + A(go) * w + fl[:3] * [.003, .004, .002] * (1 - .6 * w); v = v * (1 - w) + A(gv) * w + fl[3:6] * [0, .008, .007]; mi = 1 / ((1 - w) / mi + w / gm); ouv = ouv * (1 - w) + gf * w
+        F.append(dict(s=i / IPS, t=1.2, avance=0., roue=0., v=0., debout=i / IPS, racine=np.eye(4).ravel().tolist(), tete=np.eye(4).ravel().tolist(), cam=dict(p=(P3 @ o).tolist(), c=(P3 @ v).tolist(), f=float(np.degrees(2 * np.arctan(sur * np.tan(np.radians(champ) / 2)))), r=float(roulis)), yeux=x['yeux'], phares=2.4, optique=.6 if gros_ else 1., tenue=0. if gros_ else 1., mise=mi, ouv=ouv, plan=k + 2 * (i >= co[1]), brume=.46, expo=ex, sat=1., froid=.3, charge=x['charge'], radio=x['radio']))
     h = {k: T[k] for k in ('niveau', 'az', 'surcadre', 'cle')} | dict(ips=IPS, n0=0, nt=0, n=n, arret=0, coupes=co, gouttes=[], appuis=[], secousse='arme'); json.dump([dict(_=h)] + F, open(sortie, 'w')); print(n, 'images, coupes', co); return F
 def pluie(modele, bras, film, sortie):
     """Pluie simulée sur le robot, son canon et l'autoradio pendant ce plan."""
-    import pickle; import animation as an; sys.path.append(ICI + '/rendu'); import pluie as pl; from arme_blender import base, metres, pose_radio
+    import pickle; import animation as an; sys.path.append(ICI + '/rendu'); import pluie as pl; from arme_blender import base, metres
     R = an.ouvrir(f'{modele}/robot.json'); IG = {}; P, bouge = {}, {}; Z = A([[1., 0, 0], [0, 0, 1], [0, -1, 0]])
     for d, neuf in ((modele, False), (bras, True)):
         T = json.load(open(f'{d}/robot.json')); BIN = np.memmap(f'{d}/robot.bin', np.uint8, 'r'); IG |= {} if neuf else {g['nom']: i for i, g in enumerate(T['groupes'])}
@@ -109,7 +118,7 @@ def pluie(modele, bras, film, sortie):
         W, D, x = corps(i / IPS); r = R.evaluer(W, 1.)[:, :12].reshape(-1, 3, 4); B0, B1 = Z.T @ r[:, :, :3] @ Z, r[:, :, 3] @ Z; n = {}
         for g, p in P.items():
             if not bouge[g]: n[g] = p @ Z @ B0[IG[g]].T + B1[IG[g]]; continue
-            M = ra if g == 'autoradio' else metres(W['avbras_d']) @ metres(D[g[5:]]); n[g] = p @ Z @ M[:3, :3].T + M[:3, 3] - (0 if x['visible'] or g == 'autoradio' else A([0, 0, 40.]))      # tant qu'il est rangé, le canon ne reçoit rien
+            petit = g.startswith('radio_'); M = ra @ metres(x['petit'][g[6:]]) if petit else metres(W['avbras_d']) @ metres(D[g[5:]]); n[g] = p @ Z @ M[:3, :3].T + M[:3, 3] - (0 if x['visible'] or petit else A([0, 0, 40.]))      # tant qu'il est rangé, le canon ne reçoit rien
         N.append(n)
     t = sortie + '.tmp.pkl'; pickle.dump((P, None, None, N), open(t, 'wb')); pl.simuler(f'{modele},{bras}', t, film, sortie, n_pts=240000, seed=91); os.remove(t)
 

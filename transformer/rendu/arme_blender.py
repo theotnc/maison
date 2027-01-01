@@ -66,10 +66,6 @@ class Cles:
     def mouvement(c, M, pre=''): t, q, e = c.trs(M); return [(pre + 'location', i, t[:, i], 0) for i in range(3)] + [(pre + 'rotation_quaternion', i, q[:, i], 0) for i in range(4)] + [(pre + 'scale', i, e[:, i], 0) for i in range(3)]
 
 
-def pose_radio(R, lacet=20.):
-    a = np.radians(lacet); M = tr4([R[0], R[1], -.002]); M[:3, :3] = [[np.cos(a), -np.sin(a), 0], [np.sin(a), np.cos(a), 0], [0, 0, 1]]; return M
-
-
 def calmer(bpy, objet, matiere):
     """La vitre au premier plan du visage renvoie la grande source presque comme un miroir : un reflet brûlé, plein de grain. On la ternit : reflet large et faible."""
     ob = bpy.data.objects.get(objet); m = bpy.data.materials.get(matiere)
@@ -100,18 +96,18 @@ def principal(src, sortie, modele, film):
     for nom, ob in VI.items(): ob.rotation_mode = 'QUATERNION'; K.poser(ob, K.mouvement(np.stack([m_(p[nom]) for p in PO]) @ ce))
     calmer(bpy, 'porte_av_cadre_g', 'vitre_noire')
     # ---- canon et autoradio
-    for k, c in (('afficheur', (.22, 1., .50)),): emission(bpy, k, c)
+    for k in ('afficheur', 'radio_oeil'): emission(bpy, k, (.22, 1., .50))
     if 'ecran' not in bpy.data.materials: m = bpy.data.materials.new('ecran'); m.use_nodes = True; e = m.node_tree.nodes['Principled BSDF'].inputs; e['Base Color'].default_value = (.002, .003, .003, 1); e['Roughness'].default_value = .12
     OB = maillages(bpy, bmesh, modele); B = base(); Bi = np.linalg.inv(B); co = bpy.data.collections.new('Bras-canon'); sc.collection.children.link(co); cr = bpy.data.collections.new('Autoradio'); sc.collection.children.link(cr); eclaire = [c for c in bpy.data.collections if c.name in ('Éclairé par les projecteurs', 'Reçoit le filet')]
-    vu = A([x[2]['visible'] for x in L], float)
+    vu = A([x[2]['visible'] for x in L], float); ra = visee.pose_radio(visee.RADIO)
     for nom, (ob, c) in OB.items():
         for q in eclaire: q.objects.link(ob)
         ob.rotation_mode = 'QUATERNION'
-        if nom == 'autoradio': cr.objects.link(ob); ob.matrix_world = Matrix((pose_radio(visee.RADIO) @ tr4(c)).tolist()); continue
+        if nom.startswith('radio_'): cr.objects.link(ob); K.poser(ob, K.mouvement(ra @ np.stack([m_(x[2]['petit'][nom[6:]]) for x in L]) @ tr4(c))); continue
         co.objects.link(ob); parente(ob, sq, 'avbras_d'); M = np.stack([m_(x[1][nom[5:]]) for x in L]) @ tr4(c); K.poser(ob, K.mouvement(M) + [('hide_render', 0, 1 - vu, 1), ('hide_viewport', 0, 1 - vu, 1)])
     ch = A([x[2]['charge'] for x in L]); K.poser(plasma(bpy).node_tree, [('nodes["Charge"].outputs[0].default_value', 0, .08 + 4. * ch, 0)]); K.poser(bpy.data.materials['afficheur'].node_tree, [('nodes["Charge"].outputs[0].default_value', 0, .02 + 7. * A([x[2]['radio'] for x in L]), 0)])
     l = bpy.data.lights.new('Bouche du canon', 'POINT'); l.color = (.10, .45, 1.); l.shadow_soft_size = .07; o = bpy.data.objects.new('Bouche du canon', l); co.objects.link(o); parente(o, sq, 'avbras_d'); M = np.stack([m_(x[1]['bouche']) for x in L]) @ tr4((B @ np.r_[0, 0, (arme.ZP + 40) / 1000, 1])[:3]); K.poser(o, K.mouvement(M)); o.rotation_mode = 'QUATERNION'; K.poser(l, [('energy', 0, 1.1 * ch ** 1.5, 0)])
-    l = bpy.data.lights.new("Écran de l'autoradio", 'AREA'); l.shape = 'RECTANGLE'; l.size, l.size_y = .10, .022; l.color = (.22, 1., .50); o = bpy.data.objects.new("Écran de l'autoradio", l); cr.objects.link(o); M = pose_radio(visee.RADIO) @ tr4([-.0115, -.018, .039]); o.matrix_world = Matrix(M.tolist()) @ Matrix(((0, 0, 1, 0), (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1))); K.poser(l, [('energy', 0, .55 * A([x[2]['radio'] for x in L]), 0)])
+    l = bpy.data.lights.new("Écran de l'autoradio", 'AREA'); l.shape = 'RECTANGLE'; l.size, l.size_y = .10, .022; l.color = (.22, 1., .50); o = bpy.data.objects.new("Écran de l'autoradio", l); cr.objects.link(o); o.rotation_mode = 'QUATERNION'; K.poser(o, K.mouvement(ra @ np.stack([m_(x[2]['petit']['thorax']) for x in L]) @ tr4([-.0115, -.018, .039]) @ A([[0, 0, 1, 0], [1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 0, 1.]]))); K.poser(bpy.data.materials['radio_oeil'].node_tree, [('nodes["Charge"].outputs[0].default_value', 0, 6. * A([x[2]['petits_yeux'] for x in L]), 0)]); K.poser(l, [('energy', 0, .55 * A([x[2]['radio'] for x in L]), 0)])
     # ---- yeux, phares, eau de la route
     for k in ('oeil', 'pupille'):
         if k in bpy.data.materials: t = bpy.data.materials[k].node_tree; e = t.nodes['Principled BSDF'].inputs['Emission Strength'].default_value; K.poser(t, [('nodes["Principled BSDF"].inputs["Emission Strength"].default_value', 0, e * A([x[2]['yeux'] for x in L]), 0)])

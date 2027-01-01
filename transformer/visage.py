@@ -8,7 +8,7 @@ Tout est calculé une fois à 240 pas par seconde, par des ressorts amortis : un
 Angles en degrés, longueurs en millimètres. Repère de la tête : avant vers -X, droite vers +Y, haut vers +Z."""
 import os, sys, numpy as np
 ICI = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [ICI, ICI + '/outils']
-A = np.asarray; HZ = 240; T0, T1 = -2., 18.
+A = np.asarray; HZ = 240; T0, T1 = -2., 24.
 COTES = ('_d', '_g'); MIR = np.diag([1., -1, 1, 1])
 HAUT = A([17.2, 14.4, 11.8, 9.4]); BAS = A([11.6, 8.8, 6.4])      # rotation des lamelles, œil fermé : elles s'ouvrent en éventail autour du coin du nez
 BATT = .085, .035, .19      # un battement de paupières : fermer, tenir, rouvrir (s)
@@ -64,7 +64,7 @@ class Jeu:
         return c if i == 0 else q(s.R[i - 1]) + (c - q(s.R[i - 1])) * float(_quint((t - s.R[i][0]) / .11))
     def yeux(s, t, tete, points, rep):
         """État du visage : (lacet, hauteur) de chaque œil dans la tête, paupières, arcades. tete : pose de l'os (mm)."""
-        c = s.cible(t, points); E = {}; R = tete[:3, :3]
+        c = s.cible(t, points) if points.get('objectif') is None else points['objectif']; E = {}; R = tete[:3, :3]
         for j, k in enumerate(COTES):
             o = A(rep['centre'], float) * [1, 1 - 2 * j, 1]; w = R.T @ (c - (tete @ np.r_[o, 1])[:3]); w /= np.linalg.norm(w); az, el = np.degrees(np.arctan2(w[1], -w[0])), np.degrees(np.arcsin(w[2]))
             az += .18 * np.sin(2 * np.pi * 1.9 * t + s.ph[0]) + .10 * np.sin(2 * np.pi * 4.3 * t + s.ph[1]); el += .14 * np.sin(2 * np.pi * 2.3 * t + s.ph[2]); E[k] = (doux(az, 21.), doux(el, 17.))
