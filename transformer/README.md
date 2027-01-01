@@ -116,3 +116,9 @@ Pont : parapet coulé en place par `decor_orage.parapets`, texture « Concrete W
 Après l'orage : HDRI « Cedar Bridge Sunset 1 », textures « Clean Asphalt » et « Asphalt Track », glissières « Concrete Road Barrier 02 » de Poly Haven (CC0).
 
 Décor : HDRI de Poly Haven « Derelict Airfield 02 » et texture « Cracked Concrete » (CC0). Trames de matière : ambientCG, sauf les tissus et la patine, calculés. Captures de mouvement étudiées (non incluses) : The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+
+## La fin : le bras-canon et l'autoradio
+
+- `arme.py`, `visee.py` : la main droite devient un canon, il vise l'autoradio posé sur la route, puis renonce. `visee.py` tient aussi les prises de vue (`filmer`) : une seule caméra au ras de la route, coupée par un gros plan pile de face où rien ne bouge (`VISAGE`), puis la même caméra qui glisse (`GLISSE`).
+- `autoradio.py` : l'autoradio est lui aussi un robot, de 33 cm. Fermé, c'est l'appareil d'origine, coupé en vingt-huit pièces qui portent leur mécanique ; `etat(t)` donne la place de chacune. Façade = torse, flancs = bras, arrière = jambes, sa charnière au sol = orteils ; la tête sort de la trappe du dessus.
+- `rendu/arme_blender.py` pose le tout dans la scène du film.
