@@ -19,7 +19,7 @@ class Secousse:
         return s.cache[pl]
     def en(s, u):
         """Décalage (droite, haut, en millièmes de la hauteur) et roulis (degrés) à l'instant u, en images."""
-        i = int(np.clip(round(u), 0, len(s.J) - 1)); pl = s.plan(i); main, route, gronde, choc = REGLAGES[pl] if isinstance(pl, str) else ROBOT[pl]; f1, p1, f2, p2, f3, p3, fe, pe, al = s._tirage(pl); t = u / s.ips; w = lambda f, p: np.sin(2 * np.pi * f * t + p)
+        i = int(np.clip(round(u), 0, len(s.J) - 1)); pl = s.plan(i); main, route, gronde, choc = REGLAGES[pl] if isinstance(pl, str) else ROBOT[pl]; main = main * s.J[i].get('tenue', 1.); f1, p1, f2, p2, f3, p3, fe, pe, al = s._tirage(pl); t = u / s.ips; w = lambda f, p: np.sin(2 * np.pi * f * t + p)
         lent = .62 * w(f1, p1).sum(1) + .40 * w(f2, p2).sum(1); vite = w(f3, p3).sum(1) / 1.9; bosses = np.clip(.45 + .40 * w(fe, pe).sum(1)[0], .10, 1.6)      # la route n'est pas régulière : des séries de bosses, puis du calme
         d = main * lent * [1., .8, .055] + route * bosses * vite * [.45, 1., .05]; e = s.J[i]; v = e['v']
         if gronde: q = A(e['cam']['p']); r = np.hypot(e['avance'] + 1.25 - q[0], .5 * q[2]); d = d + gronde * np.exp(-max(0, r - 2.) / 6.) * min(1.2, v / 18.) * vite * [.7, 1., .06]
