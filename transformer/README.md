@@ -120,5 +120,5 @@ Décor : HDRI de Poly Haven « Derelict Airfield 02 » et texture « Cracked Con
 ## La fin : le bras-canon et l'autoradio
 
 - `arme.py`, `visee.py` : la main droite devient un canon, il vise l'autoradio posé sur la route, puis renonce. `visee.py` tient aussi les prises de vue (`filmer`) : une seule caméra au ras de la route, coupée par un gros plan pile de face où rien ne bouge (`VISAGE`), puis la même caméra qui glisse (`GLISSE`).
-- `autoradio.py` : l'autoradio est lui aussi un robot, de 33 cm. Fermé, c'est l'appareil d'origine, coupé en vingt-huit pièces qui portent leur mécanique ; `etat(t)` donne la place de chacune. Façade = torse, flancs = bras, arrière = jambes, sa charnière au sol = orteils ; la tête sort de la trappe du dessus.
+- `autoradio.py` : l'autoradio est lui aussi un robot, de 33 cm. Fermé, c'est l'appareil d'origine, réparti en trente pièces, avec leur mécanique ; `etat(t)` donne la place de chacune. Façade = torse, flancs = bras, arrière = jambes, sa charnière au sol = orteils ; la tête sort de la trappe du dessus.
 - `rendu/arme_blender.py` pose le tout dans la scène du film.
