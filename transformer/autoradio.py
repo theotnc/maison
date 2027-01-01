@@ -171,7 +171,7 @@ CAL = dict(cassette=(0., .17), prise=(.20, .46), glisse=(.40, .84), rentre=(.86,
 DUREE = 7.
 ECART = 15.      # mm, chaque pied vers l'extérieur
 SOL = A([205., 0., 0.])      # le point du sol autour duquel il pivote
-PAS = [('d', 2.98, 3.20, -24), ('g', 3.16, 3.40, -43), ('d', 3.36, 3.56, -43), ('d', 4.60, 4.89, -72), ('g', 4.83, 5.13, -106), ('d', 5.07, 5.36, -138), ('g', 5.30, 5.58, -138)]      # petits pas pour se tourner : pied, lever, poser, cap atteint
+PAS = [('d', 2.94, 3.17, -24), ('g', 3.17, 3.38, -43), ('d', 3.38, 3.58, -43), ('d', 4.58, 4.85, -72), ('g', 4.85, 5.11, -106), ('d', 5.11, 5.36, -138), ('g', 5.36, 5.60, -138)]      # petits pas pour se tourner : pied, lever, poser, cap atteint
 
 
 def _cap(c, t):
@@ -197,7 +197,10 @@ def _hanches(t):
     lac = -43. * _s(t, 2.96, 3.56) - 95. * _s(t, 4.56, 5.62); return P, g, lac, u, v
 
 
-def etat(t):
+RETARD = .46      # s ; la transformation part au ralenti, le temps de comprendre, puis prend sa vitesse
+def allure(t): s = min(max(t / 3., 0.), 1.); return t - RETARD * (1 - (1 - s) ** 2)
+def etat(t): return _etat(allure(t))
+def _etat(t):
     """{pièce: matrice} dans le repère de l'appareil posé (mm), et réglages (écran, yeux)."""
     D = {}; P, g, lac, u, v = _hanches(t); tl = CAL['leve'][1]
     secoue = 3.4 * abs(_am(t - .17, 4.2, .20)) + 2.2 * abs(_am(t - .84, 5., .25)); roule = 1.1 * _am(t - .17, 7., .16); saut = _T(0, 0, secoue * (1 - u) + 1.5 * abs(roule)) @ _A(_R(roule, 'x'), (20, 0, 0))      # l'appareil tressaute d'un bloc
@@ -228,7 +231,7 @@ def etat(t):
     for c_, s in (('d', 1), ('g', -1)):
         d = .05 * (c_ == 'g'); e = _clac(t, CAL['epaule'][0] + d, CAL['epaule'][1] + d, .10); E = T @ _T(-5. * e, s * 9.5 * e, 5. * e); D[f'aile_{c_}'] = E @ _A(_R(s * 7. * e, 'z'), (2.5, s * 72, 0)); S_, C_ = _mir(EPAULE, s), _mir(COUDE, s); m = 25.5 * _clac(t, CAL['main'][0] + d, CAL['main'][1] + d, .05); l1, l2 = np.linalg.norm(COUDE - EPAULE), 72. + 24.
         # appui : la main reste sur la route à l'aplomb des genoux
-        ph = _s(t, 1.0, 1.30); sh = _p(E, S_); cible = A([34., s * 92., 9.]); z = T[:3, :3].T @ (cible - sh); D_ = np.clip(np.hypot(z[0], z[2]), 30., l1 + l2 - .5); dirc = np.degrees(np.arctan2(-z[2], z[0])); al = np.degrees(np.arccos(np.clip((l1 * l1 + D_ * D_ - l2 * l2) / (2 * l1 * D_), -1, 1))); be = 180 - np.degrees(np.arccos(np.clip((l1 * l1 + l2 * l2 - D_ * D_) / (2 * l1 * l2), -1, 1))); a0 = np.degrees(np.arctan2(COUDE[2] - EPAULE[2], COUDE[0] - EPAULE[0]))
+        ph = _s(t, 1.0, 1.30); sh = _p(E, S_); cible = A([34., s * 92., 17. + 12. * (1 - _s(t, 1.20, 1.50))]); z = T[:3, :3].T @ (cible - sh); D_ = np.clip(np.hypot(z[0], z[2]), 30., l1 + l2 - .5); dirc = np.degrees(np.arctan2(-z[2], z[0])); al = np.degrees(np.arccos(np.clip((l1 * l1 + D_ * D_ - l2 * l2) / (2 * l1 * D_), -1, 1))); be = 180 - np.degrees(np.arccos(np.clip((l1 * l1 + l2 * l2 - D_ * D_) / (2 * l1 * l2), -1, 1))); a0 = np.degrees(np.arctan2(COUDE[2] - EPAULE[2], COUDE[0] - EPAULE[0]))
         pa, pc = dirc - al + a0 , be      # le coude reste au-dessus, l'avant-bras pique vers la route
         pend = _s(t, CAL['bras'][0] + d, CAL['bras'][1] + d); peur = _s(t, 4.44 + d, 4.66 + d) * (1 - .80 * _s(t, 5.85, 6.9)); vif = 9. * _am(t - tl - d, 2.0, .20); ha, hc = 84. + 9. * s * np.sin(2 * np.pi * .41 * t) * .25 + vif - 17. * peur + (8. if c_ == 'g' else 0.), 26. + .8 * vif + 44. * peur + (8. if c_ == 'd' else 0.)
         aa = (pa * ph) * (1 - pend) + ha * pend; cc = (pc * ph) * (1 - pend) + hc * pend; ec = s * (8. * pend + 13. * peur)

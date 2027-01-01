@@ -15,7 +15,7 @@ from animation import cles_posees as cles
 A = np.asarray; IPS = 24; DEBUT, AVANT = 424, 24      # première image du plan dans le film ; images d'élan avant (pluie, flou de mouvement)
 RADIO = A([-5.35, .30, .035])      # l'autoradio, posé sur la route
 T_ARME = 2.95      # la main commence à se transformer
-T_VISE, T_ALLUME, T_BAISSE, FIN = 5.55, 7.1, 11.1, 19.5      # il épaule ; l'autoradio s'allume ; il baisse le bras ; fin du plan
+T_VISE, T_ALLUME, T_BAISSE, FIN = 5.55, 7.1, 11.1, 20.      # il épaule ; l'autoradio s'allume ; il baisse le bras ; fin du plan
 T_RADIO = 12.55      # l'autoradio se transforme à son tour (autoradio.py), le bras finit de descendre
 DERIVE = 333      # la caméra dérive de sa première à sa seconde place en 333 images, puis continue du même pas
 T_VISAGE = 7.80, 11.0      # gros plan sur le visage ; avant et après, la même caméra
@@ -31,7 +31,7 @@ def tourne(a, b, u):
     w = np.arccos(np.clip(a @ b, -1, 1)); return a if w < 1e-6 else (np.sin((1 - u) * w) * a + np.sin(u * w) * b) / np.sin(w)
 
 
-JEU = visage.Jeu(T_VISAGE[0], T_ARME, T_VISE, T_ALLUME, T_BAISSE); REP = visage.reperes()[0]
+JEU = visage.Jeu(T_VISAGE[0], T_ARME, T_VISE, T_ALLUME, T_BAISSE, T_RADIO); REP = visage.reperes()[0]
 
 
 def corps(t):
@@ -76,7 +76,7 @@ def corps(t):
         if o.startswith(('doigt', 'pouce')) and o.endswith('_g'): W[o] = W[p] @ L[o] @ autour(rx(2.2 * e * (1.6 if o[-3] == 'a' else 1.)), piv(o))
     N = {**W, **M_.modules(W, min(s / X.DUREE, 1.))}; N['volet_manche_e_d'] = W['avbras_d'] @ B @ x['capot'] @ Bi @ np.linalg.inv(W['avbras_d']) @ N['volet_manche_e_d']
     tir = (.85 + .15 * np.sin(2 * np.pi * 7. * t) * vise) * x['charge'] * (1 - .93 * E_(t, T_BAISSE - .05, T_BAISSE + .32))
-    petit, rg = autoradio.etat(t - T_RADIO); ra = pose_radio(RADIO); tp = (ra @ np.r_[(petit['tete'] @ [32, 0, 30, 1])[:3] / 1000, 1])[:3]; regarde = RADIO + (tp - RADIO) * E_(t, T_RADIO + 1.0, T_RADIO + 2.2)      # il suit la tête du petit robot
+    petit, rg = autoradio.etat(t - T_RADIO); ra = pose_radio(RADIO); tp = (ra @ np.r_[(petit['tete'] @ [32, 0, 30, 1])[:3] / 1000, 1])[:3]; regarde = RADIO + (tp - RADIO) * E_(t, T_RADIO + 1.4, T_RADIO + 2.7)      # il suit la tête du petit robot
     g = W['avbras_d'] @ B; vis = JEU.yeux(t, W['tete'], dict(objectif=(W['tete'] @ np.r_[A(REP['centre'], float) * [1, 0, 1] + [-VISAGE['recul'] * 1000, 0, -40.], 1])[:3] if fige else None, radio=regarde * 1000, canon=(g @ [0, 0, arme.ZP + 60, 1])[:3]), REP)
     return N, {k: B @ m_ @ Bi for k, m_ in D.items()}, dict(t=t, charge=float(tir), visible=bool(x['visible']), yeux=vis['eclat'], visage=vis, radio=float(allumage(t)) * rg['ecran'], petit=petit, petits_yeux=rg['yeux'], monde=x)
 def pose_radio(R, lacet=20.):
@@ -92,7 +92,7 @@ def gros(t): return round(T_VISAGE[0] * IPS) <= round(t * IPS) < round(T_VISAGE[
 # ---- prises de vue : une seule caméra au ras de la route, coupée par un gros plan du visage. Clés : (part du temps, position, visée, champ vertical)
 P3 = A([[1., 0, 0], [0, 0, 1], [0, -1, 0]])
 LARGE = [(0., (-6.10, .60, .108), (-1.0, .50, 1.80), 61.), (1., (-6.04, .60, .108), (-.95, .48, 1.84), 61.)], 1.7, 8., 1.55
-GLISSE = (T_RADIO + .95, T_RADIO + 4.7), (-5.665, .726, .100), (-1.046, -.686, 1.394), .74, 10.      # la même caméra glisse vers le petit robot pendant qu'il se lève, pour le détacher du grand : (début, fin), position, visée, mise au point (m), ouverture
+GLISSE = (T_RADIO + 1.25, T_RADIO + 5.1), (-5.665, .726, .100), (-1.046, -.686, 1.394), .74, 10.      # la même caméra glisse vers le petit robot pendant qu'il se lève, pour le détacher du grand : (début, fin), position, visée, mise au point (m), ouverture
 VISAGE = dict(recul=2.15, lat=0., haut=0., bas=.03, champ=17.2, ouv=5.6, expo=1.5)      # pile en face, dans l'axe du regard : recul (m), décalages de l'objectif vers la droite du robot et vers le haut, visée sous la ligne des yeux
 def doucement(t, a, b): x = min(max((t - a) / (b - a), 0.), 1.); return x * x * x * (x * (6 * x - 15) + 10)
 def filmer(src, sortie):

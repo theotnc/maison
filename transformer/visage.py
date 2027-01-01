@@ -15,12 +15,12 @@ BATT = .085, .035, .19      # un battement de paupières : fermer, tenir, rouvri
 
 
 # ---- le jeu, tout en retenue : la tête respire à peine, seuls les yeux bougent un peu. Chaque piste : valeur de départ, puis (début, durée, valeur)
-def partition(V, T_ARME, T_VISE, T_ALLUME, T_BAISSE):
+def partition(V, T_ARME, T_VISE, T_ALLUME, T_BAISSE, T_RADIO):
     return dict(
         # tête, par rapport à la direction de l'autoradio : plus haut, plus à droite, penchée à droite
-        el=(7., [(.8, 1.1, 5.), (T_VISE - .5, 1.1, 13.), (T_BAISSE + .55, 1.3, 9.)]),
+        el=(7., [(.8, 1.1, 5.), (T_VISE - .5, 1.1, 13.), (T_BAISSE + .55, 1.3, 9.), (T_RADIO + 1.3, 1.6, 5.)]),
         az=(0., [(T_VISE - .4, 1.0, -3.), (T_BAISSE + .35, 1.4, 0.)]),
-        inc=(0., [(T_VISE - .45, 1.1, 4.), (T_BAISSE + .5, 1.3, -1.)]),
+        inc=(0., [(T_VISE - .45, 1.1, 4.), (T_BAISSE + .5, 1.3, -1.), (T_RADIO + 5.5, 1.5, 6.)]),
         recul=(0., [(T_VISE - .5, 1.1, -3.), (T_BAISSE + .6, 1.4, 1.)]),
         buste=(0., [(T_BAISSE - .1, .8, 1.), (T_BAISSE + .9, 1.2, 0.)]),
         epaules=(0., [(T_BAISSE + .2, 1.4, -1.6)]),
@@ -50,8 +50,8 @@ REGL = dict(el=(1.9, .62), az=(1.8, .62), inc=(1.5, .60), recul=(1.7, .66), bust
 
 
 class Jeu:
-    def __init__(s, V, T_ARME, T_VISE, T_ALLUME, T_BAISSE):
-        t = s.t = np.arange(T0, T1, 1 / HZ); s.p = {k: ressort(_piste(t, p), *REGL[k]) for k, p in partition(V, T_ARME, T_VISE, T_ALLUME, T_BAISSE).items()}
+    def __init__(s, V, T_ARME, T_VISE, T_ALLUME, T_BAISSE, T_RADIO):
+        t = s.t = np.arange(T0, T1, 1 / HZ); s.p = {k: ressort(_piste(t, p), *REGL[k]) for k, p in partition(V, T_ARME, T_VISE, T_ALLUME, T_BAISSE, T_RADIO).items()}
         # la tête n'est jamais tout à fait immobile : l'équilibre d'une grosse masse portée par des vérins
         s.p['el'] += _bruit(t, 1, ((.23, .5), (.61, .22), (1.7, .05))); s.p['az'] += _bruit(t, 2, ((.19, .6), (.53, .25), (1.5, .05))); s.p['inc'] += _bruit(t, 3, ((.17, .45), (.47, .2))); s.p['recul'] += _bruit(t, 4, ((.22, .4),))
         b = np.zeros(len(t)); f, k, o = BATT
